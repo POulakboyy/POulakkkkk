@@ -5,6 +5,11 @@ func _ready() -> void: _t = randf() * 5.
 func _process(dt: float) -> void:
 	_t += dt; var j: Variant = regarde.p.levres() if regarde != null and regarde.global_position.distance_to(global_position) < 4.5 else null
 	p.regard = j if j != null and fmod(_t, 11.) < 7.5 else p.global_position + p.global_basis.orthonormalized() * Vector3(sin(_t * .23) * 2.4, 1.25 + sin(_t * .37) * .3, 3.); super(dt)
+func sursaute(ou: Vector3) -> void:   # un coup de feu dans la piece
+	var d := ou.distance_to(global_position); if d > 14. or p.chute != null: return
+	p.tasse.v += 1.2; p.bousculer((global_position - ou).normalized() * 1.5); _surpris = 2.4; _source = ou
+var _surpris := 0.0; var _source := Vector3.ZERO; var rancune := 0.0
+func vexe(_qui: Marcheur, g: String) -> void: rancune = 7.; _surpris = 3.; _source = _qui.p.levres(); get_tree().create_timer(.7 if g == "gifle" else 1.2).timeout.connect(func() -> void: if is_inside_tree() and p.chute == null: p.gesticuler([4, 8, 9, 14, 18].pick_random()))
 func venir(s: Transform3D) -> void:
 	_invite = true; if siege != null and siege == s: return
 	if siege != null: lever_du_siege()

@@ -194,6 +194,7 @@ func _camera(dt: float) -> void:
 func libre() -> bool: return vue.is_empty()
 func veut_chiffres() -> bool: return libre() or vue.get("prendre", 0) > 0
 func _touches(dt: float) -> void:
+	if Roue.ici != null and Roue.ici.ouverte: return
 	if Input.is_action_just_pressed("tomber"): jeu.joueur.lever_du_siege(); return
 	if libre():
 		for i in choix.size(): if Input.is_action_just_pressed("n%d" % (i + 1)): demande.rpc_id(1, "lancer", i)

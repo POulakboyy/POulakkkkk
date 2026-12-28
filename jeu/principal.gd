@@ -1,6 +1,6 @@
 extends Node3D
 ## La soiree complete : chargement, facade, entree, pause. Options d'essai : -- --qui=ours --direct --sans-auto
-var jeu: Jeu; var menu: Menu; var hud: Hud; var reseau: Reseau; var voix: Voix; var _compte := false; var o := {}; var en_jeu := false; var _tenue := ""; var _fondu := -1.0; var _de: Transform3D; var _fov := 34.0; var _lent := 0.0; var _bon := 0.0; var _plafond := 1.0; var pret := false
+var jeu: Jeu; var menu: Menu; var hud: Hud; var reseau: Reseau; var voix: Voix; var _compte := false; var o := {}; var en_jeu := false; var _tenue := ""; var _fondu := -1.0; var _de: Transform3D; var _fov := 34.0; var _lent := 0.0; var _bon := 0.0; var _plafond := 1.0; var pret := false; var _echo := 0.0
 signal charge
 func _ready() -> void:
 	for a in OS.get_cmdline_user_args(): var i := a.find("="); o[a.substr(2, i - 2) if i > 0 else a.substr(2)] = a.substr(i + 1) if i > 0 else "1"
@@ -37,6 +37,7 @@ func _pause() -> void:
 	if jeu.mode != null: jeu.mode.quitter()
 	en_jeu = false; hud.actif = false; jeu.joueur.actif = false; jeu.invite = ""; jeu.offres = []; menu.ouvrir("porte")
 func _input(e: InputEvent) -> void:
+	Manette.vu(e); if e is InputEventJoypadButton and e.pressed and Input.mouse_mode == Input.MOUSE_MODE_VISIBLE and en_jeu: Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 	if en_jeu and e.is_action_pressed("pause"): _pause(); get_viewport().set_input_as_handled()
 	elif en_jeu and e is InputEventMouseButton and e.pressed and Input.mouse_mode != Input.MOUSE_MODE_CAPTURED: Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 func _notification(q: int) -> void: if q == NOTIFICATION_APPLICATION_FOCUS_OUT and en_jeu and not o.has("sans-auto"): _pause()

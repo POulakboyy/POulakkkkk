@@ -3,10 +3,12 @@ class_name Hud extends CanvasLayer
 var jeu: Jeu; var bulle := Control.new(); var mot := Control.new(); var _a := 0.0; var _q := Vector2.ZERO; var _l: Array = []; var _m := 0.0; var _duree := 13.0; var actif := false; var _dits: Array = []; var _gain := 0; var _gt := -1.0; var _pieces: Array = []; var _jetons := -1.0; var _reste := 0.0; var _cle := ""; var _pan := 0.0; var _panneau := {}
 const CREME := Color(1., .95, .84); const AMBRE := Color(1., .74, .34)
 func _init(j: Jeu) -> void:
-	jeu = j; layer = 5; bulle.set_anchors_preset(Control.PRESET_FULL_RECT); bulle.mouse_filter = Control.MOUSE_FILTER_IGNORE; bulle.draw.connect(_dessine); add_child(bulle); mot.mouse_filter = Control.MOUSE_FILTER_IGNORE; mot.draw.connect(_papier); add_child(mot); jeu.gagne.connect(_fete)
+	jeu = j; layer = 5; bulle.set_anchors_preset(Control.PRESET_FULL_RECT); bulle.mouse_filter = Control.MOUSE_FILTER_IGNORE; bulle.draw.connect(_dessine); add_child(bulle); mot.mouse_filter = Control.MOUSE_FILTER_IGNORE; mot.draw.connect(_papier); add_child(mot); add_child(Roue.new(j)); jeu.hud_touche = _touche; jeu.gagne.connect(_fete)
 func dire(t: String) -> void: _dits.append([t, 5.5 + t.length() * .03, 0.]); if _dits.size() > 3: _dits.pop_front()
 func _ech() -> float: return bulle.size.y / 1080. * Reglages.TEXTES[Reglages.d.textes]
+static func large_touche(k: String, e: float) -> float: return Manette.large(k, e) if k.begins_with("@") else maxf(46. * e, large(k, 25 * e) + 26 * e)
 func _touche(c: Control, q: Vector2, k: String, e: float, a: float) -> float:   # une vraie touche de clavier : flancs, dessus creuse, lettre serigraphiee
+	if k.begins_with("@"): return Manette.dessiner(c, q, k, e, a)
 	var f := Platine.police("sansita-gras"); var h := 46. * e; var l := maxf(h, f.get_string_size(k, HORIZONTAL_ALIGNMENT_LEFT, -1, int(25 * e)).x + 26 * e); var s := StyleBoxFlat.new(); s.set_corner_radius_all(int(9 * e)); s.anti_aliasing_size = 1.
 	s.bg_color = Color(.02, .012, .01, .55 * a); s.shadow_color = Color(0, 0, 0, .35 * a); s.shadow_size = int(9 * e); c.draw_style_box(s, Rect2(q + Vector2(0, 3) * e, Vector2(l, h + 3 * e))); s.shadow_size = 0; s.bg_color = Color(.60, .53, .42, a); c.draw_style_box(s, Rect2(q, Vector2(l, h + 2 * e))); s.bg_color = Color(.95, .90, .79, a); s.set_corner_radius_all(int(7 * e)); c.draw_style_box(s, Rect2(q + Vector2(4, 1.5) * e, Vector2(l - 8 * e, h - 7 * e)))
 	s.bg_color = Color(.99, .96, .88, a); c.draw_style_box(s, Rect2(q + Vector2(6, 5) * e, Vector2(l - 12 * e, h - 13 * e))); c.draw_string(f, q + Vector2(0, 30 * e), k, HORIZONTAL_ALIGNMENT_CENTER, l, int(25 * e), Color(.16, .10, .08, a)); return l
@@ -14,7 +16,7 @@ static func large(t: String, n: float, police := "sansita-gras") -> float: retur
 func ecrit(q: Vector2, t: String, n: float, c: Color, centre := 0., police := "sansita-gras") -> void:   # centre : 0 a gauche, .5 au milieu, 1 a droite
 	var f := Platine.police(police); q.x -= large(t, n, police) * centre; q = q.round(); bulle.draw_string_outline(f, q + Vector2(0, n * .07), t, HORIZONTAL_ALIGNMENT_LEFT, -1, int(n), int(n * .30), Color(.04, .02, .015, .46 * c.a)); bulle.draw_string(f, q, t, HORIZONTAL_ALIGNMENT_LEFT, -1, int(n), c)
 func _rangee(l: Array, q: Vector2, e: float, a: float) -> void:   # [[touche, texte], ...] cote a cote, centre sur q
-	var tot := 0.; for x: Array in l: tot += maxf(46. * e, large(x[0], 25 * e) + 26 * e) + 13 * e + large(x[1], 30 * e) + 44 * e
+	var tot := 0.; for x: Array in l: tot += large_touche(x[0], e) + 13 * e + large(x[1], 30 * e) + 44 * e
 	q.x -= (tot - 44 * e) * .5; for x: Array in l: var w := _touche(bulle, q.round(), x[0], e, a); ecrit(q + Vector2(w + 13 * e, 33 * e), x[1], 30 * e, Color(CREME, a)); q.x += w + 13 * e + large(x[1], 30 * e) + 44 * e
 func _jauge(q: Vector2, l: float, h: float, k: float, c: Color) -> void: var s := StyleBoxFlat.new(); s.set_corner_radius_all(int(h * .5)); s.bg_color = Color(.03, .02, .015, .62); bulle.draw_style_box(s, Rect2(q, Vector2(l, h))); if k > .02: s.bg_color = c; bulle.draw_style_box(s, Rect2(q, Vector2(maxf(l * k, h), h)))
 
@@ -79,9 +81,9 @@ func _table(t: Table, e: float) -> void:
 		l.append([Jeu.touche("choix%d" % a[1]), x])
 	if not l.is_empty():
 		var plus := []   # sur la meme rangee que les actions, sinon l'aide tombe sur les cartes
-		if v.has("choix") and v.choix[1] > v.choix[0]: plus = [[Jeu.touche("avancer") + " " + Jeu.touche("reculer"), "changer la mise"]]
-		elif v.has("pari"): plus = [[Jeu.touche("avancer") + " " + Jeu.touche("reculer"), "combien"], [Jeu.touche("gauche") + " " + Jeu.touche("droite"), "quelle face"]]
-		elif v.get("prendre", 0) > 0: plus = [["1 à 5", "choisir une à trois cartes"]]
+		if v.has("choix") and v.choix[1] > v.choix[0]: plus = [[Jeu.paire("avancer", "reculer"), "changer la mise"]]
+		elif v.has("pari"): plus = [[Jeu.paire("avancer", "reculer"), "combien"], [Jeu.paire("gauche", "droite"), "quelle face"]]
+		elif v.get("prendre", 0) > 0: plus = [["1 à 5" if not Manette.active else "@b13", "choisir une à trois cartes"]]
 		l = plus + l
 		_rangee(l, Vector2(w.x * .5, bas), e, 1.); if t._reste > 0.: _jauge(Vector2(w.x * .5 - 170 * e, w.y - 30 * e), 340 * e, 7 * e, clampf(t._reste / 30., 0., 1.), AMBRE if t._reste > 8. else Color(1., .35, .2))
 	elif v.ph != "": ecrit(Vector2(w.x * .5, bas + 34 * e), v.get("txt2", ""), 28 * e, Color(CREME, .85), .5)
@@ -113,10 +115,11 @@ func _qr(e: float) -> void:
 	var a := clampf(t.montre * 3., 0., 1.); var s := Vector2(430, 520) * e; var o := Vector2(bulle.size.x - s.x - 60 * e, (bulle.size.y - s.y) * .5); bulle.draw_rect(Rect2(o + Vector2(5, 9) * e, s), Color(0, 0, 0, .35 * a)); bulle.draw_texture_rect(load("res://menu/ecrans/papier.png"), Rect2(o, s), false, Color(.97, .94, .87, a)); bulle.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST; bulle.draw_texture_rect(t.image, Rect2(o + Vector2(35, 30) * e, Vector2(360, 360) * e), false, Color(1, 1, 1, a)); var c := Color(.12, .09, .09, a)
 	bulle.draw_string(Platine.police("sansita-gras"), o + Vector2(0, 424) * e, "Vise ce code avec ton téléphone", HORIZONTAL_ALIGNMENT_CENTER, s.x, int(25 * e), c); bulle.draw_string(Platine.police("sansita-gras"), o + Vector2(0, 456) * e, "Même Wi-Fi que ce PC", HORIZONTAL_ALIGNMENT_CENTER, s.x, int(21 * e), Color(c, .7 * a)); bulle.draw_string(Platine.police("machine"), o + Vector2(0, 492) * e, t.adresse, HORIZONTAL_ALIGNMENT_CENTER, s.x, int(16 * e), Color(c, .8 * a))
 func texte_aide() -> String:
-	var t := func(n: String) -> String: return Jeu.touche(n)
+	var t := func(n: String) -> String: return Manette.mot(Jeu.touche(n))
+	if Manette.active: return "%s  marcher     %s  courir\n%s  sauter     %s  utiliser\n%s  frapper, boire, fumer\n%s  bousculer     %s  gifler\n%s  réactions et danses\n%s  danser     %s  se lever, tomber\n%s  revoir ce mot" % [Manette.mot("@s0h"), t.call("courir"), t.call("sauter"), t.call("utiliser"), t.call("agir"), t.call("pousser"), t.call("gifler"), t.call("roue"), t.call("danser"), t.call("tomber"), t.call("aide")]
 	var l := "%s%s%s%s  marcher\n%s  courir     %s  sauter\n%s  utiliser     %s  se lever, tomber\n" % [t.call("avancer"), t.call("gauche"), t.call("reculer"), t.call("droite"), t.call("courir"), t.call("sauter"), t.call("utiliser"), t.call("tomber")]
 	if Reglages.d.tabac: l += "%s  cigarette     %s  cigare\n" % [t.call("fumer"), t.call("cigare")]
-	l += "clic  boire     clic droit  bousculer\n1 saluer   2 applaudir   3 danser\n4 crier   5 trinquer\n"
+	l += "clic  boire, frapper     clic droit  bousculer\n%s  gifler     %s  poser l'arme\n%s maintenue  réactions, danses\n" % [t.call("gifler"), t.call("ranger"), t.call("roue")]
 	if Reseau.ici != null and Reseau.ici.en_ligne: l += "%s  micro     code  %s" % [t.call("parler"), Reseau.joli(Reseau.ici.code)]
 	else: l += "%s  revoir ce mot" % t.call("aide")
 	return l

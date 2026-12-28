@@ -7,6 +7,7 @@ K, O, F, I, C, R, UI, U = ("casino-audio/", "opengameart/", "freesound/", "impac
 n = lambda b, a, z, f="%d": [b+f % i for i in range(a, z+1)]
 # nom : (fichiers, niveau efficace en dB, duree maxi, coupe-haut Hz, coupe-bas Hz)
 B = {
+ "claque": ([O+"slap-1"]+n(O+"clap-", 1, 3), -13, .5, 11000, 140), "coup_batte": (n(I+"impactPunch_heavy_00", 0, 2)+n(I+"impactWood_heavy_00", 0, 2), -13, .6, 8000, 45), "coup_feu": (n(O+"gunshot-", 1, 4), -11, 1.8, 11000, 40), "recharge": (n(O+"reload-", 1, 4), -21, 1.2, 10000, 120), "clic_vide": (n(I+"impactMetal_light_00", 0, 2), -25, .15, 9000, 700), "stupeur": (n(F+"gasp-", 1, 4), -20, 1.4, 8000, 150), "coup_theatre": (n(O+"sting-", 1, 3), -18, 2.4, 9000, 60), "coup_sourd": (n(I+"impactPunch_medium_00", 0, 4), -16, .4, 6000, 50),
  "pas": (n(I+"footstep_wood_00", 0, 4), -27, .35, 7000, 60), "pas_dehors": (n(I+"footstep_concrete_00", 0, 4), -27, .35, 6500, 60), "pas_tapis": (n(I+"footstep_carpet_00", 0, 4), -28, .35, 5000, 50), "pas_herbe": (n(I+"footstep_grass_00", 0, 4), -28, .4, 8000, 60),
  "bousculade": (n(I+"impactSoft_medium_00", 0, 4), -20, .5, 4500, 45), "chute": (n(I+"impactSoft_heavy_00", 0, 4), -17, .7, 4000, 35), "tissu": (n(R+"cloth", 1, 4), -27, .7, 7500, 90),
  "plouf": (n(O+"splash-", 1, 5), -18, 2.4, 9000, 40), "nage": ([O+"swim-1"], -26, 1.8, 7000, 60),
@@ -23,6 +24,7 @@ def lire(f):
     r = subprocess.run(["ffmpeg", "-v", "error", "-i", f, "-ac", "1", "-ar", str(SR), "-f", "f32le", "-"], capture_output=True); return np.frombuffer(r.stdout, "f4").astype("f8")
 os.makedirs(DST, exist_ok=True); tot = 0
 for nom, (l, niv, dmax, haut, bas) in B.items():
+    if len(sys.argv) > 3 and nom not in sys.argv[3].split(","): continue
     for f in glob.glob(f"{DST}/{nom}[0-9]*.wav")+glob.glob(f"{DST}/{nom}.wav")+glob.glob(f"{DST}/{nom}[0-9]*.wav.import")+glob.glob(f"{DST}/{nom}.wav.import"): os.remove(f)
     k = 0
     for s in l:

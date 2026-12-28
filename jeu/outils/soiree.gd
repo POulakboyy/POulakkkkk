@@ -15,7 +15,7 @@ func _ready() -> void:
 	for k in 60: if J.invites.is_empty(): await att(.2)
 	await att(.6); dire("a deux : %d membres, %d habitues" % [R.membres.size(), J.potes.size()], R.membres.size() == 2 and J.potes.is_empty() and J.invites.size() == 1); if J.invites.is_empty(): finir(); return
 	autre = J.invites.keys()[0]; var g: Invite = J.invites[autre]; dire("je vois %s, %s" % [g.nom, g.p.espece], g.nom == ("Simone" if hote else "Marcel") and g.p.espece == ("chat" if hote else "ours"))
-	for x: String in ["_positions", "_gestes", "_bousculer", "_table", "_poker", "_flechettes", "_gobelets", "_billard", "_petard", "_ballon", "_radio", "_telephone", "_voix", "_depart"]:
+	for x: String in ["_positions", "_gestes", "_bousculer", "_coups", "_table", "_poker", "_flechettes", "_gobelets", "_billard", "_petard", "_ballon", "_radio", "_telephone", "_voix", "_depart"]:
 		if o.has("seul") and not x in ("_" + str(o.seul)).split(",") and x != "_depart": continue
 		await rdv(); print("-- ", x.substr(1)); await call(x, g if is_instance_valid(g) else null)
 	finir()
@@ -39,13 +39,29 @@ func _positions(g: Invite) -> void:
 	aller(-1. if hote else 1., 4.6, 0.); await att(1.); var q := Vector3(1. if hote else -1., 0, 4.6); dire("place juste a %.3f m" % Vector2(g.global_position.x - q.x, g.global_position.z - q.z).length(), Vector2(g.global_position.x - q.x, g.global_position.z - q.z).length() < .06)
 	Input.action_press("avancer"); J.joueur.lacet = 0.; await att(.8); dire("il marche, vitesse %.1f" % g.p.vitesse.length(), g.p.vitesse.length() > .8); Input.action_release("avancer"); await att(.5)
 func _gestes(g: Invite) -> void:
-	aller(-1. if hote else 1., 4.6, 0.); await att(.5); J.joueur.p.gesticuler(1 if hote else 3); dire("geste recu", await jusque(func() -> bool: return g.p.geste == (3 if hote else 1), 1.5)); J.mains.servir(not hote); J.mains.allumer(hote); await att(1.); dire("verre et fumee vus", g.mains.verre != null and g.mains.fume != null and g.mains.mojito == hote); J.mains.poser(); J.mains.allumer(hote); await att(.8); dire("mains vides vues", g.mains.verre == null and g.mains.fume == null)
-	if J.joueur.p.geste == 3: J.joueur.p.gesticuler(3)
+	aller(-1. if hote else 1., 4.6, 0.); await att(.5); J.joueur.p.gesticuler(1 if hote else 3); dire("geste recu", await jusque(func() -> bool: return g.p.geste >= 24 if hote else g.p.geste == 1, 1.5)); J.mains.servir(not hote); J.mains.allumer(hote); await att(1.); dire("verre et fumee vus", g.mains.verre != null and g.mains.fume != null and g.mains.mojito == hote); J.mains.poser(); J.mains.allumer(hote); await att(.8); dire("mains vides vues", g.mains.verre == null and g.mains.fume == null)
+	if J.joueur.p.geste >= 24: J.joueur.p.gesticuler(3)
 func _bousculer(g: Invite) -> void:
 	aller(0., 4.2 if hote else 5.1, 0. if hote else PI); await att(1.)
 	if hote: J.pousser(); await att(.9); dire("il est a terre chez moi", g.p.chute != null); await att(2.5)
 	else: dire("je tombe", await jusque(func() -> bool: return J.joueur.p.chute != null, 3.)); await att(2.)
 	dire("releve", await jusque(func() -> bool: return g.p.chute == null and J.joueur.p.chute == null, 7.))
+func _coups(g: Invite) -> void:
+	aller(0., 4.2 if hote else 5.0, 0. if hote else PI); await att(1.); var A := J.armes; var fixe := J.joueur
+	if hote: A.frapper(true); await att(.6); dire("gifle vue chez moi", g.p.geste == 22 or not A._etoiles.is_empty())
+	else: dire("je prends la gifle", await jusque(func() -> bool: return A._recus > .3, 2.)); dire("une gifle ne couche pas", fixe.p.chute == null)
+	await rdv(); aller(0., 4.2 if hote else 5.0, 0. if hote else PI); await att(1.)
+	if hote: A.demander("prendre", 0); dire("j'ai la batte", await jusque(func() -> bool: return A.moi() == 0 and J.mains.arme != null, 2.)); A.frapper(); dire("il vole chez moi", await jusque(func() -> bool: return g.p.chute != null, 2.))
+	else: dire("je vois sa batte", await jusque(func() -> bool: return g.mains.arme != null, 3.)); dire("la batte me couche", await jusque(func() -> bool: return fixe.p.chute != null, 3.))
+	await rdv(); dire("tout le monde debout", await jusque(func() -> bool: return g.p.chute == null and fixe.p.chute == null, 7.)); await att(2.6); await rdv(); if hote: A.ranger(); await att(.6)
+	if not hote: A.demander("prendre", 0); dire("je reprends la batte posee", await jusque(func() -> bool: return A.moi() == 0, 2.)); A.demander("prendre", 2); await att(.5); dire("une seule arme a la fois", A.e.l[2].port == 0); A.ranger(); await att(.5); dire("batte posee", A.moi() < 0 and J.mains.arme == null)
+	await rdv(); aller(-1.8 if hote else 1.8, 4.6, PI / 2 if hote else -PI / 2); await att(1.)
+	if not hote:
+		A.demander("prendre", 2); await jusque(func() -> bool: return A.moi() == 2, 2.); fixe.lacet = PI / 2; fixe.tangage = -.05; await att(.6)
+		for i in 6: A.frapper(); await att(.5)
+		dire("six balles tirees", A.e.l[2].n <= 1 or A.e.l[2].n == 6)
+	else: dire("le revolver me couche", await jusque(func() -> bool: return fixe.p.chute != null, 5.)); dire("balles comptees par l'hote", A.e.l[2].n < 6)
+	await rdv(); if not hote: A.ranger(); await att(3.); dire("releve", await jusque(func() -> bool: return g.p.chute == null and fixe.p.chute == null, 7.))
 func _jouer(t: Table, s: float) -> void:   # joue au hasard parmi ce que la table propose
 	var u := 0.
 	while u < s:

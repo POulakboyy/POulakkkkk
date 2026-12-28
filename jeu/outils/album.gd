@@ -87,3 +87,32 @@ func _couronne() -> void:   # tous les chapeaux, chacun sur deux animaux
 func _menu(q: String) -> void:
 	P.hud.actif = false; J.offres = []; P.menu.ouvrir(q); await att(1.7); if q == "vestiaire": P.menu.vest.lignes[4].i = 3; P.menu.vest.activer(4, 1); await att(.5)
 	await photo("m_" + q)
+
+func _rang(f: Callable) -> Array:   # les cinq animaux en ligne, vus de face
+	await poser_a(-6., -2., 0.); J.joueur.p.visible = false; var l := []; var i := 0
+	for e: String in ["ours", "chat", "lapin", "cochon", "canard"]:
+		var g := Marcheur.new(e); J.add_child(g); g.aller(Transform3D(Basis(Vector3.UP, 0.), Vector3(-2.2 + i * 1.12, .02, 3.6))); var m := Mains.new(g, J.fumee); g.add_child(m); l.append([g, m]); g.p.qualite(3); f.call(g, m); i += 1
+	return l
+func _vue(de: Vector3, vers: Vector3, fov := 40.) -> Camera3D: var c := Camera3D.new(); add_child(c); c.look_at_from_position(de, vers); c.fov = fov; c.make_current(); return c
+func _fume() -> void:
+	J.renvoyer_les_habitues(); var l: Array = await _rang(func(_g: Marcheur, m: Mains) -> void: m.allumer(false)); var c := _vue(Vector3(.04, 1.35, 6.9), Vector3(.04, .95, 3.6), 62.); await att(1.5); await photo("fume_1")
+	for x: Array in l: x[1].tirer()
+	await att(1.); await photo("fume_2"); await att(2.6)
+	for x: Array in l: x[1].servir(); x[0].p.gesticuler(2)
+	await att(1.1); await photo("fume_3"); await att(1.6)
+	for x: Array in l: x[1].allumer(); x[1].allumer(true); x[0].p.gesticuler(3)
+	await att(1.4); await photo("fume_4")
+	for x: Array in l: x[0].p.gesticuler(3); x[1].tirer()
+	await att(1.05); await photo("fume_5"); c.look_at_from_position(Vector3(-1.4, 1.5, 2.2), Vector3(-1.1, 1.15, 3.6)); await photo("fume_6"); await att(1.); await photo("fume_7"); c.queue_free()
+
+func _signes() -> void:   # chaque geste, sur les cinq animaux
+	J.renvoyer_les_habitues(); var l: Array = await _rang(func(_g: Marcheur, _m: Mains) -> void: pass); _vue(Vector3(-.30, 1.30, 7.6), Vector3(-.0, 1.0, 3.6), 50.); await att(.6); for i in 5: (l[i][0] as Marcheur).p.regard = Vector3(-.3, 1.4, 7.6)
+	for n: int in Array(o.get("n", "8,9,10,11,12,13,14,15,16,17,18,19,22").split(",")).map(func(x: String) -> int: return int(x)):
+		for x: Array in l: x[0].p.gesticuler(n)
+		await att({15: .5, 19: .26, 13: .5}.get(n, .85)); await photo("signe_%02d" % n); await att(.1)
+func _danses() -> void:
+	J.renvoyer_les_habitues(); var l: Array = await _rang(func(_g: Marcheur, _m: Mains) -> void: pass); _vue(Vector3(-.30, 1.30, 7.6), Vector3(-.0, 1.0, 3.6), 50.); await att(.6)
+	for n: int in Array(o.get("n", "0,1,2,3,4,5,6,7").split(",")).map(func(x: String) -> int: return int(x)):
+		for x: Array in l: x[0].p.gesticuler(24 + n)
+		await att(1.2)
+		for k in 3: await photo("danse_%d_%d" % [n, k]); await att([.37, .61, .1][k])

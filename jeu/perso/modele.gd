@@ -1,6 +1,6 @@
 class_name ModelePerso
 ## Lit un personnage fabrique (perso .bin) et assemble le corps et la fourrure pour une tenue donnee.
-const FOURRURE := ["tete", "mains", "avantbras", "mollets", "queue", "m_guidon"]
+const FOURRURE := ["tete", "mains", "leves", "avantbras", "mollets", "queue", "m_guidon"]
 static var _lus := {}
 var infos: Dictionary; var _b: PackedByteArray; var _o: int; var _mailles := {}
 

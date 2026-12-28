@@ -25,7 +25,7 @@ func _process(dt: float) -> void:
 	if _t > b.t: o += v * minf((_t - b.t) * .001, .18)   # paquet perdu : il continue sur sa lancee
 	if (a.o as Vector3).distance_to(b.o) > 2.5: o = b.o
 	var f: int = b.f; var bit := func(i: int) -> bool: return f & 1 << i != 0
-	var l := lerp_angle(a.l, b.l, u); var k := lerpf(a.k, b.k, u); var billard: bool = bit.call(10); if b.g != geste: geste = b.g; _geste(b.g & 15)
+	var l := lerp_angle(a.l, b.l, u); var k := lerpf(a.k, b.k, u); var billard: bool = bit.call(10); if b.g != geste: geste = b.g; _geste(b.g & 31)
 	# par terre : la physique est rejouee ici, puis on rejoint sa vraie place en douceur
 	if bit.call(4):
 		_chu = .4; if p.chute == null: p.tomber(v * .5 + Vector3(0, 1.2, 0), v.cross(Vector3.UP) * -.6)
@@ -50,7 +50,7 @@ func _process(dt: float) -> void:
 	elif queue != null: queue.queue_free(); queue = null; p.buts = {"G": null, "D": null}
 	super(dt)
 func _geste(n: int) -> void:
-	if n == 0: p.geste = 0; p.buts = {"G": null, "D": null}
+	if n == 0: p.geste = 0; p._rendre()
 	else: p.geste = 0; p.gesticuler(n)
 func _cotoyer_doux(dt: float) -> void:   # il s'efface d'epaule quand on le frole, meme s'il est mene de loin
 	var gene := Vector3.ZERO

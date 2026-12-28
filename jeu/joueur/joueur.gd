@@ -4,6 +4,7 @@ var cam := Camera3D.new(); var lacet := 0.0; var tangage := -.12; var recul := 2
 func _ready() -> void: cam.fov = 58.; cam.near = .06; cam.far = 900.; cam.top_level = true; cam.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF; add_child(cam); cam.make_current()
 func _unhandled_input(e: InputEvent) -> void:
 	if not actif: return
+	if Roue.ici != null and Roue.ici.ouverte: return
 	if e is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED: lacet -= e.relative.x * sensible; tangage = clampf(tangage - e.relative.y * sensible * (-1. if Reglages.d.inverse else 1.), -1.15, .75)
 	if e.is_action_pressed("zoom_plus"): recul = maxf(recul - .3, 1.5)
 	if e.is_action_pressed("zoom_moins"): recul = minf(recul + .3, 4.6)
@@ -11,13 +12,13 @@ func _unhandled_input(e: InputEvent) -> void:
 	if e.is_action_pressed("courir") and not e.is_echo(): _bascule_c = not _bascule_c
 	if e.is_action_pressed("accroupir") and not e.is_echo(): _bascule_a = not _bascule_a
 func _physics_process(dt: float) -> void:
-	var v := Input.get_vector("gauche", "droite", "avancer", "reculer") if actif else Vector2.ZERO; envie = Basis(Vector3.UP, lacet) * Vector3(v.x, 0, v.y); courir = actif and (_bascule_c if Reglages.d.courir_b else Input.is_action_pressed("courir")); if v.length() < .1: _bascule_c = false
+	var v := Input.get_vector("gauche", "droite", "avancer", "reculer") if actif and not (Manette.active and Roue.ici != null and Roue.ici.ouverte) else Vector2.ZERO; envie = Basis(Vector3.UP, lacet) * Vector3(v.x, 0, v.y); courir = actif and (_bascule_c if Reglages.d.courir_b else Input.is_action_pressed("courir")); if v.length() < .1: _bascule_c = false
 	; maintient = actif and Input.is_action_pressed("sauter"); accroupir = actif and (_bascule_a if Reglages.d.accroupi_b else Input.is_action_pressed("accroupir"))
 	_pousse = _pousse + dt if siege != null and v.length() > .5 else 0.
 	if _pousse > .22: lever_du_siege()
 	super(dt)
 func _process(dt: float) -> void:
-	var s := Input.get_vector("vue_gauche", "vue_droite", "vue_haut", "vue_bas") if actif else Vector2.ZERO; lacet -= s.x * dt * 2.8; tangage = clampf(tangage - s.y * dt * 2., -1.15, .75)
+	var s := Input.get_vector("vue_gauche", "vue_droite", "vue_haut", "vue_bas") if actif and not (Roue.ici != null and Roue.ici.ouverte) else Vector2.ZERO; s = Manette.courbe(s) * Reglages.d.stick / 5.; lacet -= s.x * dt * 3.4; tangage = clampf(tangage - s.y * dt * 2.3 * (-1. if Reglages.d.inverse else 1.), -1.15, .75)
 	var b := Basis(Vector3.UP, lacet) * Basis(Vector3.RIGHT, tangage); p.regard = p.global_position + Vector3(0, p.R[p.N.tete].y * p.ech + .12, 0) - b.z * 5.; super(dt)
 	if vise: return
 	var h: float = float(p.modele.infos.mesures.ty) * p.ech; var but := p.chute.centre() + Vector3(0, .35, 0) if p.chute != null else p.global_position + Vector3(0, h * (.98 if siege == null else .86) + p.P[0].y * .25 - p.R[0].y * .25, 0)

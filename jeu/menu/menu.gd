@@ -14,8 +14,9 @@ const PAGES := {   # [reglage, nom, valeurs] ; une valeur se tourne, un texte se
 	"image": [["qualite", "Qualité", Reglages.QUALITES], ["plein", "Écran", ["fenêtre", "plein écran"]], ["vsync", "Synchro", ["libre", "écran"]], ["limite", "Images/s", ["sans limite", "30", "60", "90", "120", "144", "165", "240"]], ["champ", "Champ", ["50°", "54°", "58°", "62°", "66°", "70°", "75°", "80°", "90°"]], ["auto", "Auto", ["non", "oui"]]],
 	"sons": [["son", "Tout", []], ["musique", "Musique", []], ["effets", "Effets", []], ["ambiance", "Dehors", []], ["voix", "Voix", []], ["micro", "Micro", ["coupé", "ouvert", "sur touche"]]],
 	"commandes": [["souris", "Souris", ["1", "2", "3", "4", "5", "6", "7", "8", "9", "10"]], ["inverse", "Regard", ["normal", "inversé"]], ["courir_b", "Courir", ["maintenir", "basculer"]], ["accroupi_b", "Baisser", ["maintenir", "basculer"]], ["epaule", "Épaule", ["droite", "gauche"]]],
-	"confort": [["textes", "Textes", ["petits", "normaux", "grands", "très grands"]], ["noms", "Prénoms", ["cachés", "visibles"]], ["secousse", "Caméra", ["calme", "vivante"]], ["tabac", "Tabac", ["non", "oui"]]]}
-const ACTIONS := {"avancer": "avancer", "reculer": "reculer", "à gauche": "gauche", "à droite": "droite", "courir": "courir", "sauter": "sauter", "baisser": "accroupir", "utiliser": "utiliser", "cigarette": "fumer", "cigare": "cigare", "se lever": "tomber", "parler": "parler", "choix 2": "choix2", "choix 3": "choix3", "le mot": "aide"}
+	"confort": [["textes", "Textes", ["petits", "normaux", "grands", "très grands"]], ["noms", "Prénoms", ["cachés", "visibles"]], ["secousse", "Caméra", ["calme", "vivante"]], ["tabac", "Tabac", ["non", "oui"]], ["coups", "Coups", ["je reste debout", "je tombe"]]],
+	"manette": [["stick", "Stick", ["1", "2", "3", "4", "5", "6", "7", "8", "9", "10"]], ["vibre", "Vibre", ["non", "oui"]], ["signes", "Signes", ["auto", "Xbox", "PlayStation", "Nintendo", "neutres"]]]}
+const ACTIONS := {"avancer": "avancer", "reculer": "reculer", "à gauche": "gauche", "à droite": "droite", "courir": "courir", "sauter": "sauter", "baisser": "accroupir", "utiliser": "utiliser", "cigarette": "fumer", "cigare": "cigare", "se lever": "tomber", "parler": "parler", "choix 2": "choix2", "choix 3": "choix3", "réactions": "roue", "danser": "danser", "gifler": "gifler", "frapper": "agir", "bousculer": "pousser", "poser l'arme": "ranger", "tricher": "tricher", "accuser": "accuser", "épaule": "epaule", "le mot": "aide"}
 signal inviter
 signal rejoindre(code: String)
 signal lacher
@@ -27,11 +28,11 @@ func _init(j: Jeu) -> void:
 	porte = Platine.new([{"texte": "Inviter des amis", "main": "pinceau"}, {"texte": "Rejoindre", "main": "stylo", "encre": Color("16161a")}, {"texte": "Vestiaire", "main": "plume", "encre": bleu}, {"texte": "Réglages", "main": "stylo", "encre": Color("16161a")}, {"texte": "Partir", "main": "feutre", "encre": Color("7a1c1c")}], LAMPE); _mur(porte, -8.50, 1.36)
 	titre = Platine.relief("titre", Vector2(.36, .1646), .005, LAMPE, .42, 0.); _mur(titre, -8.50, 1.36 + (porte.haut * .5 + .105) * 1.5); titre.rotation.z = -.012
 	var bon := {"texte": "C'est bon", "main": "pinceau"}; var ret := {"texte": "Retour", "main": "feutre", "encre": Color("7a1c1c")}; var prenom := {"nom": "Prénom", "saisie": Reglages.d.prenom, "vide": "ton prénom", "main": "stylo"}
-	_plaque("reglages", [{"texte": "Image", "main": "feutre"}, {"texte": "Sons", "main": "stylo", "encre": bleu}, {"texte": "Commandes", "main": "plume", "encre": Color("16161a")}, {"texte": "Confort", "main": "stylo", "encre": Color("7a1c1c")}, bon.duplicate()])
+	_plaque("reglages", [{"texte": "Image", "main": "feutre"}, {"texte": "Sons", "main": "stylo", "encre": bleu}, {"texte": "Commandes", "main": "plume", "encre": Color("16161a")}, {"texte": "Manette", "main": "pinceau"}, {"texte": "Confort", "main": "stylo", "encre": Color("7a1c1c")}, bon.duplicate()])
 	for n: String in PAGES:
 		var l := []
 		for x: Array in PAGES[n]: l.append({"nom": x[1], "valeurs": x[2] if not x[2].is_empty() else range(11).map(func(i: int) -> String: return "coupé" if i == 0 else str(i)), "i": 0})
-		if n == "commandes": l.append({"texte": "Changer les touches", "main": "stylo"})
+		if n in ["commandes", "manette"]: l.append({"texte": "Changer les touches" if n == "commandes" else "Changer les boutons", "main": "stylo"})
 		if n == "confort": l.push_front(prenom.duplicate())
 		l.append(bon.duplicate()); _plaque(n, l)
 	_plaque("touches", [{"nom": "Action", "valeurs": ACTIONS.keys(), "i": 0}, {"nom": "Touche", "saisie": "", "vide": "?", "main": "feutre"}, {"texte": "Tout remettre", "main": "stylo"}, bon.duplicate()])
@@ -45,10 +46,10 @@ static func _tetes() -> Dictionary:
 	var t := TETES.duplicate(); for k: String in Coffre.LISTE: t[Coffre.LISTE[k][0]] = k
 	return t
 func relire_reglages() -> void:
-	for n: String in PAGES: for i in PAGES[n].size(): var c: String = PAGES[n][i][0]; plaques[n].mettre(i + int(n == "confort"), Reglages.d[c] - int(c == "souris"))
+	for n: String in PAGES: for i in PAGES[n].size(): var c: String = PAGES[n][i][0]; plaques[n].mettre(i + int(n == "confort"), Reglages.d[c] - int(c in ["souris", "stick"]))
 	plaques.inviter.mettre(1, Reglages.d.micro); _nom_touche()
 	for x: Array in [["confort", 0], ["inviter", 0], ["rejoindre", 0]]: plaques[x[0]].saisir(x[1], Reglages.d.prenom, false)
-func _nom_touche() -> void: plaques.touches.saisir(1, Jeu.touche(ACTIONS.values()[plaques.touches.lignes[0].i]), false)
+func _nom_touche() -> void: plaques.touches.saisir(1, Manette.mot(Jeu.touche(ACTIONS.values()[plaques.touches.lignes[0].i])), false)
 func etat_porte() -> void:   # ce que disent les etiquettes depend de la soiree en cours
 	var r := Reseau.ici; porte.texte(0, "Reprendre" if en_partie else "Inviter des amis")
 	porte.texte(1, "Code  " + Reseau.joli(r.code) if r.en_ligne and r.heberge else "Rejoindre" if not r.en_ligne else "Chez " + Reseau.nom(1)); porte.texte(4, "Partir" if not r.en_ligne else "Fermer la soirée" if r.heberge else "Rentrer chez moi")
@@ -87,11 +88,11 @@ func _plaque_choisie(i: int, _s: int, n: String) -> void:
 	if a.lignes[i].has("saisie") and n != "touches": _saisie = i; a.saisir(i, a.lignes[i].saisie, true); return
 	match n:
 		"reglages":
-			ouvrir("porte" if fin else ["image", "sons", "commandes", "confort"][i]); return
+			ouvrir("porte" if fin else ["image", "sons", "commandes", "manette", "confort"][i]); return
 		"touches":
 			if i == 0: _nom_touche()
 			elif i == 1: _ecoute = true; a.saisir(1, "appuie…", false)
-			elif i == 2: d.touches = {}; Jeu.touches(); _nom_touche(); Reglages.ecrire()
+			elif i == 2: d.touches = {}; d.boutons = {}; Jeu.touches(); _nom_touche(); Reglages.ecrire()
 			else: ouvrir("commandes")
 			return
 		"inviter":
@@ -104,8 +105,8 @@ func _plaque_choisie(i: int, _s: int, n: String) -> void:
 			else: ouvrir("porte")
 			return
 	if fin: ouvrir("reglages"); return
-	if n == "commandes" and i == 5: ouvrir("touches"); return
-	var c: String = PAGES[n][i - int(n == "confort")][0]; d[c] = a.lignes[i].i + int(c == "souris"); if c == "qualite": d.auto = 0; plaques.image.mettre(5, 0)
+	if n == "commandes" and i == 5 or n == "manette" and i == 3: ouvrir("touches"); return
+	var c: String = PAGES[n][i - int(n == "confort")][0]; d[c] = a.lignes[i].i + int(c in ["souris", "stick"]); if c == "qualite": d.auto = 0; plaques.image.mettre(5, 0)
 	Reglages.appliquer(get_viewport(), jeu); Reglages.ecrire(); plaques.inviter.mettre(1, d.micro)
 func _finir_saisie() -> void:
 	if _saisie < 0: return
@@ -157,6 +158,34 @@ func _vest(i: int, _s: int) -> void:
 	Reglages.ecrire(); _modele(ferme); modele.p.tasse.v += 1.6
 
 # ------------------------------------------------------------------ entrees et camera
+func _reculer() -> void:
+	if vue != "porte": ouvrir({"touches": "manette" if Manette.active else "commandes", "image": "reglages", "sons": "reglages", "commandes": "reglages", "manette": "reglages", "confort": "reglages"}.get(vue, "porte"))
+	elif en_partie: entrer.emit()
+func _pas(h: int, v: int) -> void:   # un cran de croix ou de stick
+	var a := active(); _clavier = true
+	if v != 0 or a.survol < 0: a.survol = posmod(a.survol + (v if v != 0 else 1), a.lignes.size()); _bruit("cran")
+	elif a.lignes[a.survol].has("valeurs"): a.activer(a.survol, h)
+	elif modele != null: _tourne += h * .3
+var _rep := 0.0; var _choix := 0
+func _stick(dt: float) -> void:   # le stick se repete comme une touche qu'on garde
+	var v := Input.get_vector("gauche", "droite", "avancer", "reculer") if Manette.active else Vector2.ZERO; _rep -= dt
+	if v.length() < .5: _rep = 0.; return
+	if modele != null and absf(Input.get_axis("vue_gauche", "vue_droite")) > .2: _tourne += Input.get_axis("vue_gauche", "vue_droite") * dt * 3.
+	if _rep > 0.: return
+	_rep = .20; if _saisie >= 0: _taper_manette(JOY_BUTTON_DPAD_RIGHT if v.x > .6 else JOY_BUTTON_DPAD_LEFT if v.x < -.6 else JOY_BUTTON_DPAD_UP if v.y < 0. else JOY_BUTTON_DPAD_DOWN); _rep = .16
+	elif absf(v.x) > absf(v.y): _pas(int(signf(v.x)), 0)
+	else: _pas(0, int(signf(v.y)))
+func _taper_manette(b: int) -> void:   # ecrire sans clavier : haut et bas changent la lettre, droite en ajoute une, gauche efface
+	var a := active(); var l: Dictionary = a.lignes[_saisie]; var t: String = l.saisie; var code: bool = l.nom == "Code"; var L := Reseau.LETTRES if code else "ABCDEFGHIJKLMNOPQRSTUVWXYZÉÈ -"; t = t.replace("-", "").replace(" ", "") if code else t
+	match b:
+		JOY_BUTTON_DPAD_UP, JOY_BUTTON_DPAD_DOWN:
+			if t == "": t = L[0]
+			else: var i := L.find(t[-1].to_upper()); t = t.left(-1) + L[posmod(i + (1 if b == JOY_BUTTON_DPAD_UP else -1), L.length())]
+		JOY_BUTTON_DPAD_RIGHT: if t.length() < (8 if code else 14): t += L[0]
+		JOY_BUTTON_DPAD_LEFT, JOY_BUTTON_X: t = t.left(-1)
+		JOY_BUTTON_A, JOY_BUTTON_B, JOY_BUTTON_START: l.saisie = Reseau.joli(t) if code and t.length() == 8 else t; _finir_saisie(); return
+		_: return
+	a.saisir(_saisie, Reseau.joli(t) if code and t.length() == 8 else t if code else t.capitalize()); _bruit("effleure")
 func active() -> Platine: return porte if vue == "porte" else vest if vue == "vestiaire" else plaques.get(vue)
 func _unhandled_input(e: InputEvent) -> void:
 	if not ouvert: return
@@ -164,6 +193,20 @@ func _unhandled_input(e: InputEvent) -> void:
 	if _ecoute and e is InputEventKey and e.pressed:
 		if e.keycode != KEY_ESCAPE: Reglages.d.touches[ACTIONS.values()[a.lignes[0].i]] = e.physical_keycode; Jeu.touches(); Reglages.ecrire()
 		_ecoute = false; _nom_touche(); _bruit("bouton"); get_viewport().set_input_as_handled(); return
+	if _ecoute and e is InputEventJoypadButton and e.pressed:
+		if e.button_index != JOY_BUTTON_START: Reglages.d.boutons[ACTIONS.values()[a.lignes[0].i]] = e.button_index; Jeu.touches(); Reglages.ecrire()
+		_ecoute = false; _nom_touche(); _bruit("bouton"); get_viewport().set_input_as_handled(); return
+	if e is InputEventJoypadButton and e.pressed and _saisie >= 0: _taper_manette(e.button_index); get_viewport().set_input_as_handled(); return
+	if e is InputEventJoypadMotion: return
+	if e is InputEventJoypadButton and e.pressed:
+		match e.button_index:
+			JOY_BUTTON_A: if a.survol >= 0: a.activer(a.survol, 1)
+			JOY_BUTTON_B, JOY_BUTTON_START: _reculer()
+			JOY_BUTTON_DPAD_UP: _pas(0, -1)
+			JOY_BUTTON_DPAD_DOWN: _pas(0, 1)
+			JOY_BUTTON_DPAD_LEFT: _pas(-1, 0)
+			JOY_BUTTON_DPAD_RIGHT: _pas(1, 0)
+		get_viewport().set_input_as_handled(); return
 	if _saisie >= 0 and e is InputEventKey:
 		if e.pressed: _taper(e)
 		get_viewport().set_input_as_handled(); return
@@ -177,14 +220,14 @@ func _unhandled_input(e: InputEvent) -> void:
 	elif e.is_action_pressed("ui_accept"): a.activer(a.survol, 1)
 	elif (e.is_action_pressed("ui_right") or e.is_action_pressed("ui_left")) and a.survol >= 0 and a.lignes[a.survol].has("valeurs"): a.activer(a.survol, 1 if e.is_action_pressed("ui_right") else -1)
 	elif e.is_action_pressed("ui_cancel"):
-		if vue != "porte": ouvrir({"touches": "commandes", "image": "reglages", "sons": "reglages", "commandes": "reglages", "confort": "reglages"}.get(vue, "porte"))
-		elif en_partie: entrer.emit()
+		_reculer()
 	else: return
 	get_viewport().set_input_as_handled()
 
 func _process(dt: float) -> void:
 	if not ouvert: return
-	_t += dt; var a := active(); if jeu.joueur != null: jeu.joueur.p.visible = en_partie and vue != "vestiaire"
+	_t += dt; _stick(dt); if Manette.active and active().survol < 0: active().survol = 0; _clavier = true
+	var a := active(); if jeu.joueur != null: jeu.joueur.p.visible = en_partie and vue != "vestiaire"
 	if _bascule < 1.:   # l'ancienne plaque pivote, la nouvelle arrive par l'autre face
 		_bascule = minf(_bascule + dt * 4.4, 1.); var k2 := smoothstep(0., 1., _bascule); var n2 := a if _bascule >= .5 else _d_ou
 		for q: Platine in plaques.values(): q.visible = q == n2

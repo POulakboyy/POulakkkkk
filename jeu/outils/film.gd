@@ -85,7 +85,7 @@ func danse() -> void:   # l'enceinte par terre, les amis autour, les chapeaux ga
 	for i in 6:
 		var b := Pote.new(a[i], [["h_hoodie", "h_tshirt", "h_chemise"][i % 3], "b_jean", "pieds" if a[i] == "canard" else "chaussures", l[i]] + (["avantbras"] if i % 3 else []), {"haut": ["8e3b2e", "2f5d62", "d9a441", "44527a", "6b7a3a", "a0567a"][i]}); J.add_child(b); b.regarde = L; b.aller(Transform3D(Basis(Vector3.UP, PI + (i - 2.5) * .2), ou + Vector3((i - 2.5) * .95, 0, .5 * float(i % 2)))); b.p.qualite(2)
 	await att(1.2)
-	for b in J.get_children(): if b is Pote and b.p.espece != "": b.p._serie = b.get_index(); b.p.gesticuler(3)
+	for b in J.get_children(): if b is Pote and b.p.espece != "": b.p.gesticuler(24 + b.get_index() % 8)
 	await att(.6); var c := Camera3D.new(); add_child(c); c.fov = 46.; c.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF; c.make_current(); voir()
 	for i in int(5. * FPS): var k := smoothstep(0., 1., i / (5. * FPS)); c.global_position = ou + Vector3(lerpf(2.9, -1.3, k), 1.25, -4.6 + .5 * k); c.look_at(ou + Vector3(lerpf(.5, -.3, k), 1.0, 0)); await get_tree().process_frame
 	c.queue_free(); L.cam.make_current()

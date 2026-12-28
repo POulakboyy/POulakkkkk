@@ -1,6 +1,7 @@
 class_name Radio extends Node3D
 ## Un poste de musique : le juke-box du salon, ou l'enceinte qu'on emporte. Tout le monde entend la meme chose au meme moment, calee sur l'heure de l'hote.
 const BPM := {"bluff": 112., "bossa": 96., "canape": 140., "cornichon": 96., "encore": 128., "flamant": 130., "glacons": 124., "lofi": 104.}
+const DECALE := {"bluff": .445, "bossa": 0., "canape": .418, "cornichon": .01, "encore": .459, "flamant": .02, "glacons": .446, "lofi": .147}   # ou tombe le premier temps
 const STATIONS := {"Fiesta": ["encore", "a0", "glacons", "a2", "cornichon", "a4", "flamant", "a6"], "Terrasse": ["bossa", "a1", "lofi", "a3", "canape", "a5", "bluff", "a7"]}
 const NOMS := {"encore": "Encore un", "glacons": "Les glaçons", "cornichon": "Cornichon", "flamant": "Flamant rose", "bossa": "Bossa du bassin", "lofi": "Dernière lampe", "canape": "Gros canapé", "bluff": "Tu bluffes"}
 var jeu: Jeu; var e := {"st": "", "t0": 0, "ou": Vector3.ZERO, "cap": 0., "port": 0, "tel": {}}; var mobile := false; var lecteur := AudioStreamPlayer3D.new(); var _objet: Node3D = null; var _seg := -1; var _flux := {}; var _recu := {}; var _morceau: AudioStream = null; var _num := -1; var _mem: Array[Node3D] = []; var _t := 0.0; var _coup := 0.0; static var telephone: Telephone = null; var _envoi := {}
@@ -102,6 +103,6 @@ func _jouer(dt: float) -> void:
 	else:
 		var m := moment(e.st, Reseau.horloge() - e.t0); i = m[0]; t = m[1]; var n: String = STATIONS[e.st][i]; if t > duree(n) - .35 and n.length() == 2: return
 		if not _flux.has(n): _flux = {n: load("res://sons/animateur/annonce%s.ogg" % n[1] if n.length() == 2 else "res://sons/radio/%s.ogg" % n)}
-		f = _flux[n]; if BPM.has(n) and jeu.joueur != null and jeu.joueur.global_position.distance_to(_ici()) < 14.: Perso.cadence = BPM[n] / 60. * (1. if BPM[n] < 118. else .5) * 1.
+		f = _flux[n]; if BPM.has(n) and jeu.joueur != null and jeu.joueur.global_position.distance_to(_ici()) < 14.: var v: float = BPM[n] / 60. * (1. if BPM[n] < 135. else .5); Perso.cadence = v; Perso.mesure = (t - DECALE[n]) * v; Perso.battu = Engine.get_process_frames()
 	if _seg != i or not lecteur.playing: _seg = i; lecteur.stream = f; lecteur.play(t); _t = 2.
 	elif _t < 0.: _t = 2.; if absf(lecteur.get_playback_position() - t) > .22: lecteur.seek(t)
