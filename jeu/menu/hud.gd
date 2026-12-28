@@ -62,27 +62,31 @@ func _table(t: Table, e: float) -> void:
 		elif Reseau.seul(): ecrit(Vector2(w.x * .5, bas - 26 * e), "Seul, tu t'entraînes contre les habitués, sans jetons", 28 * e, Color(CREME, .85), .5)
 		var l := []; if Reseau.seul() or n > 1 or t.name == "Blackjack": for i in t.choix.size(): l.append([Jeu.touche("n%d" % (i + 1)), t.choix[i]])
 		l.append([Jeu.touche("tomber"), "Se lever"]); _rangee(l, Vector2(w.x * .5, bas), e, 1.); return
+	var m := Vector2(w.x * .5, w.y * .47)   # les messages sont poses sur le tapis, juste devant le milieu : les visages restent libres
 	for p: Dictionary in v.p:
+		if p.id == Reseau.moi() and c != null: var o := t.place(p.s, .12 if t.demi else -.12 if v.j == "Dés menteurs" else -.36); m = c.unproject_position(o).clamp(w * Vector2(.25, .12), w * Vector2(.75, .56)) if not c.is_position_behind(o) else m
 		if p.id == Reseau.moi() or c == null: continue
 		var o := t.place(p.s, 1.0) + Vector3(0, .11, 0); if c.is_position_behind(o): continue
 		var q := c.unproject_position(o); q = q.clamp(Vector2(90, 70) * e, w - Vector2(90, 260) * e); var a := .42 if p.dehors else 1.; ecrit(q, Table.nom_de(p.id), 27 * e, Color(AMBRE if p.tour else CREME, a), .5); if v.j in ["Poker", "Blackjack"]: ecrit(q + Vector2(0, 27 * e), _nombre(p.jetons), 21 * e, Color(CREME, .8 * a), .5)
 		if p.parle != "": ecrit(q + Vector2(0, -32 * e), p.parle, 31 * e, Color(1., .90, .70, a), .5)
 		if p.tour and t._reste > 0.: _jauge(q + Vector2(-46, 9 if not v.j in ["Poker", "Blackjack"] else 36) * e, 92 * e, 5 * e, clampf(t._reste / 30., 0., 1.), AMBRE)
-	if v.txt != "": ecrit(Vector2(w.x * .5, 96 * e), Table.lire(v.txt), 38 * e, CREME, .5)
-	if v.pot > 0: ecrit(Vector2(w.x * .5, 138 * e), "Pot : %s" % _nombre(v.pot), 29 * e, AMBRE, .5)
+	m.y -= 20 * e; if v.txt != "": ecrit(m, Table.lire(v.txt), 38 * e, CREME, .5)
+	if v.pot > 0: ecrit(m + Vector2(0, 36 * e if v.txt != "" else -6 * e), "Pot : %s" % _nombre(v.pot), 29 * e, AMBRE, .5)
 	var l := []; var h := bas - 24 * e
 	for a: Array in v.get("act", []):
 		var x: String = a[2]; if a[0] in ["relancer", "miser"]: x = "%s %d" % [a[2], t.montant]
 		elif a[0] == "annoncer": x = "Annoncer %d × %d" % t.pari
 		l.append([Jeu.touche("choix%d" % a[1]), x])
 	if not l.is_empty():
-		if v.has("choix") and v.choix[1] > v.choix[0]: _rangee([[Jeu.touche("avancer") + " " + Jeu.touche("reculer"), "changer la mise"]], Vector2(w.x * .5, h - 78 * e), e * .82, .85)
-		elif v.has("pari"): _rangee([[Jeu.touche("avancer") + " " + Jeu.touche("reculer"), "combien"], [Jeu.touche("gauche") + " " + Jeu.touche("droite"), "quelle face"]], Vector2(w.x * .5, h - 78 * e), e * .82, .85)
-		elif v.get("prendre", 0) > 0: _rangee([["1 à 5", "choisir une à trois cartes"]], Vector2(w.x * .5, h - 78 * e), e * .82, .85)
+		var plus := []   # sur la meme rangee que les actions, sinon l'aide tombe sur les cartes
+		if v.has("choix") and v.choix[1] > v.choix[0]: plus = [[Jeu.touche("avancer") + " " + Jeu.touche("reculer"), "changer la mise"]]
+		elif v.has("pari"): plus = [[Jeu.touche("avancer") + " " + Jeu.touche("reculer"), "combien"], [Jeu.touche("gauche") + " " + Jeu.touche("droite"), "quelle face"]]
+		elif v.get("prendre", 0) > 0: plus = [["1 à 5", "choisir une à trois cartes"]]
+		l = plus + l
 		_rangee(l, Vector2(w.x * .5, bas), e, 1.); if t._reste > 0.: _jauge(Vector2(w.x * .5 - 170 * e, w.y - 30 * e), 340 * e, 7 * e, clampf(t._reste / 30., 0., 1.), AMBRE if t._reste > 8. else Color(1., .35, .2))
 	elif v.ph != "": ecrit(Vector2(w.x * .5, bas + 34 * e), v.get("txt2", ""), 28 * e, Color(CREME, .85), .5)
 	if not l.is_empty() and v.has("txt2"): ecrit(Vector2(42 * e, w.y - 42 * e), v.txt2, 30 * e, Color(CREME, .95))
-	if v.has("dit") and v.dit[0] > 0 and v.ph == "annonces": ecrit(Vector2(w.x * .5, 138 * e), "Dernière annonce : %d × %d" % [v.dit[0], v.dit[1]], 38 * e, CREME, .5)
+	if v.has("dit") and v.dit[0] > 0 and v.ph == "annonces": ecrit(m + Vector2(0, (76 if v.pot > 0 else 40) * e), "Dernière annonce : %d × %d" % [v.dit[0], v.dit[1]], 34 * e, CREME, .5)
 	_touche(bulle, Vector2(w.x - 200 * e, w.y - 76 * e), Jeu.touche("tomber"), e * .9, .8); ecrit(Vector2(w.x - 146 * e, w.y - 45 * e), "Se lever", 25 * e, Color(CREME, .8))
 static func _nombre(n: int) -> String:
 	var s := str(absi(n)); var r := ""; for i in s.length(): r += s[i] + (" " if (s.length() - i) % 3 == 1 and i < s.length() - 1 else "")

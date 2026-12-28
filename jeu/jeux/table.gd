@@ -184,13 +184,13 @@ func _process(dt: float) -> void:
 	var a: bool = j.siege != null and places.any(func(i: int) -> bool: return jeu.sieges[i] == j.siege)
 	if a != assis:
 		assis = a; jeu.a_table = self if a else null if jeu.a_table == self else jeu.a_table; j.vise = a; j.p.visible = not a
-		if a: var d := ici - (j.siege as Transform3D).origin; j.lacet = atan2(-d.x, -d.z); j.tangage = -.50; pris = 0; if Carnet.d.jetons < 50 and not Reseau.seul(): Carnet.gagner(200 - Carnet.d.jetons); Reseau.ici.bourse(); Reseau.ici.dit.emit("La maison te remet à 200 jetons.")
+		if a: var d := ici - (j.siege as Transform3D).origin; j.lacet = atan2(-d.x, -d.z); j.tangage = -.44 if not demi else -.53; pris = 0; if Carnet.d.jetons < 50 and not Reseau.seul(): Carnet.gagner(200 - Carnet.d.jetons); Reseau.ici.bourse(); Reseau.ici.dit.emit("La maison te remet à 200 jetons.")
 		_placer()
 	if not assis: return
 	_camera(dt); if j.actif: _touches(dt)
 func _camera(dt: float) -> void:
 	var j := jeu.joueur; var s: Transform3D = j.siege; var d := ici - s.origin; var c := atan2(-d.x, -d.z); j.lacet = c + clampf(wrapf(j.lacet - c, -PI, PI), -1.15, 1.15); j.tangage = clampf(j.tangage, -1.0, .35); var b := Basis(Vector3.UP, j.lacet) * Basis(Vector3.RIGHT, j.tangage); d.y = 0; var ou := Vector3(s.origin.x, ici.y + .63, s.origin.z) + d.normalized() * .07
-	j.cam.global_position = j.cam.global_position.lerp(ou, 1. - exp(-dt * 7.)); j.cam.global_basis = j.cam.global_basis.slerp(b, 1. - exp(-dt * 16.)).orthonormalized(); j.cam.fov = lerpf(j.cam.fov, 62., 1. - exp(-dt * 5.)); j.p.visible = j.cam.global_position.distance_to(ou) > .35
+	j.cam.global_position = j.cam.global_position.lerp(ou, 1. - exp(-dt * 7.)); j.cam.global_basis = j.cam.global_basis.slerp(b, 1. - exp(-dt * 16.)).orthonormalized(); j.cam.fov = lerpf(j.cam.fov, 65., 1. - exp(-dt * 5.)); j.p.visible = j.cam.global_position.distance_to(ou) > .35
 func libre() -> bool: return vue.is_empty()
 func veut_chiffres() -> bool: return libre() or vue.get("prendre", 0) > 0
 func _touches(dt: float) -> void:
