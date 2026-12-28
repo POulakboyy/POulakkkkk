@@ -1,7 +1,7 @@
 class_name Joueur extends Marcheur
 ## Clavier, souris ou manette, et camera qui suit par-dessus l'epaule.
 var cam := Camera3D.new(); var lacet := 0.0; var tangage := -.12; var recul := 2.9; var _r := 2.9; var _c := Vector3.INF; var _mains: Mains = null; var actif := true; var molette := true; var vise := false; var sensible := .0024; var _pousse := 0.0; var secousse := 0.0; var _bascule_c := false; var _bascule_a := false
-func _ready() -> void: cam.fov = 58.; cam.near = .06; cam.far = 900.; cam.top_level = true; cam.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF; add_child(cam); cam.make_current()
+func _ready() -> void: cam.fov = 58.; cam.near = .06; cam.far = 2600.; cam.top_level = true; cam.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF; add_child(cam); cam.make_current()
 func _unhandled_input(e: InputEvent) -> void:
 	if not actif: return
 	if Roue.ici != null and Roue.ici.ouverte: return

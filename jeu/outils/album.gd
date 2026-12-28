@@ -7,7 +7,7 @@ func _ready() -> void:
 	RenderingServer.render_loop_enabled = false; Carnet.d.jetons = 1240; P = load("res://principal.tscn").instantiate(); add_child(P)
 	if not P.pret: await P.charge
 	print("charge ", Time.get_ticks_msec() / 1000., " s")
-	J = P.jeu; Reglages.d.auto = 0; get_viewport().msaa_3d = Viewport.MSAA_2X; P.menu.porte.survol = -1
+	J = P.jeu; Reglages.d.auto = 0; get_viewport().msaa_3d = Viewport.MSAA_4X if o.has("lisse") else Viewport.MSAA_DISABLED; P.menu.porte.survol = -1
 	if not o.quoi.begins_with("m_"): P._entrer(); await att(1.6); P.hud._duree = -1.
 	var garde: PackedStringArray = o.get("photo", "").split(",", false); _garde = garde
 	for q: String in o.quoi.split(","):
@@ -181,7 +181,7 @@ func _seuil() -> void:   # la porte vue de l'interieur, ouverte puis fermee
 	var c := Camera3D.new(); c.fov = 62.; c.far = 900.; await poser_a(-1.1, 3.9, 0.); P.hud.visible = false; add_child(c); c.make_current(); c.look_at_from_position(Vector3(.3, 1.6, .6), Vector3(-1.1, 1.2, 5.)); await att(.8); await photo("s_ouverte"); J.joueur.global_position = Vector3(3, 0, -3); await att(1.2); await photo("s_fermee")
 func _piscine2() -> void:   # garee dans la piscine
 	var v: Vehicule = await _engin(0, Vector3(9., .5, -11.4), -PI / 2); v.linear_velocity = Vector3(-7, 1., 0); await att(.55); P.hud.visible = false; var c := Camera3D.new(); c.fov = 58.; c.far = 900.; add_child(c); c.make_current(); c.look_at_from_position(Vector3(5.5, 2.6, -5.6), Vector3(0, .2, -11.4)); await photo("p_plouf"); await att(3.); await photo("p_garee"); print("piscine ", v.global_position, v.noyee)
-func _cam(o: Vector3, vers: Vector3, champ := 50.) -> Camera3D: var c := Camera3D.new(); c.fov = champ; c.far = 900.; add_child(c); c.look_at_from_position(o, vers); c.make_current(); return c
+func _cam(o: Vector3, vers: Vector3, champ := 50.) -> Camera3D: var c := Camera3D.new(); c.fov = champ; c.far = 2600.; add_child(c); c.look_at_from_position(o, vers); c.make_current(); return c
 func _meubles() -> void:   # les dix objets, au salon
 	await poser_a(-6., -3.8, 0.); P.hud.visible = false; var l := ["pouf", "lampe", "cactus", "flamant", "nain", "canard", "bonbons", "buste", "trone"]; J.renvoyer_les_habitues()
 	for i in l.size(): var m := Catalogue.modele(l[i]); add_child(m); m.position = Vector3(1.9 - (i % 5) * .95, .0, 3.9 - (i / 5) * .0); if i >= 5: m.position = Vector3(1.6 - (i - 5) * 1.05, 0, 2.6 - 6.)
@@ -223,3 +223,22 @@ func _verifier(im: Image) -> void:   # un decor noir trahit un nombre invalide d
 	print("  NOIR ", n); var m := J.decor.materiaux[0]
 	for k: String in ["nb_gr", "gr_c", "gr_n", "cap_a", "cap_b", "ech_a", "ech_b"]: print("    ", k, " ", m.get_shader_parameter(k))
 	for k: String in ["ph0", "pd0", "ph1", "fete", "fete_b"]: print("    ", k, " ", RenderingServer.global_shader_parameter_get(k))
+
+func _bord() -> void:   # au bord de la terrasse, la camera qui plonge derriere la rambarde : --quoi=bord
+	P.hud.visible = false; var i := 0
+	for v: Array in [[-5.2, -16.4, 2.2, -.95], [-5.2, -16.4, 3.6, -.6], [5., -16.4, 3.14, -.3], [5., -16.4, 2.6, -1.1], [0., -16.4, 3.14, .1], [-10.4, -13., 4.6, -.8]]:
+		await poser_a(v[0], v[1], v[2], v[3]); await photo("bord_%d" % i); i += 1
+
+func _balade() -> void:   # la camera d un joueur, partout et dans tous les sens : --quoi=balade --photo=t_0,t_1...
+	P.hud.visible = false; J.renvoyer_les_habitues()
+	var l := [[0., -1., 0., -.12], [-5., 1., 1.6, -.5], [5., 1., 4.4, .2], [-5.5, -3.8, 2.5, -.1], [6., -3.5, 0.6, -.15], [2., 3.6, 3.1, -.7],
+		[0., -6.5, 3.14, -.15], [-7.5, -7., 0.8, -.1], [8.5, -9., 1.2, -.4], [9., -15.5, 5.2, -.1], [-9., -15.5, .7, 0.], [0., -15.2, 0., -.2],
+		[-10., -9., 4.7, -.3], [10.3, -7., 1.57, -.5], [0., 7., 0., -.12], [6., 9., 3.6, .1], [-7., 9., 2.4, -.1], [0., 14., 3.14, 0.],
+		[14., 16., 1.57, -.1], [-14., 16., 4.7, -.1], [30., 16., 1.57, -.05], [-32., 16., 4.7, -.05], [0., 24., 0., -.1], [-12., 0., 4., -.1]]
+	for i in l.size():
+		if not ("t_%d" % i) in _garde: continue
+		await poser_a(l[i][0], l[i][1], l[i][2], l[i][3]); await photo("t_%d" % i)
+
+func _loin() -> void:   # la vallee vue de la terrasse, sans personnage : --quoi=loin
+	P.hud.visible = false; J.renvoyer_les_habitues(); J.joueur.p.visible = false; var i := 0
+	for v: Array in [[Vector3(0, 1.7, -16.6), Vector3(-12, -4, -60)], [Vector3(-6, 1.7, -16.6), Vector3(-30, -22, -60)], [Vector3(84, 1.7, 30), Vector3(150, -14, 20)], [Vector3(6, 1.9, -14.), Vector3(60, -12, -90)]]: _cam(v[0], v[1], 58.); await photo("loin_%d" % i); i += 1

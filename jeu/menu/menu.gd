@@ -25,7 +25,7 @@ var jeu: Jeu; var cam := Camera3D.new(); var porte: Platine; var vest: Platine; 
 var _saisie := -1; var _ecoute := false; var _bascule := 1.0; var _d_ou: Platine = null
 
 func _init(j: Jeu) -> void:
-	jeu = j; add_child(cam); cam.near = .04; cam.far = 900.; cam.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF; var bleu := Color("2b2f6b")
+	jeu = j; add_child(cam); cam.near = .04; cam.far = 2600.; cam.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF; var bleu := Color("2b2f6b")
 	porte = Platine.new([{"texte": "Inviter des amis", "main": "pinceau"}, {"texte": "Rejoindre", "main": "stylo", "encre": Color("16161a")}, {"texte": "Vestiaire", "main": "plume", "encre": bleu}, {"texte": "Réglages", "main": "stylo", "encre": Color("16161a")}, {"texte": "Partir", "main": "feutre", "encre": Color("7a1c1c")}], LAMPE); _mur(porte, -8.50, 1.36)
 	titre = Platine.relief("titre", Vector2(.36, .1646), .005, LAMPE, .42, 0.); _mur(titre, -8.50, 1.36 + (porte.haut * .5 + .105) * 1.5); titre.rotation.z = -.012
 	var bon := {"texte": "C'est bon", "main": "pinceau"}; var ret := {"texte": "Retour", "main": "feutre", "encre": Color("7a1c1c")}; var prenom := {"nom": "Prénom", "saisie": Reglages.d.prenom, "vide": "ton prénom", "main": "stylo"}
