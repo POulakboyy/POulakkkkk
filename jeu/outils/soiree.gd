@@ -15,7 +15,7 @@ func _ready() -> void:
 	for k in 60: if J.invites.is_empty(): await att(.2)
 	await att(.6); dire("a deux : %d membres, %d habitues" % [R.membres.size(), J.potes.size()], R.membres.size() == 2 and J.potes.is_empty() and J.invites.size() == 1); if J.invites.is_empty(): finir(); return
 	autre = J.invites.keys()[0]; var g: Invite = J.invites[autre]; dire("je vois %s, %s" % [g.nom, g.p.espece], g.nom == ("Simone" if hote else "Marcel") and g.p.espece == ("chat" if hote else "ours"))
-	for x: String in ["_positions", "_gestes", "_bousculer", "_coups", "_table", "_poker", "_flechettes", "_gobelets", "_billard", "_petard", "_ballon", "_radio", "_telephone", "_voix", "_depart"]:
+	for x: String in ["_positions", "_gestes", "_bousculer", "_coups", "_table", "_triche", "_poker", "_flechettes", "_gobelets", "_billard", "_petard", "_ballon", "_radio", "_telephone", "_voix", "_depart"]:
 		if o.has("seul") and not x in ("_" + str(o.seul)).split(",") and x != "_depart": continue
 		await rdv(); print("-- ", x.substr(1)); await call(x, g if is_instance_valid(g) else null)
 	finir()
@@ -62,6 +62,19 @@ func _coups(g: Invite) -> void:
 		dire("six balles tirees", A.e.l[2].n <= 1 or A.e.l[2].n == 6)
 	else: dire("le revolver me couche", await jusque(func() -> bool: return fixe.p.chute != null, 5.)); dire("balles comptees par l'hote", A.e.l[2].n < 6)
 	await rdv(); if not hote: A.ranger(); await att(3.); dire("releve", await jusque(func() -> bool: return g.p.chute == null and fixe.p.chute == null, 7.))
+func _triche(g: Invite) -> void:
+	var t: Table = J.tables[0]; var T := J.triche; J.joueur.asseoir(J.sieges[0 if hote else 1]); await jusque(func() -> bool: return t.assises().size() == 2, 4.); await rdv()
+	if hote: t.demande("lancer", 2)
+	await jusque(func() -> bool: return t.vue.get("ph", "") == "encheres", 4.); dire("les ruses du poker", T.sujet(Reseau.moi()) == t); await rdv()
+	if not hote: T.demande.rpc_id(1, "voir", 0); dire("je vois mes chances", await jusque(func() -> bool: return T.vue.get("l", []).size() == 2, 2.)); T.demande.rpc_id(1, "tenter", 0); dire("je commence", await jusque(func() -> bool: return T.moi_t >= 0., 2.))
+	else: dire("je le vois fouiller", await jusque(func() -> bool: return g.p.geste == Triche.GESTE, 4.)); T.demande("accuser", g.id)
+	dire("flagrant delit", await jusque(func() -> bool: return T.verdict.get("g", false) and T.verdict.qui == (g.id if hote else Reseau.moi()), 3.)); await rdv()
+	if hote: await jusque(func() -> bool: return t.vue.get("ph", "") == "encheres", 6.); await att(4.8); T.demande("accuser", g.id)
+	dire("accuser a tort coute", await jusque(func() -> bool: return T.verdict.get("g", true) == false, 9.)); await rdv()
+	if not hote:
+		T.demande.rpc_id(1, "tenter", 0); await att(3.); var sait: bool = t.vue.p.any(func(p: Dictionary) -> bool: return p.id != Reseau.moi() and p.main.any(func(c: int) -> bool: return c >= 0)); print("     triche ", "reussie" if sait else "ratee"); dire("reponse recue", T.moi_t < 0.)
+	else: await att(3.)
+	await rdv(); J.joueur.lever_du_siege(); await att(.8)
 func _jouer(t: Table, s: float) -> void:   # joue au hasard parmi ce que la table propose
 	var u := 0.
 	while u < s:

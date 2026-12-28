@@ -8,7 +8,7 @@ func _peut(j: Dictionary) -> bool: return j.jetons > 0
 func _main() -> void:
 	for i in range(joueurs.size() - 1, -1, -1): if joueurs[i].get("part", false): retirer(i)
 	installer(); centre = []; pot = 0; haut = 0; pas = GB; _total = {}; _montre = false; annonce = ""
-	for j in joueurs: j.main = []; j.mise = 0; j.parle = ""; j.vu = false; j.dehors = j.jetons <= 0
+	for j in joueurs: j.main = []; j.mise = 0; j.parle = ""; j.vu = false; j.sait = {}; j.dehors = j.jetons <= 0
 	if vivants().size() < 2: phase = "attente"; finie = true; change = true; return
 	phase = "encheres"; paquet = Cartes.paquet(g); donneur = suivant(donneur); ev("melange")
 	for k in 2: for j in vivants(): j.main.append(paquet.pop_back())
@@ -71,6 +71,20 @@ func quitte(i: int) -> void:
 		if i == tour: agir(j.id, "coucher", 0)
 		else: j.dehors = true; j.main = []; if vivants().size() == 1: _gagne_seul()
 	elif phase == "attente": retirer(i)
+func triches(j: Dictionary) -> Array: return [["regarder", "Regarder une carte du voisin", .70], ["manche", "Sortir un as de la manche", .45]] if phase == "encheres" and not j.dehors and j.main.size() == 2 else []
+func tricher(j: Dictionary, n: String) -> String:
+	if triches(j).is_empty(): return ""
+	if n == "regarder":
+		var x := voisin(j, "main"); if x.is_empty(): return ""
+		var k: int = 0 if not j.sait.get(x.id, {}).has(0) else 1; savoir(j, x, k, x.main[k]); return "Tu as vu une carte de {%d}." % x.id
+	var a := -1; for i in paquet.size(): if Cartes.rang(paquet[i]) == 14: a = i
+	if a < 0: a = range(paquet.size()).reduce(func(m: int, i: int) -> int: return i if Cartes.rang(paquet[i]) > Cartes.rang(paquet[m]) else m, 0)
+	var f := 0 if Cartes.rang(j.main[0]) < Cartes.rang(j.main[1]) else 1; var c: int = j.main[f]; j.main[f] = paquet[a]; paquet[a] = c; return "La carte est passée."
+func punir(i: int) -> void:
+	var j := joueurs[i]; if j.dehors or not phase in ["encheres", "tapis"]: return
+	if i == tour: agir(j.id, "coucher", 0)
+	else: j.dehors = true; j.main = []; if vivants().size() == 1: _gagne_seul()
+	dire(j, "Main annulée")
 func actions(j: Dictionary) -> Array:
 	if phase != "encheres" or tour < 0 or joueurs[tour] != j: return []
 	var d: int = haut - j.mise; var r := [["suivre", 1, "Parole" if d <= 0 else "Suivre %d" % mini(d, j.jetons)]]; if j.jetons > d: r.append(["relancer", 2, "Relancer à"])

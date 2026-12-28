@@ -1,7 +1,7 @@
 class_name Carnet
 ## Ce qu'on garde d'une soiree a l'autre : jetons, victoires, soirees passees, objets gagnes. Rien ne se perd en restant absent.
 const FICHIER := "user://carnet.cfg"; const DEPART := 1000
-static var d := {"jetons": DEPART, "parties": {}, "victoires": {}, "soirees": 0, "minutes": 0, "gros_pot": 0, "a_moi": [], "amis": {}, "record_flechettes": 0, "trempe": 0, "coups_pris": 0, "coups_donnes": 0, "triches": 0, "pris": 0}
+static var d := {"jetons": DEPART, "parties": {}, "victoires": {}, "soirees": 0, "minutes": 0, "gros_pot": 0, "a_moi": [], "amis": {}, "record_flechettes": 0, "trempe": 0, "coups_pris": 0, "coups_donnes": 0, "triches": 0, "pris": 0, "denonces": 0}
 static func lire() -> void:
 	var c := ConfigFile.new()
 	if c.load(FICHIER) == OK: for k: String in d: d[k] = c.get_value("carnet", k, d[k])

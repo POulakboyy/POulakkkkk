@@ -127,7 +127,9 @@ func _placer() -> void:
 		for k in m.size():
 			var o: Dictionary = _obj(_cartes, "%d_%d" % [p.id, k], func() -> Node3D: return Objets.piece(Materiel.carte(-1), Materiel.mat_carte()), pioche, n * .06); n += 1; (o.n as MeshInstance3D).mesh = Materiel.carte(m[k]); var x := (k - (m.size() - 1) * .5)
 			if moi: var leve := .018 if pris & 1 << k else 0.; o.p = place(i, 1., 0., .02) + co * x * (.062 if m.size() > 3 else .078) + Vector3(0, .060 + leve, 0) - av * absf(x) * .003 + av * k * .0012; o.q = (Basis(Vector3.UP, cap + PI) * Basis(Vector3.FORWARD, x * .05) * Basis(Vector3.RIGHT, .86)).get_rotation_quaternion(); o.e = 1.32
-			else: var ouvert: bool = m[k] >= 0; o.p = place(i, .80) + co * x * (.068 if ouvert else .034) + Vector3(0, .002 + k * .0010, 0); o.q = (Basis(Vector3.UP, cap + PI + x * -.10) * (Basis() if ouvert else Basis(Vector3.BACK, PI))).get_rotation_quaternion(); o.e = 1.35 if ouvert else 1.15
+			else:
+				var ouvert: bool = m[k] >= 0; o.p = place(i, .80) + co * x * (.068 if ouvert else .034) + Vector3(0, .002 + k * .0010, 0); o.q = (Basis(Vector3.UP, cap + PI + x * -.10) * (Basis() if ouvert else Basis(Vector3.BACK, PI))).get_rotation_quaternion(); o.e = 1.35 if ouvert else 1.15
+				if ouvert and p.get("sait", false): var vers := Vector2(jeu.joueur.cam.global_position.x - o.p.x, jeu.joueur.cam.global_position.z - o.p.z).angle(); o.p += Vector3(0, .105, 0); o.q = (Basis(Vector3.UP, PI / 2 - vers) * Basis(Vector3.RIGHT, 1.25)).get_rotation_quaternion(); o.e = 2.1   # vue en trichant : elle se dresse, pour moi seul
 		var ds: Array = p.get("des", [])
 		if vue.j == "Dés menteurs" and not p.dehors:
 			var cache: bool = p.get("cache", true); var o: Dictionary = _obj(_gob, p.id, Materiel.gobelet, place(i, .8), 0.); o.p = place(i, .80 if not moi else .86, .0 if cache and not moi else .20 if moi else .15); o.q = Quaternion() if cache and not moi else (Basis(co, -1.655)).get_rotation_quaternion() * Quaternion(); if not (cache and not moi): o.p.y += .042
@@ -194,7 +196,7 @@ func _camera(dt: float) -> void:
 func libre() -> bool: return vue.is_empty()
 func veut_chiffres() -> bool: return libre() or vue.get("prendre", 0) > 0
 func _touches(dt: float) -> void:
-	if Roue.ici != null and Roue.ici.ouverte: return
+	if Roue.ici != null and Roue.ici.ouverte or jeu.triche.occupe(): return
 	if Input.is_action_just_pressed("tomber"): jeu.joueur.lever_du_siege(); return
 	if libre():
 		for i in choix.size(): if Input.is_action_just_pressed("n%d" % (i + 1)): demande.rpc_id(1, "lancer", i)

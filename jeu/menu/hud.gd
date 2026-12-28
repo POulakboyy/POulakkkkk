@@ -1,9 +1,9 @@
 class_name Hud extends CanvasLayer
 ## Presque rien : la touche a cote de l'objet qu'on peut utiliser, la feuille de score, et a table ce qu'il faut pour jouer.
-var jeu: Jeu; var bulle := Control.new(); var mot := Control.new(); var _a := 0.0; var _q := Vector2.ZERO; var _l: Array = []; var _m := 0.0; var _duree := 13.0; var actif := false; var _dits: Array = []; var _gain := 0; var _gt := -1.0; var _pieces: Array = []; var _jetons := -1.0; var _reste := 0.0; var _cle := ""; var _pan := 0.0; var _panneau := {}
+var _eau := ColorRect.new(); var jeu: Jeu; var bulle := Control.new(); var mot := Control.new(); var _a := 0.0; var _q := Vector2.ZERO; var _l: Array = []; var _m := 0.0; var _duree := 13.0; var actif := false; var _dits: Array = []; var _gain := 0; var _gt := -1.0; var _pieces: Array = []; var _jetons := -1.0; var _reste := 0.0; var _cle := ""; var _pan := 0.0; var _panneau := {}
 const CREME := Color(1., .95, .84); const AMBRE := Color(1., .74, .34)
 func _init(j: Jeu) -> void:
-	jeu = j; layer = 5; bulle.set_anchors_preset(Control.PRESET_FULL_RECT); bulle.mouse_filter = Control.MOUSE_FILTER_IGNORE; bulle.draw.connect(_dessine); add_child(bulle); mot.mouse_filter = Control.MOUSE_FILTER_IGNORE; mot.draw.connect(_papier); add_child(mot); add_child(Roue.new(j)); jeu.hud_touche = _touche; jeu.gagne.connect(_fete)
+	jeu = j; layer = 5; _eau.set_anchors_preset(Control.PRESET_FULL_RECT); _eau.mouse_filter = Control.MOUSE_FILTER_IGNORE; var me := ShaderMaterial.new(); me.shader = load("res://menu/gouttes.gdshader"); _eau.material = me; _eau.visible = false; add_child(_eau); bulle.set_anchors_preset(Control.PRESET_FULL_RECT); bulle.mouse_filter = Control.MOUSE_FILTER_IGNORE; bulle.draw.connect(_dessine); add_child(bulle); mot.mouse_filter = Control.MOUSE_FILTER_IGNORE; mot.draw.connect(_papier); add_child(mot); add_child(Roue.new(j)); jeu.hud_touche = _touche; jeu.gagne.connect(_fete)
 func dire(t: String) -> void: _dits.append([t, 5.5 + t.length() * .03, 0.]); if _dits.size() > 3: _dits.pop_front()
 func _ech() -> float: return bulle.size.y / 1080. * Reglages.TEXTES[Reglages.d.textes]
 static func large_touche(k: String, e: float) -> float: return Manette.large(k, e) if k.begins_with("@") else maxf(46. * e, large(k, 25 * e) + 26 * e)
@@ -30,7 +30,24 @@ func _dessine() -> void:
 		_micro(e)
 	var y := 64 * e
 	for d: Array in _dits: var a := clampf(d[2] * 5., 0., 1.) * clampf(d[1] * 2., 0., 1.); ecrit(Vector2(w.x * .5, y + (1. - a) * -14 * e), d[0], 29 * e, Color(CREME, a), .5); y += 42 * e * a
-	_gagner(e); _qr(e)
+	if actif: _tricher(e)
+	_verdict(e); _gagner(e); _qr(e)
+func _tricher(e: float) -> void:
+	var T := jeu.triche; var w := bulle.size
+	if T.moi_t >= 0.: var q := Vector2(w.x * .5 - 150 * e, w.y * .70); _jauge(q, 300 * e, 11 * e, clampf(T.moi_t / Triche.DUREE, 0., 1.), Color(.86, .30, .20)); ecrit(q + Vector2(150, -14) * e, "Reste naturel…", 29 * e, CREME, .5)
+	elif T.ouvert and not T.vue.is_empty():
+		var l: Array = T.vue.l; var h := (96 + 58 * l.size()) * e; var la := 560. * e; for x: Array in l: la = maxf(la, large(x[1], 30 * e) + 230 * e)
+		var o := Vector2(w.x * .5 - la * .5, w.y * .62 - h * .5); var s := StyleBoxFlat.new(); s.bg_color = Color(.07, .035, .03, .90); s.set_corner_radius_all(int(10 * e)); s.shadow_color = Color(0, 0, 0, .35); s.shadow_size = int(16 * e); bulle.draw_style_box(s, Rect2(o, Vector2(la, h)))
+		for i in l.size(): var q := o + Vector2(26, 22 + 58 * i) * e; var p: int = l[i][2]; var c := Color(.55, .80, .45).lerp(Color(.95, .32, .20), clampf((65. - p) / 45., 0., 1.)); var k := _touche(bulle, q, Jeu.touche("choix%d" % (i + 1)), e, 1.); ecrit(q + Vector2(k + 14 * e, 33 * e), l[i][1], 30 * e, CREME); ecrit(Vector2(o.x + la - 26 * e, q.y + 34 * e), "%d %%" % p, 35 * e, c, 1.)
+		var v: Array = T.vue.vus; var t := "Personne ne te regarde." if v.is_empty() else ", ".join(v.map(func(id: int) -> String: return Table.nom_de(id))) + (" te regarde." if v.size() == 1 else " te regardent."); if T.vue.calme: t = "Tout le monde regarde ailleurs, c'est le moment."
+		ecrit(o + Vector2(28 * e, h - 24 * e), t, 26 * e, AMBRE)
+func _verdict(e: float) -> void:   # un coup de tampon
+	var v: Dictionary = jeu.triche.verdict; if v.is_empty(): return
+	var t: float = v.t; var a := clampf((5. - t) * 2., 0., 1.); var u := 1. + .9 * exp(-t * 14.) * cos(t * 22.); var c := Color(.80, .13, .09, a) if v.g else Color(.16, .30, .62, a); var m := "Flagrant délit" if v.g else "Fausse accusation"; var f := "main-pinceau"; var l := large(m, 104 * e, f) + 90 * e; var h := 152. * e; var o := Vector2(bulle.size.x * .5, bulle.size.y * .64)
+	bulle.draw_set_transform(o, -.055, Vector2.ONE * u); var s := StyleBoxFlat.new(); s.bg_color = Color(.95, .90, .79, .93 * a); s.set_corner_radius_all(int(12 * e)); s.shadow_color = Color(0, 0, 0, .4 * a); s.shadow_size = int(20 * e); bulle.draw_style_box(s, Rect2(Vector2(-l, -h) * .5, Vector2(l, h))); s.shadow_size = 0; s.draw_center = false; s.border_color = c; s.set_border_width_all(int(7 * e)); bulle.draw_style_box(s, Rect2(Vector2(-l, -h) * .5 + Vector2(11, 11) * e, Vector2(l, h) - Vector2(22, 22) * e))
+	bulle.draw_string(Platine.police(f), Vector2(-l * .5, 35 * e), m, HORIZONTAL_ALIGNMENT_CENTER, l, maxi(int(104 * e), 1), c); bulle.draw_set_transform(Vector2.ZERO)
+	var qui := Table.nom_de(v.qui); var par := "la maison" if v.par == 0 else Table.nom_de(v.par); var n: int = v.n; var moi := Reseau.moi(); var d := "Tu trichais. Tu verses %d jetons à %s." % [n, par] if v.g and v.qui == moi and n > 0 else "%s trichait. %d jetons pour toi." % [qui, n] if v.g and v.par == moi and n > 0 else "Tu lui dois %d jetons." % n if not v.g and v.par == moi and n > 0 else "%s trichait. %d jetons pour %s." % [qui, n, par] if v.g and n > 0 else "%s trichait." % qui if v.g else "%s n'avait rien fait. %s lui doit %d jetons." % [qui, par, n] if n > 0 else "%s n'avait rien fait." % qui
+	ecrit(o + Vector2(0, h * .5 + 54 * e), d, 33 * e, Color(CREME, a), .5)
 func _offres(e: float) -> void:
 	var l := 0.; for x: Array in _l: l = maxf(l, large(x[1], 30 * e) + 58 * e)
 	for i in _l.size(): var q := (_q + Vector2(-l * .5, (i - (_l.size() - 1) * .5) * 56 * e - 23 * e)).round(); var k := _touche(bulle, q, _l[i][0], e, _a); ecrit(q + Vector2(k + 12 * e, 33 * e), _l[i][1], 30 * e, Color(CREME, _a))
@@ -89,6 +106,8 @@ func _table(t: Table, e: float) -> void:
 	elif v.ph != "": ecrit(Vector2(w.x * .5, bas + 34 * e), v.get("txt2", ""), 28 * e, Color(CREME, .85), .5)
 	if not l.is_empty() and v.has("txt2"): ecrit(Vector2(42 * e, w.y - 42 * e), v.txt2, 30 * e, Color(CREME, .95))
 	if v.has("dit") and v.dit[0] > 0 and v.ph == "annonces": ecrit(m + Vector2(0, (76 if v.pot > 0 else 40) * e), "Dernière annonce : %d × %d" % [v.dit[0], v.dit[1]], 34 * e, CREME, .5)
+	if v.ph != "" and not jeu.triche.ouvert:
+		for i in 2: var y := w.y - (132 + 56 * i) * e; _touche(bulle, Vector2(w.x - 200 * e, y), Jeu.touche(["tricher", "accuser"][i]) if not Manette.active or i == 0 else Jeu.touche("roue"), e * .9, .8); ecrit(Vector2(w.x - 146 * e, y + 31 * e), ["Tricher", "J'accuse"][i], 25 * e, Color(CREME, .8))
 	_touche(bulle, Vector2(w.x - 200 * e, w.y - 76 * e), Jeu.touche("tomber"), e * .9, .8); ecrit(Vector2(w.x - 146 * e, w.y - 45 * e), "Se lever", 25 * e, Color(CREME, .8))
 static func _nombre(n: int) -> String:
 	var s := str(absi(n)); var r := ""; for i in s.length(): r += s[i] + (" " if (s.length() - i) % 3 == 1 and i < s.length() - 1 else "")
@@ -150,4 +169,6 @@ func _process(dt: float) -> void:
 	for x: Dictionary in _pieces: x.d -= dt; if x.d <= 0.: x.q += x.v * dt; x.v.y += 1.9 * dt; x.t += x.w * dt
 	_pieces = _pieces.filter(func(x: Dictionary) -> bool: return x.q.y < .5)
 	if actif and Input.is_action_just_pressed("aide") and Radio.telephone != null: Radio.telephone.fermer()
+	var hu := smoothstep(.62, 1., jeu.joueur.p._humide) if actif and jeu.joueur != null and Reglages.d.secousse else 0.; _eau.visible = hu > .01   # l'eau seche en une dizaine de secondes
+	if _eau.visible: _eau.material.set_shader_parameter("eau", hu); _eau.material.set_shader_parameter("t", Time.get_ticks_msec() / 1000.)
 	bulle.queue_redraw(); _duree -= dt if actif else 0.; var montre := actif and jeu.a_table == null and (_duree > 0. or Input.is_action_pressed("aide")); _m = move_toward(_m, 1. if montre else 0., dt * 2.6); var e := _ech(); var u := 1. - pow(1. - _m, 3.); mot.position = Vector2(lerpf(-620. * e, 52. * e, u), bulle.size.y - 510. * e); mot.rotation = lerpf(-.22, -.035, u); mot.visible = _m > 0.; if mot.visible: mot.queue_redraw()

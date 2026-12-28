@@ -9,7 +9,7 @@ func _mises() -> void:
 	installer(); if joueurs.is_empty(): finie = true; return
 	if sabot.size() < 80: sabot = Cartes.paquet(g, 4); ev("melange")
 	centre = []; _cache = true; phase = "mises"; annonce = "Faites vos jeux"; tour = -1; reste = 20.
-	for j in joueurs: j.main = []; j.mise = 0; j.parle = ""; j.dehors = false; j.vu = false; j.bj = false
+	for j in joueurs: j.main = []; j.mise = 0; j.parle = ""; j.dehors = false; j.vu = false; j.bj = false; j.sait = {}
 	change = true
 func agir(id: int, a: String, n: int) -> void:
 	var i := rang(id); if i < 0: return
@@ -63,6 +63,15 @@ func quitte(i: int) -> void:
 	if phase == "tours" and i == tour: joueurs[i].dehors = true; _suite()
 	elif phase == "mises": retirer(i)
 	else: joueurs[i].dehors = true
+func triches(j: Dictionary) -> Array: return [["cachee", "Voir la carte cachée", .64], ["miser", "Grossir ta mise en douce", .46]] if phase == "tours" and j.mise > 0 and not j.dehors else []
+func tricher(j: Dictionary, n: String) -> String:
+	if triches(j).is_empty(): return ""
+	if n == "cachee": j.sait[0] = [1]; return "La maison cache un total de %d." % Cartes.vingtetun(centre)[0]
+	var m := mini(maxi(j.mise / 2, 10), j.jetons); if m <= 0: return ""
+	payer(j, -m); j.mise += m; return "%d jetons de plus sur ta mise." % m
+func punir(i: int) -> void:
+	if not phase in ["tours", "maison"] or joueurs[i].mise == 0: return
+	joueurs[i].dehors = true; joueurs[i].bj = false; dire(joueurs[i], "Mise confisquée"); if phase == "tours" and i == tour: _suite()
 func actions(j: Dictionary) -> Array:
 	if phase == "mises" and j.mise == 0 and j.jetons > 0: return [["miser", 1, "Miser"]]
 	if phase != "tours" or tour < 0 or joueurs[tour] != j: return []
@@ -70,7 +79,7 @@ func actions(j: Dictionary) -> Array:
 	return r
 func plus(j: Dictionary) -> Dictionary: return {"choix": [mini(10, j.jetons), mini(500, j.jetons), 10]} if phase == "mises" and j.mise == 0 else {}
 func vue(id: int) -> Dictionary:
-	var r := super(id); if _cache and centre.size() == 2: r.c = [centre[0], -1]
+	var r := super(id); if _cache and centre.size() == 2: r.c = [centre[0], -1] if rang(id) < 0 or not joueurs[rang(id)].sait.has(0) else centre
 	return r
 func vue_joueur(j: Dictionary, _moi: bool) -> Dictionary: return {"main": j.main}
 func bot(j: Dictionary) -> Array:

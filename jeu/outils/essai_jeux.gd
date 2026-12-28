@@ -16,7 +16,7 @@ func _init() -> void:
 	var q := OS.get_cmdline_user_args(); for i in 4: if q.is_empty() or str(i) in q: _jouer([JeuPoker, JeuDes, JeuMenteur, JeuBlackjack][i])
 	print("FIN ", rate, " rate"); quit(rate)
 func _jouer(cl: Variant) -> void:
-	var g := RandomNumberGenerator.new(); g.seed = 4; var pas_tot := 0; var manches := 0; var bloque := 0; var perdu := 0; var gagne := {}; var fuite := 0; var nom := ""; var t0 := Time.get_ticks_msec()
+	var g := RandomNumberGenerator.new(); g.seed = 4; var pas_tot := 0; var manches := 0; var bloque := 0; var perdu := 0; var gagne := {}; var fuite := 0; var triche := 0; var punis := 0; var su := false; var nom := ""; var t0 := Time.get_ticks_msec()
 	for k in (150 if cl != JeuPoker else 60):
 		var p: Partie = cl.new(); p.g.seed = k; nom = p.nom_jeu(); var n := g.randi_range(2, 6) if cl != JeuBlackjack else g.randi_range(1, 4); var avant := 0
 		for i in n: p.entrer(i + 1, i, 1000); avant += 1000
@@ -29,10 +29,15 @@ func _jouer(cl: Variant) -> void:
 				if b.is_empty(): continue
 				if not a.any(func(x: Array) -> bool: return x[0] == b[0]) and b[0] != "n'importe quoi": bloque += 1
 				p.agir(j.id, b[0], b[1])
+				if g.randf() < .05: var t := p.triches(j); if not t.is_empty(): triche += int(p.tricher(j, t[g.randi_range(0, t.size() - 1)][0]) != ""); su = su or not j.sait.is_empty()
+				if g.randf() < .02 and p.rang(j.id) >= 0: p.punir(p.rang(j.id)); punis += 1
 			if g.randf() < .002 and p.joueurs.size() > 1: p.sortir(p.joueurs[g.randi_range(0, p.joueurs.size() - 1)].id)
 			for j: Dictionary in p.joueurs:   # un joueur ne voit jamais le jeu des autres
 				var v := p.vue(j.id); p.evts = []; if v.act.size() > 4: fuite += 1
-				for q: Dictionary in v.p: if q.id != j.id and cl in [JeuDes, JeuMenteur] and p.phase in ["annonces", "pose"] and (q.get("des", []).any(func(d: int) -> bool: return d > 0) or q.get("main", []).any(func(d: int) -> bool: return d >= 0)): fuite += 1
+				for q: Dictionary in v.p: if q.id != j.id and j.sait.is_empty() and cl in [JeuDes, JeuMenteur] and p.phase in ["annonces", "pose"] and (q.get("des", []).any(func(d: int) -> bool: return d > 0) or q.get("main", []).any(func(d: int) -> bool: return d >= 0)): fuite += 1
+			if p is JeuPoker and p.phase == "encheres":
+				var toutes: Array = p.centre + p.paquet; for j: Dictionary in p.joueurs: toutes += j.main
+				var vues := {}; for c: int in toutes: fuite += int(vues.has(c)); vues[c] = 1
 			p.temps(1.)
 			if p is JeuPoker and p.phase == "fin": manches += 1; if manches > 40 * (k + 1): break
 		pas_tot += pas; if pas >= 3000 and cl != JeuBlackjack: bloque += 1
@@ -42,4 +47,4 @@ func _jouer(cl: Variant) -> void:
 			if cl == JeuPoker: for j: Dictionary in p.joueurs: parti += j.mise
 			perdu += int(parti != 0)
 		for b: Array in p.bilan: if b[1]: gagne[b[0]] = int(gagne.get(b[0], 0)) + 1
-	ok("%s : %d tours, bloque %d, jetons perdus %d, fuites %d, victoires %s, %d ms" % [nom, pas_tot, bloque, perdu, fuite, gagne, Time.get_ticks_msec() - t0], bloque == 0 and perdu == 0 and fuite == 0)
+	ok("%s : %d tours, bloque %d, jetons perdus %d, fuites %d, triches %d, punis %d, victoires %s, %d ms" % [nom, pas_tot, bloque, perdu, fuite, triche, punis, gagne, Time.get_ticks_msec() - t0], bloque == 0 and perdu == 0 and fuite == 0 and triche > 20 and punis > 20)

@@ -74,7 +74,7 @@ func _sol(p: Vector3) -> float: return pente.call(p) if pente.is_valid() else gl
 
 # ------------------------------------------------------------------ gestes
 # 1 salut, 2 applaudir, 3 danser (la derniere danse), 4 crier, 5 montrer, 6 jeter, 7 trinquer, 8 doigt, 9 deux doigts, 10 pouce leve, 11 pouce baisse, 12 consterne, 13 mort de rire, 14 je sais pas, 15 je t'ai a l'oeil, 16 cornes, 17 pleurer, 18 bras d'honneur, 19 gifle, 20 batte, 21 tir, 22 aie, 24 a 31 les danses
-const DUREES := [0., 2.0, 2.4, 0., 1.3, 1.6, .62, 1.5, 2.2, 2.6, 1.7, 1.7, 2.3, 2.8, 1.9, 2.8, 2.8, 3.0, 1.8, .66, .72, .45, 1.1, 0., 1e9, 1e9, 1e9, 1e9, 1e9, 1e9, 1e9, 1e9]
+const DUREES := [0., 2.0, 2.4, 0., 1.3, 1.6, .62, 1.5, 2.2, 2.6, 1.7, 1.7, 2.3, 2.8, 1.9, 2.8, 2.8, 3.0, 1.8, .66, .72, .45, 1.1, 2.4, 1e9, 1e9, 1e9, 1e9, 1e9, 1e9, 1e9, 1e9]
 const DANSES := ["le pas de côté", "le disco", "les bras en l'air", "le robot", "le twist", "le charleston", "la toupie", "la poule"]
 enum {BX, BY, BZ, HL, HR, BP, BL, BR, TP, TL, TR, OEIL, BOU}   # bassin, hanches (lacet, roulis), buste (tangage, lacet, roulis), tete, paupieres, bouche
 var geste := 0; var _serie := 0; var _g := 0.0; var _danse := 0.0; var _humide := 0.0; var _hv := -1.0; var _pal := PackedVector4Array(); var danse := 0; var tenu := {"G": false, "D": false}; var leve_tenu := {"G": Vector3.ZERO, "D": Vector3.ZERO}; var leve := {"G": Vector3.ZERO, "D": Vector3.ZERO}; var _lv := {"G": Vector3.ZERO, "D": Vector3.ZERO}
@@ -163,6 +163,8 @@ func _geste() -> void:
 		20: var k := smoothstep(.20, .34, _g); _vx[BL] = lerpf(-.75 * smoothstep(0., .2, _g), .85, k); _vx[HL] = lerpf(-.25, .35, k); _vx[BP] = .14 * k; _vx[BX] = lerpf(-.05, .06, k); _vx[TP] = -.05; _vx[OEIL] = .3
 		21: _vx[BP] = -.10 * exp(-_g * 7.); _vx[BL] = .20; _vx[OEIL] = .35
 		22: _main(c, levres() + H * .035 * ech + ext * .085 * ech + devant() * .01, H + b.z * .2, -ext, .1, {"vite": 7.}); _vx[TR] = s * .20; _vx[OEIL] = .8 * (1. - smoothstep(.6, 1.1, _g)); _vx[BOU] = .5; _vx[BP] = .10
+		23:   # la main fouille sous la table ou dans la manche pendant que la tete fait le guet
+			var e := smoothstep(0., .25, _g) * (1. - smoothstep(2.0, 2.35, _g)); var gu := sin(_g * 5.2); _main("D" if not tenu.D else c, po + b.z * L * .36 - H * L * (.40 - .05 * sin(_g * 13.)) + b.x * L * .14 * sin(_g * 9.), b.x * .8 + b.z * .3, -H, .3); _vx[TL] = clampf(gu * 1.8, -1., 1.) * .62 * e; _vx[TP] = -.02 * e; _vx[BP] = .20 * e; _vx[BY] = -.03 * e; _vx[TR] = .05 * gu * e; _vx[OEIL] = -.15; _vx[BOU] = -.2
 
 # ------------------------------------------------------------------ danses : n la danse, b le temps ; les pieds, les hanches, le buste, la tete et les bras ont chacun leur partition
 func _pied(c: String, x: float, z := 0., h := 0., cap := 0., tan_ := 0.) -> void: _pd[c] = [x, z, h, cap, tan_]

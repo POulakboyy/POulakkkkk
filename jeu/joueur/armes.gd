@@ -120,6 +120,7 @@ func frappe_de(id: int, g: String, a: int, d: Vector3) -> void:
 	if x == null or x == qui or x.global_position.distance_to(qui.global_position) > float(PORTEE[g]) + .7: a = 0
 	touche.rpc(id, a, g, d)
 	if a != 0: jeu.au_coup(id, a, g)
+	if x != null and a != 0: jeu.emotion("rire", x.p.levres(), x)
 @rpc("authority", "call_local", "reliable") func vide(id: int, recharge: bool) -> void:
 	var g := jeu.qui(id); if g == null: return
 	Son.bruit("recharge" if recharge else "clic_vide", g.p.monde(g.p.P[g.p.N.poitrine]), .9); if recharge and id == Reseau.moi(): _attend = 1.4; Reseau.ici.dit.emit("Tu recharges.")

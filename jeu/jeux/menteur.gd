@@ -12,7 +12,7 @@ func _donner(i: int) -> void:
 	for f: int in FIG: for k in n: l.append(f + 13 * (k % 4))
 	for k in (2 if v <= 4 else 3): l.append(JOKER)
 	for a in range(l.size() - 1, 0, -1): var b := g.randi_range(0, a); var x: int = l[a]; l[a] = l[b]; l[b] = x
-	for j in joueurs: j.main = []; j.parle = ""; for k in (0 if j.dehors else 5): j.main.append(l.pop_back())
+	for j in joueurs: j.main = []; j.sait = {}; j.parle = ""; for k in (0 if j.dehors else 5): j.main.append(l.pop_back())
 	figure = FIG.keys()[g.randi_range(0, 2)]; pose = []; auteur = -1; tas = 0; centre = []; _montre = false; _perd = -1; phase = "pose"; annonce = "On joue les %s" % FIG[figure]; ev("melange"); ev("carte_glisse"); a_toi(i)
 func bonne(c: int) -> bool: return c == JOKER or c % 13 == figure
 func agir(id: int, a: String, n: int) -> void:
@@ -22,7 +22,8 @@ func agir(id: int, a: String, n: int) -> void:
 		var l := []; for i in j.main.size(): if n & 1 << i: l.append(i)
 		if l.is_empty() or l.size() > 3: return
 		pose = l.map(func(i: int) -> int: return j.main[i]); l.reverse(); for i: int in l: j.main.remove_at(i)
-		tas += pose.size(); auteur = tour; centre = pose.map(func(_c: int) -> int: return -1); var s: String = FIG[figure]; dire(j, "%d %s" % [pose.size(), s if pose.size() > 1 else s.left(-1)]); ev("carte", id, "pose", pose.size()); a_toi(suivant(tour, func(x: Dictionary) -> bool: return not x.main.is_empty()))
+		tas += pose.size(); auteur = tour; centre = pose.map(func(_c: int) -> int: return -1); var s: String = FIG[figure]; dire(j, "%d %s" % [pose.size(), s if pose.size() > 1 else s.left(-1)]); for x in joueurs: x.sait = {}
+		ev("carte", id, "pose", pose.size()); a_toi(suivant(tour, func(x: Dictionary) -> bool: return not x.main.is_empty()))
 	elif a == "menteur" and auteur >= 0:
 		var ment := not pose.all(bonne); _montre = true; centre = pose; _perd = auteur if ment else tour; tour = -1; dire(j, "Menteur !"); phase = "montre"; annonce = "{%d} mentait !" % joueurs[_perd].id if ment else "C'était vrai. {%d} s'est trompé." % joueurs[_perd].id; annonce = annonce.replace("s'est trompé", "tire la chaînette"); ev("carte", id, "retourne"); ev("foule" if ment else "rire", joueurs[_perd].id, "perd"); reste = 4.
 func _force() -> bool: return auteur >= 0 and joueurs.filter(func(x: Dictionary) -> bool: return not x.dehors and not x.main.is_empty()).size() <= 1   # plus personne derriere : il faut croire ou accuser
@@ -49,6 +50,20 @@ func quitte(i: int) -> void:
 	if phase == "pose":
 		if i == tour or i == auteur: _donner(suivant(i))
 	elif i == _perd and phase != "suite": _donner(suivant(i))
+func triches(j: Dictionary) -> Array: return [["retourner", "Soulever les cartes posées", .64], ["changer", "Changer une mauvaise carte", .52]] if phase == "pose" and not j.dehors else []
+func tricher(j: Dictionary, n: String) -> String:
+	if triches(j).is_empty(): return ""
+	if n == "retourner":
+		if auteur < 0 or joueurs[auteur] == j or pose.is_empty(): return ""
+		j.sait[0] = pose.duplicate(); return ("{%d} dit vrai." if pose.all(bonne) else "{%d} ment.") % joueurs[auteur].id
+	for k in j.main.size(): if not bonne(j.main[k]): j.main[k] = figure + 13 * g.randi_range(0, 3); return "Une bonne carte de plus."
+	return "Tes cartes étaient déjà bonnes."
+func punir(i: int) -> void:
+	if phase != "pose" or joueurs[i].dehors: return
+	_montre = true; centre = pose; _perd = i; tour = -1; phase = "montre"; annonce = "{%d} trichait et tire la chaînette !" % joueurs[i].id; ev("foule", joueurs[i].id, "perd"); reste = 4.
+func vue(id: int) -> Dictionary:
+	var r := super(id); var i := rang(id); if i >= 0 and phase == "pose" and joueurs[i].sait.has(0): r.c = joueurs[i].sait[0]
+	return r
 func actions(j: Dictionary) -> Array:
 	if phase != "pose" or tour < 0 or joueurs[tour] != j: return []
 	var r := [] if _force() else [["poser", 1, "Poser"]]; if auteur >= 0: r.append(["menteur", 2, "Menteur !"])

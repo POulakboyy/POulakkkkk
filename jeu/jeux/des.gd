@@ -9,7 +9,7 @@ func commencer() -> void:
 	tour = g.randi_range(0, joueurs.size() - 1); ev("jetons"); _lancer(tour)
 func _lancer(i: int) -> void:
 	q = 0; f = 0; auteur = -1; _montre = false; _perd = -1; phase = "annonces"; annonce = ""
-	for j in joueurs: j.parle = ""; j.des = []; for k in (j.n if not j.dehors else 0): j.des.append(g.randi_range(1, 6))
+	for j in joueurs: j.parle = ""; j.sait = {}; j.des = []; for k in (j.n if not j.dehors else 0): j.des.append(g.randi_range(1, 6))
 	for j in vivants(): j.des.sort()
 	ev("des_secoue", 0, "secoue"); a_toi(i)
 func total() -> int: return vivants().reduce(func(n: int, j: Dictionary) -> int: return n + j.des.size(), 0)
@@ -43,6 +43,22 @@ func quitte(i: int) -> void:
 	if phase == "montre":
 		if i == _perd: _lancer(suivant(i))
 	elif i == tour or i == auteur: _lancer(suivant(i))
+func triches(j: Dictionary) -> Array: return [["regarder", "Soulever le gobelet du voisin", .66], ["retourner", "Retourner un de tes dés", .55]] if phase == "annonces" and not j.dehors else []
+func tricher(j: Dictionary, n: String) -> String:
+	if triches(j).is_empty(): return ""
+	if n == "regarder":
+		var x := voisin(j, "des"); if x.is_empty(): return ""
+		for k in x.des.size(): savoir(j, x, k, x.des[k])
+		return "Tu as vu les dés de {%d}." % x.id
+	var mieux := f if f > 1 else 2; if f == 0: for y in range(2, 7): if j.des.count(y) > j.des.count(mieux): mieux = y
+	for k in j.des.size():
+		if j.des[k] != mieux and j.des[k] != 1:
+			j.des[k] = mieux; for z in joueurs: z.sait.erase(j.id)
+			return "Un dé de plus à %d." % mieux
+	return "Tes dés étaient déjà bons."
+func punir(i: int) -> void:
+	if phase != "annonces" or joueurs[i].dehors: return
+	_montre = true; phase = "montre"; _perd = i; tour = -1; f = 0; annonce = "{%d} trichait et perd un dé." % joueurs[i].id; ev("des", joueurs[i].id, "ouvre"); reste = 6.
 func actions(j: Dictionary) -> Array:
 	if phase != "annonces" or tour < 0 or joueurs[tour] != j: return []
 	var r := []; if q < total() or f < 6: r.append(["annoncer", 1, "Annoncer"])

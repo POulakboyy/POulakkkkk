@@ -9,7 +9,7 @@ def rr(X, Y, cx, cy, w, h, r): qx, qy = np.abs(X-cx)-w/2+r, np.abs(Y-cy)-h/2+r; 
 sm = lambda a, b, x: (lambda t: t*t*(3-2*t))(np.clip((x-a)/(b-a), 0, 1))
 def sauver(nom, a): n = (np.clip(a, 0, 1)*255+.5).astype('u1'); n.tofile(f"{DST}/{nom}_{n.shape[1]}x{n.shape[0]}.rgba"); Image.fromarray(n[..., :3]).save(f"{DST}/{nom}.jpg", quality=92)
 W, HT, RO, BA = .27, .088, .058, .024
-for n in (4, 6, 7, 5):
+for n in (4, 6, 7, 5, 8):
     Ht = HT+RO*n+BA; w, h = int(W*PX)//4*4, int(Ht*PX)//4*4; X, Y = np.meshgrid((np.arange(w)+.5)/PX-W/2, (np.arange(h)+.5)/PX); H = np.zeros((h, w)); ao = np.ones((h, w)); ro = np.full((h, w), .30); pat = np.zeros((h, w))
     d = rr(X, Y, 0, Ht/2, W-.012, Ht-.012, .008); H += -.0007*np.exp(-(d/.0009)**2); pat += .5*np.exp(-(d/.0016)**2)   # filet grave
     for sx in (-1, 1):   # quatre vis fendues

@@ -20,7 +20,7 @@ func offres(q: Vector3) -> Array:
 func _manche(id: int) -> void: e.qui = id; _boum = randf_range(13., 27.); _froid = 1.6; envoyer()
 @rpc("any_peer", "call_local", "reliable") func passer(a: int) -> void:
 	var id := multiplayer.get_remote_sender_id(); id = 1 if id == 0 else id
-	if Reseau.maitre() and id == e.qui and a in e.v and a != id and _froid < 0.: var x: Marcheur = jeu.qui(id); var y: Marcheur = jeu.qui(a); if x != null and y != null and x.global_position.distance_to(y.global_position) < 2.4: e.qui = a; _froid = .9; e.txt = "%s le passe à %s." % [Reseau.nom(id), Reseau.nom(a)]; envoyer()
+	if Reseau.maitre() and id == e.qui and a in e.v and a != id and _froid < 0.: var x: Marcheur = jeu.qui(id); var y: Marcheur = jeu.qui(a); if x != null and y != null and x.global_position.distance_to(y.global_position) < 2.4: e.qui = a; _froid = .9; e.txt = "%s le passe à %s." % [Table.nom_de(id), Table.nom_de(a)]; envoyer()
 func sortie(id: int) -> void:
 	if not id in e.l: return
 	e.l.erase(id); e.v.erase(id)
@@ -48,7 +48,7 @@ func _process(dt: float) -> void:
 	if Reseau.maitre():
 		_boum -= dt
 		if _boum < 0.:
-			var q: int = e.qui; saute.rpc(q); e.v.erase(q); e.txt = "%s a sauté." % Reseau.nom(q)
+			var q: int = e.qui; saute.rpc(q); e.v.erase(q); e.txt = "%s a sauté." % Table.nom_de(q)
 			if e.v.size() < 2: _fin()
 			else: _manche(e.v.pick_random())
 func recu(_a: Dictionary) -> void: if not en_jeu(): _poser()

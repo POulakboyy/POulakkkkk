@@ -27,6 +27,7 @@ func _jouer() -> void:
 	j.p.gesticuler(n)
 func _draw() -> void:
 	var e := size.y / 1080.; var o := size * Vector2(.5, .5); var u := 1. - pow(1. - _a, 3.); var f := Platine.police("sansita-gras"); var S: Array = SERIES[serie]; draw_circle(o, 450 * e * (.9 + .1 * u), Color(.03, .015, .01, .34 * u), true, -1., true)
+	if Manette.active: var x0 := o.x - 74. * e; var k0: float = jeu.hud_touche.call(self, Vector2(x0, o.y + 88 * e), Jeu.touche("choix3"), .8 * e, u); draw_string(f, Vector2(x0 + k0 + 9 * e, o.y + 113 * e), "J'accuse !", HORIZONTAL_ALIGNMENT_LEFT, -1, maxi(int(25 * e), 1), Color(1., .95, .84, u))
 	for i in 8:
 		var a := TAU * i / 8. - PI / 2 + _tourne * .35; var r := (292. - 60. * (1. - u) + 20. * _g[i]) * e; var c := o + Vector2(cos(a), sin(a)) * r; var t := (196. + 40. * _g[i]) * e * (.7 + .3 * u); var incl := (float((i * 37) % 11) - 5.) * .012 * (1. - _g[i]); draw_set_transform(c, incl)
 		var clair := lerpf(.80, 1., _g[i]) if vise >= 0 else .95; draw_circle(Vector2(3, 8 + 8 * _g[i]) * e, t * .50, Color(0, 0, 0, .34 * u), true, -1., true); draw_texture_rect(_carton, Rect2(Vector2(-t, -t) * .5, Vector2(t, t)), false, Color(clair, clair, clair, u)); var k := t * .82; draw_texture_rect(_img[S[1][i][0]], Rect2(Vector2(-k, -k) * .5, Vector2(k, k)), false, Color(clair, clair, clair, u)); draw_set_transform(Vector2.ZERO)

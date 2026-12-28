@@ -1,6 +1,6 @@
 extends Node3D
 ## Photos du jeu en marche, situation par situation. -- --sans-auto --fenetre --sortie=dossier --quoi=seau,des,poker,...
-var P: Node3D; var J: Jeu; var o := {}
+var P: Node3D; var J: Jeu; var o := {}; var _garde := PackedStringArray()
 func _ready() -> void:
 	for a in OS.get_cmdline_user_args():
 		var i := a.find("="); if i > 0: o[a.substr(2, i - 2)] = a.substr(i + 1)
@@ -9,6 +9,7 @@ func _ready() -> void:
 	print("charge ", Time.get_ticks_msec() / 1000., " s")
 	J = P.jeu; Reglages.d.auto = 0; get_viewport().msaa_3d = Viewport.MSAA_2X; P.menu.porte.survol = -1
 	if not o.quoi.begins_with("m_"): P._entrer(); await att(1.6); P.hud._duree = -1.
+	var garde: PackedStringArray = o.get("photo", "").split(",", false); _garde = garde
 	for q: String in o.quoi.split(","):
 		var t := Time.get_ticks_msec()
 		if q.begins_with("m_"): await _menu(q.substr(2))
@@ -17,6 +18,7 @@ func _ready() -> void:
 	get_tree().quit()
 func att(s: float) -> void: await get_tree().create_timer(s).timeout
 func photo(n: String) -> void:
+	if DisplayServer.get_name() == "headless" or not _garde.is_empty() and not n in _garde: print("  ", n); return   # --photo=a,b : on ne dessine que celles-la
 	RenderingServer.render_loop_enabled = true
 	for k in 2: await get_tree().process_frame
 	await RenderingServer.frame_post_draw; get_viewport().get_texture().get_image().save_jpg("%s/%s.jpg" % [o.sortie, n], .93); print("  ", n, " ", Time.get_ticks_msec() / 1000., " s"); RenderingServer.render_loop_enabled = false
@@ -25,7 +27,8 @@ func libre() -> void:
 	if J.joueur.siege != null: J.joueur.lever_du_siege()
 	await att(.3)
 func poser_a(x: float, z: float, cap: float, tang := -.12) -> void: await libre(); J.joueur.aller(Transform3D(Basis(Vector3.UP, cap), Vector3(x, .02, z))); J.joueur.cap = cap; J.joueur.lacet = cap + PI; J.joueur.tangage = tang; await att(.7)
-func touche(a: String, s := .05) -> void: Input.action_press(a); await att(s); Input.action_release(a); await att(.1)
+func touche(a: String, s := .05) -> void:   # par la file des evenements : une pression faite en fin d'image serait manquee
+	for b: bool in [true, false]: var e := InputEventAction.new(); e.action = a; e.pressed = b; Input.parse_input_event(e); await att(s if b else .1)
 func _a_table(t: Table, siege: int, jeu: int) -> void:
 	await libre(); J.joueur.asseoir(J.sieges[siege]); await att(1.); t.demande.rpc_id(1, "lancer", jeu)
 	for k in 90: if t.vue.get("ph", "") == "": await att(.1)
@@ -116,3 +119,27 @@ func _danses() -> void:
 		for x: Array in l: x[0].p.gesticuler(24 + n)
 		await att(1.2)
 		for k in 3: await photo("danse_%d_%d" % [n, k]); await att([.37, .61, .1][k])
+
+func _triche() -> void:   # le panneau, une carte volee, un flagrant delit
+	var t := J.tables[0]; await _a_table(t, 1, 2); await _tour(t); J.triche._bots = 999.; await touche("tricher"); await att(.7); await photo("tr_1"); J.triche.fermer(); var j: Dictionary = t.partie.joueurs[t.partie.rang(1)]; t.partie.tricher(j, "regarder"); t.partie.change = true; await att(1.4); await photo("tr_2")
+	var b := -1; for p: Dictionary in t.vue.p: if p.id < 0 and not p.dehors: b = p.id
+	J.triche.tenter(b, 0); J.triche.en[b].ok = false; await att(1.0); await photo("tr_3"); await att(1.75); await photo("tr_4"); if J.triche.en.has(b): J.triche.en[b].erase("quand")
+	var g := J.qui(b); var c := J.joueur.cam.global_position; var d := g.global_position + Vector3(0, .8, 0) - c; J.joueur.lacet = atan2(-d.x, -d.z); await att(.4); J.triche.accuser(1, b); await att(.65); await photo("tr_5")
+func _face(k: int, n: String, x: float, z: float) -> void:   # une manche contre un habitue : on doit toujours se voir
+	var s: Stand = J.stands[k]; await poser_a(x, z, 0.); s.demander("entrer"); await att(.8); print("   inscrits ", s.e.l); if s.e.l.size() < 2: return
+	var b: Pote = J.qui(s.e.l[1]); s.prendre() if not s.actif else null; for i in 120: if not b.a_son_poste(): await att(.1)
+	print("   en place ", b.a_son_poste(), " ", b.global_position.snapped(Vector3.ONE * .01)); await att(1.5); await photo(n + "_moi")
+	for i in 4:
+		if s.e.t != 0 or s.e.fini: break
+		match k:
+			0: s.traiter(1, "tirer", [.02, .6])
+			1: s.traiter(1, "lancer", Vector2(.03, .05))
+			2: s.traiter(1, "lancer", [Vector3(Pong.C.x, 1.3, Pong.C.z - Pong.L), Vector3(0, 1.5, 2.)])
+		await att(5. if k == 0 else 3.6)
+	print("   a lui ", s.e.t, " ", s.e.txt); var avant := str(s.e); await att(1.6 if k > 0 else 1.2); await photo(n + "_lui"); for i in 160: if str(s.e) == avant: await att(.1)
+	print("   il a joue ", str(s.e) != avant, " ", s.e.txt); s.demander("sortir"); await att(.4); print("   sorti ", s.e.l, " ", b.poste)
+func _fl_b() -> void: await _face(1, "fl", 8.6, -7.6)
+func _po_b() -> void: await _face(2, "po", -7.7, -12.8)
+func _bi_b() -> void: await _face(0, "bi", J.billard.position.x - 1.6, J.billard.position.z)
+
+func _mouille() -> void: await poser_a(-1., 3.9, PI); J.joueur.p.mouiller(); await att(.5); await photo("mo_1"); await att(4.5); await photo("mo_2"); await poser_a(-2., 1., .6); J.potes[1].vexe(J.joueur, "gifle"); J.emotion("rire", J.joueur.p.levres()); await att(1.); await photo("mo_3")

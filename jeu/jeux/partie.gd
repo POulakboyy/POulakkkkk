@@ -12,8 +12,16 @@ func actions(_j: Dictionary) -> Array: return []
 func vue_joueur(_j: Dictionary, _moi: bool) -> Dictionary: return {}
 func plus(_j: Dictionary) -> Dictionary: return {}
 func quitte(_i: int) -> void: pass
+func triches(_j: Dictionary) -> Array: return []   # [nom, texte, chance de base]
+func tricher(_j: Dictionary, _n: String) -> String: return ""   # ce que le tricheur apprend ; vide si ce n'est plus possible
+func punir(_i: int) -> void: pass
+func voisin(j: Dictionary, champ: String) -> Dictionary:   # celui dont il reste le plus a decouvrir
+	var l := vivants().filter(func(x: Dictionary) -> bool: return x.id != j.id and x[champ].size() > (j.sait.get(x.id, {}) as Dictionary).size()); return {} if l.is_empty() else l[g.randi_range(0, l.size() - 1)]
+func savoir(j: Dictionary, x: Dictionary, k: int, v: int) -> void:
+	if not j.sait.has(x.id): j.sait[x.id] = {}
+	j.sait[x.id][k] = v
 
-static func joueur(id: int, siege: int, jetons: int) -> Dictionary: return {"id": id, "s": siege, "jetons": jetons, "mise": 0, "main": [], "des": [], "dehors": false, "parle": "", "vu": false}
+static func joueur(id: int, siege: int, jetons: int) -> Dictionary: return {"id": id, "s": siege, "jetons": jetons, "mise": 0, "main": [], "des": [], "dehors": false, "parle": "", "vu": false, "sait": {}}
 func entrer(id: int, siege: int, jetons: int) -> void: attente.append(joueur(id, siege, jetons)); change = true
 func installer() -> void: joueurs.append_array(attente); attente.clear(); joueurs.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a.s < b.s)
 func sortir(id: int) -> void:
@@ -39,6 +47,7 @@ func temps(dt: float) -> void: if reste > 0.: reste -= dt; if reste <= 0.: reste
 func vue(id: int) -> Dictionary:
 	var l := []; var moi := {}
 	for i in joueurs.size(): var j := joueurs[i]; var v := vue_joueur(j, j.id == id); v.merge({"id": j.id, "s": j.s, "jetons": j.jetons, "mise": j.mise, "dehors": j.dehors, "parle": j.parle, "tour": i == tour}); l.append(v); if j.id == id: moi = j
+	if not moi.is_empty(): for v: Dictionary in l: if moi.sait.has(v.id): for k: int in moi.sait[v.id]: var q: String = "des" if v.has("des") else "main"; if k < v[q].size(): v[q] = v[q].duplicate(); v[q][k] = moi.sait[v.id][k]; v.cache = false; v.sait = true
 	var r := {"j": nom_jeu(), "ph": phase, "p": l, "c": centre, "pot": pot, "txt": annonce, "reste": reste, "act": actions(moi) if not moi.is_empty() else [], "ev": evts}
 	if not moi.is_empty(): r.merge(plus(moi))
 	if attente.any(func(j: Dictionary) -> bool: return j.id == id): r.txt2 = "Tu entres à la prochaine manche."

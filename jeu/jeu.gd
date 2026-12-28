@@ -2,11 +2,11 @@ class_name Jeu extends Node3D
 ## La soiree : assemble la villa, l'eau, les potes, les objets, et ce qu'on peut y faire.
 const POTES := {"ours": {"role": "bar", "ou": Vector3(-6.55, 0, .9), "cap": PI / 2}, "cochon": {"role": "canape", "siege": 8, "fume": "cigare"}, "chat": {"role": "poker", "siege": 1, "fume": "cigarette", "verre": true}, "lapin": {"role": "balade", "ou": Vector3(-1.6, 0, 1.2), "cap": 2.4, "chemin": [Vector3(-2.3, 0, 3.7), Vector3(-1.2, 0, 3.6), Vector3(2.6, 0, -4.4), Vector3(3.2, 0, -.6), Vector3(-2.6, 0, .4)]}, "canard": {"role": "nage", "ou": Vector3(2.4, -.4, -11.2), "cap": 0., "chemin": [Vector3(3.6, 0, -10.2), Vector3(3.4, 0, -12.6), Vector3(-1., 0, -12.8), Vector3(-3.4, 0, -11.6), Vector3(-.6, 0, -10.1)]}}
 var decor: Decor; var eau: Eau; var fumee: Fumee; var billard: Billard; var joueur: Joueur; var mains: Mains; var potes: Array[Pote] = []; var gens: Array[Marcheur] = []; var sieges: Array[Transform3D] = []; var ballons: Array[RigidBody3D] = []; var queue: Node3D
-var invites := {}; var tables: Array[Table] = []; var stands: Array[Stand] = []; var radios: Array[Radio] = []; var mode: Stand = null; var a_table: Table = null; var souris := Vector2.ZERO; var porte := 0; var armes: Armes
+var invites := {}; var tables: Array[Table] = []; var stands: Array[Stand] = []; var radios: Array[Radio] = []; var mode: Stand = null; var a_table: Table = null; var souris := Vector2.ZERO; var porte := 0; var armes: Armes; var triche: Triche
 var invite := ""; var invite_ou := Vector3.INF; var tir := 0.0; var au_billard := false; var angle := 0.0; var recharge := 0.0; var son: Node = null; var ligne: MeshInstance3D; var _sillage := 0.0; var ombre_max := 24
 
 static func touches() -> void:
-	var T := {"avancer": [KEY_W, KEY_UP], "reculer": [KEY_S, KEY_DOWN], "gauche": [KEY_A, KEY_LEFT], "droite": [KEY_D, KEY_RIGHT], "courir": [KEY_SHIFT], "sauter": [KEY_SPACE], "accroupir": [KEY_CTRL], "utiliser": [KEY_E], "fumer": [KEY_F], "cigare": [KEY_G], "tomber": [KEY_X], "choix1": [KEY_E], "choix2": [KEY_R], "choix3": [KEY_T], "gifler": [KEY_C], "ranger": [KEY_B], "parler": [KEY_V], "roue": [KEY_Q], "danser": [KEY_H], "tricher": [KEY_Z], "accuser": [KEY_C], "epaule": [KEY_O], "g1": [KEY_1, KEY_KP_1], "g2": [KEY_2, KEY_KP_2], "g3": [KEY_3, KEY_KP_3], "g4": [KEY_4, KEY_KP_4], "g5": [KEY_5, KEY_KP_5], "n1": [KEY_1, KEY_KP_1], "n2": [KEY_2, KEY_KP_2], "n3": [KEY_3, KEY_KP_3], "n4": [KEY_4, KEY_KP_4], "n5": [KEY_5, KEY_KP_5], "pause": [KEY_ESCAPE], "aide": [KEY_TAB]}; var S := {"agir": MOUSE_BUTTON_LEFT, "pousser": MOUSE_BUTTON_RIGHT, "zoom_plus": MOUSE_BUTTON_WHEEL_UP, "zoom_moins": MOUSE_BUTTON_WHEEL_DOWN}
+	var T := {"avancer": [KEY_W, KEY_UP], "reculer": [KEY_S, KEY_DOWN], "gauche": [KEY_A, KEY_LEFT], "droite": [KEY_D, KEY_RIGHT], "courir": [KEY_SHIFT], "sauter": [KEY_SPACE], "accroupir": [KEY_CTRL], "utiliser": [KEY_E], "fumer": [KEY_F], "cigare": [KEY_G], "tomber": [KEY_X], "choix1": [KEY_E], "choix2": [KEY_R], "choix3": [KEY_T], "gifler": [KEY_C], "ranger": [KEY_B], "parler": [KEY_V], "roue": [KEY_Q], "danser": [KEY_H], "tricher": [KEY_Z], "accuser": [KEY_J], "epaule": [KEY_O], "g1": [KEY_1, KEY_KP_1], "g2": [KEY_2, KEY_KP_2], "g3": [KEY_3, KEY_KP_3], "g4": [KEY_4, KEY_KP_4], "g5": [KEY_5, KEY_KP_5], "n1": [KEY_1, KEY_KP_1], "n2": [KEY_2, KEY_KP_2], "n3": [KEY_3, KEY_KP_3], "n4": [KEY_4, KEY_KP_4], "n5": [KEY_5, KEY_KP_5], "pause": [KEY_ESCAPE], "aide": [KEY_TAB]}; var S := {"agir": MOUSE_BUTTON_LEFT, "pousser": MOUSE_BUTTON_RIGHT, "zoom_plus": MOUSE_BUTTON_WHEEL_UP, "zoom_moins": MOUSE_BUTTON_WHEEL_DOWN}
 	for n: String in T.keys() + Manette.AXES.keys() + S.keys():
 		if not InputMap.has_action(n): InputMap.add_action(n, .2)
 		InputMap.action_erase_events(n)
@@ -38,7 +38,7 @@ func monter() -> void:   # le lourd, une seule fois
 	for t in tables: add_child(t)
 	stands.assign([Billard8.new(self, billard), Flechettes.new(self), Pong.new(self), Petard.new(self)]); radios.assign([Radio.new(self, "Jukebox", Vector3(-7.6, 1.5, 3.2), false), Radio.new(self, "Enceinte", Vector3(-6.1, .0, -7.9), true)])
 	for s: Node in stands + radios: add_child(s)
-	armes = Armes.new(self); add_child(armes)
+	armes = Armes.new(self); add_child(armes); triche = Triche.new(self); add_child(triche)
 	queue = Objets.queue(); add_child(queue); queue.visible = false; ligne = Objets.piece(BoxMesh.new(), Objets.matiere("vivant", {"teinte": Color("fff6df"), "emission": .8})); ligne.visible = false; add_child(ligne)
 	for d: Array in [[Vector3(-3.4, .3, -7.2), .21, .16, true], [Vector3(4.6, .3, -6.6), .125, .43, false], [Vector3(-1.5, .1, -11.6), .21, .16, true]]: var b := Objets.ballon(d[1], d[2], d[3]); b.position = d[0]; add_child(b); ballons.append(b); b.body_entered.connect(func(_x: Node) -> void: if son != null and b.linear_velocity.length() > 1.: son.jouer("ballon", b.global_position, clampf(b.linear_velocity.length() / 6., .1, 1.))); b.contact_monitor = true; b.max_contacts_reported = 2
 	eau.actif = true; billard.choc.connect(func(o: Vector3, f: float) -> void: if son != null and f > .02: son.jouer("bille", o, f))
@@ -139,13 +139,16 @@ func _partager_balles(dt: float) -> void:
 var hud_touche: Callable
 func choc(o: Vector3, f: float) -> void: if joueur != null: Manette.vibre(.4 * f / maxf(joueur.global_position.distance_to(o) * .5, 1.), f / maxf(joueur.global_position.distance_to(o) * .5, 1.), .18); joueur.secousse = maxf(joueur.secousse, f / maxf(joueur.global_position.distance_to(o) * .5, 1.))
 signal gagne(n: int)
+func emotion(genre: String, ou: Vector3, sauf: Marcheur = null) -> void: for g in potes: if g != sauf: (g as Pote).emouvoir(genre, ou)
 func fete(n: int) -> void:   # un gain se fete ; une perte ne se souligne pas
 	if n > 0: Carnet.d.gros_pot = maxi(int(Carnet.d.gros_pot), n); Son.bruit("jetons_gagnes", joueur.global_position + Vector3.UP, .9); Son.bruit("gagne", joueur.global_position + Vector3.UP, .5); joueur.p.gesticuler(2 if joueur.siege != null else 3)
+	if n > 0: emotion("bravo", joueur.p.levres())
 	gagne.emit(n); for x: String in Coffre.verifier(): Reseau.ici.dit.emit("Débloqué au vestiaire : %s." % x)
 
 func _process(dt: float) -> void:
 	if joueur == null: return
 	if Engine.get_process_frames() - Perso.battu > 3: Perso.mesure = Reseau.horloge() / 1000. * Perso.cadence   # sans musique, l'horloge commune bat la mesure
+	for s in stands: s.mener(dt)
 	billard.avancer(dt); recharge -= dt; _sillage -= dt; var a := PackedVector4Array(); var b := PackedVector4Array(); var n := PackedInt32Array(); var cam := get_viewport().get_camera_3d().global_position; var l := gens.duplicate(); l.sort_custom(func(x: Marcheur, y: Marcheur) -> bool: return x.global_position.distance_squared_to(cam) < y.global_position.distance_squared_to(cam))
 	for g: Marcheur in l:
 		if a.size() + 3 <= ombre_max: var k := a.size(); g.p.capsules(a, b); n.append(a.size() - k)
@@ -181,6 +184,7 @@ func _choisir(dt: float) -> void:
 		if mode != null: mode.quitter()
 		ligne.visible = false; return
 	if Roue.ici != null and Roue.ici.ouverte: ligne.visible = false; return
+	if triche.occupe(): return
 	if mode != null: souris += Input.get_vector("vue_gauche", "vue_droite", "vue_haut", "vue_bas") * dt * 520.; mode.jouer(dt); _communes(true); return
 	if a_table != null: _communes(false); return
 	var q := j.global_position; var av := j.p.global_basis.orthonormalized().z; var l: Array = []
@@ -213,7 +217,7 @@ func _communes(occupe: bool) -> void:   # ce qu'on fait partout : fumer, boire, 
 	if occupe or Roue.ici != null and Roue.ici.ouverte: return
 	if Input.is_action_just_pressed("danser") and j.siege == null: j.p.gesticuler(3)
 	if Input.is_action_just_pressed("epaule"): Reglages.d.epaule = 1 - int(Reglages.d.epaule)
-	if Input.is_action_just_pressed("gifler") and a_table == null: armes.frapper(true)
+	if Input.is_action_just_pressed("gifler") and a_table == null and not (Manette.active and triche.a_portee()): armes.frapper(true)
 	if Input.is_action_just_pressed("ranger"): armes.ranger()
 	if Input.is_action_just_pressed("agir"):
 		if mains.arme != null: armes.frapper()
@@ -229,7 +233,7 @@ func _communes(occupe: bool) -> void:   # ce qu'on fait partout : fumer, boire, 
 	if Input.is_action_just_pressed("pousser") and j.siege == null: pousser()
 
 func servir_moi(cocktail: bool) -> void: armes.ranger(); mains.servir(cocktail)
-func au_coup(_de: int, _a: int, _g: String) -> void: pass   # chez l'hote : ce qu'un coup change pour la soiree
+func au_coup(_de: int, _a: int, _g: String) -> void: triche.bruit = triche._t   # chez l'hote : ce qu'un coup change pour la soiree
 func pousser() -> void:
 	var j := joueur; var av := j.p.global_basis.orthonormalized().z; j.p.gesticuler(6)
 	for g in gens:
