@@ -19,9 +19,7 @@ static func maille(genre_: String) -> Dictionary:   # {"m": {nom: ArrayMesh}, ..
 		var o := 4 + t + int(h.m[k].o); var nv := int(h.m[k].nv); var a := []; a.resize(Mesh.ARRAY_MAX)
 		a[Mesh.ARRAY_VERTEX] = b.slice(o, o + nv * 12).to_vector3_array(); o += nv * 12
 		a[Mesh.ARRAY_NORMAL] = b.slice(o, o + nv * 12).to_vector3_array(); o += nv * 12
-		var c := PackedColorArray(); c.resize(nv)
-		for i in nv: c[i] = Color8(b[o + i * 4], b[o + i * 4 + 1], b[o + i * 4 + 2], b[o + i * 4 + 3])
-		a[Mesh.ARRAY_COLOR] = c; o += nv * 4
+		a[Mesh.ARRAY_COLOR] = Decor.couleurs(b.slice(o, o + nv * 4)); o += nv * 4
 		a[Mesh.ARRAY_TEX_UV] = b.slice(o, o + nv * 8).to_vector2_array(); o += nv * 8
 		a[Mesh.ARRAY_TEX_UV2] = b.slice(o, o + nv * 8).to_vector2_array(); o += nv * 8
 		a[Mesh.ARRAY_INDEX] = b.slice(o, o + int(h.m[k].ni) * 4).to_int32_array(); var m := ArrayMesh.new(); m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a); r.m[k] = m

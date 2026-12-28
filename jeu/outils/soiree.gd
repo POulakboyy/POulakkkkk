@@ -15,7 +15,7 @@ func _ready() -> void:
 	for k in 60: if J.invites.is_empty(): await att(.2)
 	await att(.6); dire("a deux : %d membres, %d habitues" % [R.membres.size(), J.potes.size()], R.membres.size() == 2 and J.potes.is_empty() and J.invites.size() == 1); if J.invites.is_empty(): finir(); return
 	autre = J.invites.keys()[0]; var g: Invite = J.invites[autre]; dire("je vois %s, %s" % [g.nom, g.p.espece], g.nom == ("Simone" if hote else "Marcel") and g.p.espece == ("chat" if hote else "ours"))
-	for x: String in ["_positions", "_gestes", "_bousculer", "_coups", "_bar", "_table", "_triche", "_poker", "_flechettes", "_gobelets", "_billard", "_petard", "_ballon", "_radio", "_telephone", "_voix", "_depart"]:
+	for x: String in ["_vehicule", "_positions", "_gestes", "_bousculer", "_coups", "_bar", "_table", "_triche", "_poker", "_flechettes", "_gobelets", "_billard", "_petard", "_ballon", "_radio", "_telephone", "_voix", "_depart"]:
 		if o.has("seul") and not x in ("_" + str(o.seul)).split(",") and x != "_depart": continue
 		await rdv(); print("-- ", x.substr(1)); await call(x, g if is_instance_valid(g) else null)
 	finir()
@@ -35,6 +35,19 @@ func jusque(f: Callable, s := 6.) -> bool:
 		await att(.05); t += .05
 	return false
 
+func _vehicule(g: Invite) -> void:   # l'invite arrive au volant, l'hote le voit rouler, monte a cote, puis chacun descend
+	var moi_: Marcheur = J.joueur; var lui: Marcheur = g
+	if hote:
+		dire("il arrive au volant", await jusque(func() -> bool: return lui.monture != null and lui.place == 0, 4.)); if lui.monture == null: return
+		var v := lui.monture; await rdv(); var de := v.vue.origin; var saut := 0.; var avant := de; var t := 0.
+		while t < 3.: await get_tree().process_frame; var dt := get_process_delta_time(); t += dt; saut = maxf(saut, v.vue.origin.distance_to(avant) - v.vitesse.length() * dt * 1.6 - .03); avant = v.vue.origin
+		dire("je la vois rouler %.1f m, plus gros a-coup %.3f m" % [de.distance_to(v.vue.origin), saut], de.distance_to(v.vue.origin) > 8. and saut < .25); dire("et lui dedans", lui.p.global_position.distance_to(v.pieds(0, lui).origin) < .02 and lui.p.assise != null)
+		await rdv(); await att(1.2); dire("garee devant la villa %s" % v.vue.origin.snapped(Vector3.ONE * .1), v.vue.origin.distance_to(Vector3(14, 0, 5)) < 6.); J.garage.demander("monter", v.n, 1); dire("je monte a cote", await jusque(func() -> bool: return moi_.monture == v and moi_.place == 1, 2.)); await rdv(); var o := moi_.global_position; await att(1.8); dire("on m'emmene : %.1f m" % o.distance_to(moi_.global_position), o.distance_to(moi_.global_position) > 2.)
+		await rdv(); J.garage.demander("descendre", v.n); dire("je descends", await jusque(func() -> bool: return moi_.monture == null, 2.)); dire("il descend", await jusque(func() -> bool: return lui.monture == null, 3.)); await att(.5); dire("sa place vue juste", lui.collision_layer == 2 and lui.p.assise == null)
+	else:
+		dire("j'arrive au volant", await jusque(func() -> bool: return moi_.monture != null, 4.)); if moi_.monture == null: return
+		var v := moi_.monture; dire("sur la rue du fond %s" % v.global_position.snapped(Vector3.ONE * .1), absf(v.global_position.z - 58.5) < 1.5); await rdv(); Input.action_press("avancer"); await att(3.); Input.action_release("avancer"); await rdv(); J.garage.sauter_trajet(); await att(.6); dire("raccourci pris %s" % v.global_position.snapped(Vector3.ONE * .1), v.global_position.x > 12.); await rdv()
+		dire("il est a cote de moi", await jusque(func() -> bool: return lui.monture == v and lui.place == 1, 2.)); Input.action_press("reculer"); await att(1.6); Input.action_release("reculer"); await rdv(); await att(.6); J.garage.demander("descendre", v.n); dire("descendu", await jusque(func() -> bool: return moi_.monture == null, 2.)); await att(.5)
 func _positions(g: Invite) -> void:
 	aller(-1. if hote else 1., 4.6, 0.); await att(1.); var q := Vector3(1. if hote else -1., 0, 4.6); dire("place juste a %.3f m" % Vector2(g.global_position.x - q.x, g.global_position.z - q.z).length(), Vector2(g.global_position.x - q.x, g.global_position.z - q.z).length() < .06)
 	Input.action_press("avancer"); J.joueur.lacet = 0.; await att(.8); dire("il marche, vitesse %.1f" % g.p.vitesse.length(), g.p.vitesse.length() > .8); Input.action_release("avancer"); await att(.5)

@@ -20,7 +20,10 @@ func sol_sous(q: Vector3) -> float:
 	if not is_inside_tree(): return global_position.y
 	var r := PhysicsRayQueryParameters3D.create(q + Vector3(0, .45, 0) if absf(q.y - global_position.y) < 1. else Vector3(q.x, global_position.y + .45, q.z), Vector3(q.x, global_position.y - .5, q.z), 1); var h := get_world_3d().direct_space_state.intersect_ray(r); return h.position.y if not h.is_empty() else global_position.y
 
-func aller(tr: Transform3D) -> void: global_position = tr.origin; cap = tr.basis.get_euler().y; velocity = Vector3.ZERO; p.placer(Transform3D(Basis(Vector3.UP, cap), tr.origin)); reset_physics_interpolation()
+func quitter_engin() -> void:   # sans attendre la confirmation de l'hote
+	if monture != null: var v := monture; v.occupants[place] = 0; v.jeu.garage.demander("descendre", v.n); demonter()
+func aller(tr: Transform3D) -> void:
+	quitter_engin(); global_position = tr.origin; cap = tr.basis.get_euler().y; velocity = Vector3.ZERO; p.placer(Transform3D(Basis(Vector3.UP, cap), tr.origin)); reset_physics_interpolation()
 
 func _physics_process(dt: float) -> void:
 	if p.chute != null: _au_tapis(dt); return
@@ -120,7 +123,7 @@ func demonter(ejecte := false) -> void:   # du cote de sa place d'abord, puis la
 	global_position = ou; velocity = v.vitesse * .8; Son.bruit("portiere" if v.genre == "voiture" else "tissu", s, .6); reset_physics_interpolation(); if v.vitesse.length() > 4.5: p.tomber(v.vitesse + Vector3(0, 1.4, 0), v.vitesse.cross(Vector3.UP) * -.6)
 func _en_selle() -> void: velocity = Vector3.ZERO; global_position = monture.siege(place).origin; p.vitesse = Vector3.ZERO; p.au_sol = true
 func _assis() -> void: velocity = Vector3.ZERO; p.vitesse = Vector3.ZERO; p.au_sol = true
-func asseoir(s: Transform3D) -> void: siege = s; p.assise = s; cap = s.basis.get_euler().y; forme.disabled = true; global_position = Vector3(s.origin.x, 0.0, s.origin.z)
+func asseoir(s: Transform3D) -> void: quitter_engin(); siege = s; p.assise = s; cap = s.basis.get_euler().y; forme.disabled = true; global_position = Vector3(s.origin.x, 0.0, s.origin.z)
 func lever_si_assis() -> void: if siege != null: lever_du_siege()
 func lever_du_siege() -> void:   # se releve du cote libre : devant un canape, a cote ou derriere un tabouret de bar
 	var s: Transform3D = siege; siege = null; p.assise = null; forme.disabled = false; var av := s.basis.z.normalized(); var co := s.basis.x.normalized(); var haut := s.origin.y > .65; var ou := Vector3(s.origin.x, .02, s.origin.z) + av * .55
