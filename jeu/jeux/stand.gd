@@ -1,7 +1,7 @@
 class_name Stand extends Node3D
 ## Un jeu qui se joue debout. L'etat complet est tenu par l'hote et recopie chez tous a chaque changement ; entre deux tours, on reste libre d'aller boire un verre.
 const MISE := 50
-var jeu: Jeu; var e := {"l": [], "t": 0, "txt": "", "fini": false}; var actif := false  # actif : ma main est dessus
+var jeu: Jeu; var e := {"l": [], "t": 0, "txt": "", "fini": false}; var libre_service := false; var actif := false  # libre_service : tout le monde peut demander, inscrit ou non ; actif : ma main est dessus
 func _init(j: Jeu, nom: String) -> void: jeu = j; name = nom; physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 func titre() -> String: return ""
 func ou() -> Vector3: return Vector3.ZERO   # ou se trouve le jeu
@@ -57,7 +57,7 @@ static func entrees(s: Stand, t: String) -> Array:   # ce qu'on propose a celui 
 	match a:
 		"entrer", "entrer_seul": if not id in e.l and e.l.size() < places_max() and libre(): e.l.append(id); e.txt = "%s entre dans la partie." % Table.nom_de(id) if not Reseau.seul() else ""; neuf(); envoyer(); if a == "entrer" and Reseau.seul() and e.l.size() == 1 and places_max() > 1: _inviter_habitue()
 		"sortir": sortie(id)
-		_: if id in e.l: traiter(id, a, v)
+		_: if libre_service or id in e.l: traiter(id, a, v)
 func sortie(id: int) -> void:
 	var i: int = e.l.find(id); if i < 0: return
 	if Reseau.seul(): for x: int in e.l: if x < 0: (jeu.qui(x) as Pote).poste = null; e.l.erase(x)
@@ -67,6 +67,7 @@ func retire(_i: int) -> void: neuf()
 func envoyer() -> void: etat.rpc(e.duplicate(true))
 @rpc("authority", "call_local", "reliable") func etat(n: Dictionary) -> void: var a := e; e = n; recu(a)
 func gagnant(id: int, nom: String) -> void:   # chez l'hote : la mise de chacun va au vainqueur
+	jeu.defis.regler(self, id)
 	e.fini = true; e.g = id; var reel: bool = e.l.size() > 1 and not Reseau.seul(); e.txt = "%s gagne%s" % [Table.nom_de(id), " %d jetons" % (MISE * (e.l.size() - 1)) if reel else ""] if e.l.size() > 1 else "Bien joué."
 	for x: int in (e.l if reel else []):
 		var n: int = MISE * (e.l.size() - 1) if x == id else -MISE; if Reseau.ici.membres.has(x): Reseau.ici.membres[x].jetons = maxi(int(Reseau.ici.membres[x].jetons) + n, 0)

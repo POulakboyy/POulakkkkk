@@ -4,7 +4,7 @@ const DOS := "res://donnees/"
 const NUANCES: PackedVector4Array = [Vector4(1.10, 1.16, 1.24, .74), Vector4(1, 1, 1, .85), Vector4(1.26, 1.24, 1.20, .80), Vector4(1, 1, 1, .9), Vector4(1.12, 1.12, 1.12, .82), Vector4(1, 1, 1, 1), Vector4(1.00, 1.08, 1.12, .66), Vector4(1.06, 1.04, 1.02, .8), Vector4(1.20, 1.18, 1.12, 1), Vector4(1, 1, 1, 1), Vector4(1, 1, 1, 1),
 	Vector4(1, 1, 1, 1), Vector4(1.12, 1.08, 1.02, .8), Vector4(1, 1, 1, 1), Vector4(1, 1, 1, 1), Vector4(1, 1, 1, 1), Vector4(1.12, 1.1, 1.1, .85), Vector4(1, 1, 1, .84), Vector4(1, 1, 1, 1), Vector4(1, 1, 1, 1), Vector4(1.05, 1.05, 1.05, .8), Vector4(1, 1, 1, 1),
 	Vector4(1, 1, 1, 1), Vector4(1, 1, 1, 1), Vector4(1, 1, 1, 1), Vector4(1, 1, 1, 1), Vector4(1, 1, 1, 1), Vector4(1, 1, 1, 1), Vector4(1, 1, 1, 1), Vector4(1, 1, 1, 1), Vector4(1, 1, 1, 1), Vector4(1, 1, 1, 1)]   # chevron, chene, noyer, chenegris, poutre, parquet, brique, brique blanche, platre...
-var materiaux: Array[ShaderMaterial] = []; var infos := {}; var env := Environment.new()
+var murs: Array[ShaderMaterial] = []; var materiaux: Array[ShaderMaterial] = []; var infos := {}; var env := Environment.new()
 
 func _init() -> void:
 	var b := FileAccess.get_file_as_bytes(DOS + "villa.bin"); var n := b.decode_s32(0); var h: Dictionary = JSON.parse_string(b.slice(4, 4 + n).get_string_from_utf8())
@@ -14,7 +14,7 @@ func _init() -> void:
 		var m := ShaderMaterial.new(); m.shader = load("res://decor/mur.gdshader" if k == "surf" else "res://decor/objet.gdshader"); var t := "mod" if k == "obj_mod" else "mat"
 		m.set_shader_parameter("ta", Textures.lire(t + "_a")); m.set_shader_parameter("tb", Textures.lire(t + "_b"))
 		if k == "surf": m.set_shader_parameter("lum", Textures.lire("lum")); m.set_shader_parameter("dir", Textures.lire("dir"))
-		m.set_shader_parameter("nuance", NUANCES); reflets(m); mi.material_override = m; add_child(mi); materiaux.append(m)
+		m.set_shader_parameter("nuance", NUANCES); reflets(m); mi.material_override = m; add_child(mi); materiaux.append(m); murs.append(m)
 	_collisions(); _ciel()
 
 static func reflets(m: ShaderMaterial) -> void:

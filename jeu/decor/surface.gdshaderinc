@@ -3,8 +3,10 @@
 uniform sampler2DArray ta : filter_linear_mipmap_anisotropic, repeat_enable; uniform sampler2DArray tb : filter_linear_mipmap_anisotropic, repeat_enable;
 uniform float relief = 1.0; uniform vec4 nuance[32];   // par matiere : teinte et saturation
  uniform sampler2D caust : filter_linear_mipmap, repeat_enable; uniform sampler2D ondes : filter_linear, repeat_disable;
+uniform vec4 ech_a[6]; uniform vec4 ech_b[6];   // couleurs choisies par le maitre de maison : d'origine -> choisie (w : part de couleur gardee a la matiere)
 varying flat vec4 cl; varying vec3 wp; varying vec3 wn; varying vec4 wt; varying float emis;
 vec4 matiere(float p) { int k = int(p); return vec4(float(k >> 19), float((k >> 12) & 127) / 127., float((k >> 7) & 31) / 31., float(k & 127) / 127.); }   // couche, rugosite, metal, saturation
+float repeindre(inout vec4 c) { float garde = 1.; for (int i = 0; i < 6; i++) { vec3 d = abs(c.rgb - ech_a[i].rgb); if (ech_a[i].w > .5 && max(d.r, max(d.g, d.b)) < .006) { c.rgb = ech_b[i].rgb; garde = ech_b[i].w; } } return garde; }
 vec3 eclairer(vec2 uv, vec3 teinte, vec3 e0, vec2 g, vec3 N, vec3 oeil, out float alpha) {
 	vec3 k = vec3(uv, cl.x); vec4 a = texture(ta, k), b = texture(tb, k); alpha = a.a; a.rgb = lin(a.rgb);
 	vec4 nu = nuance[int(cl.x + .5)]; vec3 al = mix(vec3(dot(a.rgb, LUM)), a.rgb, cl.w * nu.a) * teinte; al = mix(vec3(dot(al, LUM)), al, nu.a) * nu.rgb; vec2 r = (b.rg * 2. - 1.) * relief; vec3 T = normalize(wt.xyz - N * dot(N, wt.xyz)), B = cross(N, T) * wt.w;

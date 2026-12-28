@@ -15,7 +15,7 @@ func _ready() -> void:
 	for k in 60: if J.invites.is_empty(): await att(.2)
 	await att(.6); dire("a deux : %d membres, %d habitues" % [R.membres.size(), J.potes.size()], R.membres.size() == 2 and J.potes.is_empty() and J.invites.size() == 1); if J.invites.is_empty(): finir(); return
 	autre = J.invites.keys()[0]; var g: Invite = J.invites[autre]; dire("je vois %s, %s" % [g.nom, g.p.espece], g.nom == ("Simone" if hote else "Marcel") and g.p.espece == ("chat" if hote else "ours"))
-	for x: String in ["_vehicule", "_positions", "_gestes", "_bousculer", "_coups", "_bar", "_table", "_triche", "_poker", "_flechettes", "_gobelets", "_billard", "_petard", "_ballon", "_radio", "_telephone", "_voix", "_depart"]:
+	for x: String in ["_vehicule", "_maison", "_defis", "_positions", "_gestes", "_bousculer", "_coups", "_bar", "_table", "_triche", "_poker", "_flechettes", "_gobelets", "_billard", "_petard", "_ballon", "_radio", "_telephone", "_voix", "_depart"]:
 		if o.has("seul") and not x in ("_" + str(o.seul)).split(",") and x != "_depart": continue
 		await rdv(); print("-- ", x.substr(1)); await call(x, g if is_instance_valid(g) else null)
 	finir()
@@ -48,11 +48,43 @@ func _vehicule(g: Invite) -> void:   # l'invite arrive au volant, l'hote le voit
 		dire("j'arrive au volant", await jusque(func() -> bool: return moi_.monture != null, 4.)); if moi_.monture == null: return
 		var v := moi_.monture; dire("sur la rue du fond %s" % v.global_position.snapped(Vector3.ONE * .1), absf(v.global_position.z - 58.5) < 1.5); await rdv(); Input.action_press("avancer"); await att(3.); Input.action_release("avancer"); await rdv(); J.garage.sauter_trajet(); await att(.6); dire("raccourci pris %s" % v.global_position.snapped(Vector3.ONE * .1), v.global_position.x > 12.); await rdv()
 		dire("il est a cote de moi", await jusque(func() -> bool: return lui.monture == v and lui.place == 1, 2.)); Input.action_press("reculer"); await att(1.6); Input.action_release("reculer"); await rdv(); await att(.6); J.garage.demander("descendre", v.n); dire("descendu", await jusque(func() -> bool: return moi_.monture == null, 2.)); await att(.5)
+func _maison(g: Invite) -> void:   # l'hote amenage, l'invite voit, se sert, s'assoit, offre
+	var m := J.maison; if hote: Carnet.d.jetons = 1000; R.bourse()
+	aller(3. if hote else 1.4, -4.5 if hote else 3.4); await att(.4); await rdv()
+	if hote:
+		m.ouvrir(); m.ligne = 0; m._montrer("pouf"); m._bon = {"t": Transform3D(Basis(), Vector3(-2., 0., -4.2))}; m._ok = true; m._poser(); m.quitter(); await att(.3); m.demander("couleur", ["murs", 1]); dire("pouf achete : %d jetons" % Carnet.d.jetons, Carnet.d.jetons == 880 and m.e.o.size() == 1 and Carnet.d.chez_moi.size() == 1)
+	dire("le pouf est la", await jusque(func() -> bool: return m.objets.size() == 1, 3.)); dire("murs repeints", await jusque(func() -> bool: return int(m.e.c.get("murs", 0)) == 1, 3.)); await rdv()
+	if not hote: aller(-2., -3.5, PI); await att(.4); var l: Array = m.offres(J.joueur.global_position); dire("offre : %s" % str(l[2][0][1] if not l.is_empty() else "rien"), not l.is_empty() and l[2].size() == 1); if not l.is_empty(): (l[2][0][2] as Callable).call()
+	dire("assis sur le pouf", await jusque(func() -> bool: return (g if hote else J.joueur).siege != null, 3.)); await rdv(); await att(.5)
+	if not hote: Carnet.d.jetons = 1000; m.ouvrir(); m.ligne = 5; m._montrer("canard"); m._bon = {"t": Transform3D(Basis(), Vector3(2., 0., -6.4))}; m._ok = true; m._poser(); m.quitter(); dire("cadeau paye", Carnet.d.jetons == 400); m.demander("ranger", 1)
+	dire("le canard offert est la", await jusque(func() -> bool: return m.objets.size() == 2, 3.)); if hote: dire("son nom reste dessus : %s" % str(m.e.o[2][3]), m.e.o[2][3] == "Simone")
+	await att(.5); dire("un invite ne range rien", m.e.o.size() == 2); await rdv(); if hote: m.demander("ranger", 1)
+	dire("range : il se releve", await jusque(func() -> bool: return m.objets.size() == 1 and (g if hote else J.joueur).siege == null, 3.)); if hote: dire("retour en stock", Catalogue.stock("pouf") == 1)
+	await rdv(); if hote: m.demander("ranger", 2); m.demander("couleur", ["murs", 0]); Carnet.d.jetons = 1000
+	if not hote: Carnet.d.jetons = 1000
+	R.bourse(); await att(.4)
+func _defis(g: Invite) -> void:
+	var D := J.defis; aller(-3. if hote else 1., -7.8); Reglages.d.defis = 0; await att(.6); await rdv(); if hote: D.lancer_un(Defis.LISTE[0], autre)
+	dire("defi recu : %s" % str(D.d.get("t", "")), await jusque(func() -> bool: return D.d.get("k", "") == "piscine", 2.)); if not hote: aller(0., -11.4)
+	dire("gagne par l'invite", await jusque(func() -> bool: return str(D.d.get("bilan", "")).begins_with("Simone"), 4.)); await att(.3); dire("payes : %d" % Carnet.d.jetons, Carnet.d.jetons == (1000 if hote else 1150)); await rdv()
+	aller(0., 4.2 if hote else 5.0, 0. if hote else PI); await att(1.); await rdv(); if hote: D.d = {}; D.lancer_un(Defis.LISTE[1], autre); await att(.3); J.armes.frapper(true)
+	dire("gifle reussie", await jusque(func() -> bool: return str(D.d.get("bilan", "")).begins_with("Marcel"), 4.)); await rdv()
+	Carnet.d.jetons = 1000 if hote else 40; R.bourse(); await att(.5); if hote: var l: Array = D.offres(J.joueur.global_position); dire("je peux preter", not l.is_empty()); if not l.is_empty(): (l[2][0][2] as Callable).call()
+	dire("pret recu : %d" % Carnet.d.jetons, await jusque(func() -> bool: return Carnet.d.jetons == (800 if hote else 240), 3.)); if not hote: await att(.3); dire("dette notee %s" % str(Carnet.d.dettes), int(Carnet.d.dettes.get("Marcel", 0)) == 200)
+	await rdv(); if not hote: var l: Array = D.offres(J.joueur.global_position); dire("je peux rendre", not l.is_empty()); if not l.is_empty(): (l[2][0][2] as Callable).call()
+	dire("rendu : %d" % Carnet.d.jetons, await jusque(func() -> bool: return Carnet.d.jetons == (1000 if hote else 40), 3.)); await rdv()
+	Carnet.d.jetons = 1000 if hote else 90; R.bourse(); await att(.3)
+	if hote:
+		var s := J.stands[1]; s.e.l = [1, 99]; s.neuf(); await att(.3); D._parier(autre, ["Flechettes", 1]); D._parier(autre, ["Flechettes", 99]); D._parier(1, ["Flechettes", 99]); dire("un seul pari, et pas sur soi", D.paris.get("Flechettes", {}).size() == 1); D.regler(s, 1); await att(.3); s.e.l = []; s.neuf()
+	else: dire("pari gagne : %d" % Carnet.d.jetons, await jusque(func() -> bool: return Carnet.d.jetons == 140, 3.))
+	await rdv()
+	await rdv(); if hote: print("     palmares ", D.palmares()); J.souvenirs.fin = 0; J.souvenirs.resultat.rpc(D.palmares())
+	dire("palmares chez tous", await jusque(func() -> bool: return J.souvenirs.palm.get("l", []).size() >= 2, 3.)); Carnet.d.jetons = 1000; R.bourse(); await att(.3)
 func _positions(g: Invite) -> void:
 	aller(-1. if hote else 1., 4.6, 0.); await att(1.); var q := Vector3(1. if hote else -1., 0, 4.6); dire("place juste a %.3f m" % Vector2(g.global_position.x - q.x, g.global_position.z - q.z).length(), Vector2(g.global_position.x - q.x, g.global_position.z - q.z).length() < .06)
 	Input.action_press("avancer"); J.joueur.lacet = 0.; await att(.8); dire("il marche, vitesse %.1f" % g.p.vitesse.length(), g.p.vitesse.length() > .8); Input.action_release("avancer"); await att(.5)
 func _gestes(g: Invite) -> void:
-	aller(-1. if hote else 1., 4.6, 0.); await att(.5); J.joueur.p.gesticuler(1 if hote else 3); dire("geste recu", await jusque(func() -> bool: return g.p.geste >= 24 if hote else g.p.geste == 1, 1.5)); J.mains.servir(not hote); J.mains.allumer(hote); await att(1.); dire("verre et fumee vus", g.mains.verre != null and g.mains.fume != null and g.mains.mojito == hote); J.mains.poser(); J.mains.allumer(hote); await att(.8); dire("mains vides vues", g.mains.verre == null and g.mains.fume == null)
+	aller(-1. if hote else 1., 4.6, 0.); await att(.5); J.joueur.p.gesticuler(1 if hote else 3); dire("geste recu", await jusque(func() -> bool: return g.p.geste >= 24 if hote else g.p.geste == 1, 1.5)); J.mains.servir(not hote); J.mains.allumer(hote); await att(1.); dire("verre et fumee vus", g.mains.verre != null and g.mains.fume != null and (g.mains.bois.r != Boisson.BIERE) == hote); J.mains.poser(); J.mains.allumer(hote); await att(.8); dire("mains vides vues", g.mains.verre == null and g.mains.fume == null)
 	if J.joueur.p.geste >= 24: J.joueur.p.gesticuler(3)
 func _bousculer(g: Invite) -> void:
 	aller(0., 4.2 if hote else 5.1, 0. if hote else PI); await att(1.)

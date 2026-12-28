@@ -117,7 +117,7 @@ func payer(id: int, n: int) -> int:   # rend ce qui a vraiment bouge
 	if a != null and a.p.chute == null and (a == jeu.joueur or v.par < 0): a.p.gesticuler(5)
 	jeu.emotion("honte" if v.g else "rire", ou, g)
 	if v.g:
-		Son.bruit("coup_theatre", ou, .9); Son.bruit("foule", ou, .6); _chute = 0.; _sur = g; if moi_t >= 0.: moi_t = -1.
+		jeu.defis.compte(v.qui, "pris"); Son.bruit("coup_theatre", ou, .9); Son.bruit("foule", ou, .6); _chute = 0.; _sur = g; if moi_t >= 0.: moi_t = -1.
 		if v.qui == Reseau.moi(): Carnet.d.pris += 1; Carnet.ecrire()
 		elif v.par == Reseau.moi(): Carnet.d.denonces += 1; Carnet.ecrire()
 		if pres and Reglages.d.ralenti: Engine.time_scale = .30; await get_tree().create_timer(.55, true, false, true).timeout; Engine.time_scale = 1.

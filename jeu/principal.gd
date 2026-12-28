@@ -24,7 +24,7 @@ func _coupe(r: String) -> void:
 	hud.dire(r); if en_jeu: _pause()
 	menu.en_partie = false; menu.etat_porte()
 func _inviter() -> void:
-	_habiller(); if reseau.heberger(): DisplayServer.clipboard_set(Reseau.joli(reseau.code)); hud.dire("Ton code : %s. Il est copié, envoie-le à tes amis." % Reseau.joli(reseau.code))
+	_habiller(); if reseau.heberger(): DisplayServer.clipboard_set(Reseau.joli(reseau.code)); hud.dire("Ton code est copié, envoie-le à tes amis." if Reglages.d.direct else "Ton code : %s. Il est copié, envoie-le à tes amis." % Reseau.joli(reseau.code))
 func _habiller() -> void: if _signature() != _tenue: _peupler(); Reglages.appliquer(get_viewport(), jeu); reseau.me_presenter()
 func _signature() -> String: return str([Reglages.d.animal, Reglages.d.tenue.get(Reglages.d.animal)])
 func _peupler() -> void:

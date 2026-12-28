@@ -21,7 +21,7 @@ func photo(n: String) -> void:
 	if DisplayServer.get_name() == "headless" or not _garde.is_empty() and not n in _garde: print("  ", n); return   # --photo=a,b : on ne dessine que celles-la
 	RenderingServer.render_loop_enabled = true
 	for k in 2: await get_tree().process_frame
-	await RenderingServer.frame_post_draw; get_viewport().get_texture().get_image().save_jpg("%s/%s.jpg" % [o.sortie, n], .93); print("  ", n, " ", Time.get_ticks_msec() / 1000., " s"); RenderingServer.render_loop_enabled = false
+	await RenderingServer.frame_post_draw; var im := get_viewport().get_texture().get_image(); im.save_jpg("%s/%s.jpg" % [o.sortie, n], .93); _verifier(im); print("  ", n, " ", Time.get_ticks_msec() / 1000., " s"); RenderingServer.render_loop_enabled = false
 func libre() -> void:
 	if J.mode != null: J.mode.quitter()
 	if J.joueur.siege != null: J.joueur.lever_du_siege()
@@ -181,3 +181,43 @@ func _seuil() -> void:   # la porte vue de l'interieur, ouverte puis fermee
 	var c := Camera3D.new(); c.fov = 62.; c.far = 900.; await poser_a(-1.1, 3.9, 0.); P.hud.visible = false; add_child(c); c.make_current(); c.look_at_from_position(Vector3(.3, 1.6, .6), Vector3(-1.1, 1.2, 5.)); await att(.8); await photo("s_ouverte"); J.joueur.global_position = Vector3(3, 0, -3); await att(1.2); await photo("s_fermee")
 func _piscine2() -> void:   # garee dans la piscine
 	var v: Vehicule = await _engin(0, Vector3(9., .5, -11.4), -PI / 2); v.linear_velocity = Vector3(-7, 1., 0); await att(.55); P.hud.visible = false; var c := Camera3D.new(); c.fov = 58.; c.far = 900.; add_child(c); c.make_current(); c.look_at_from_position(Vector3(5.5, 2.6, -5.6), Vector3(0, .2, -11.4)); await photo("p_plouf"); await att(3.); await photo("p_garee"); print("piscine ", v.global_position, v.noyee)
+func _cam(o: Vector3, vers: Vector3, champ := 50.) -> Camera3D: var c := Camera3D.new(); c.fov = champ; c.far = 900.; add_child(c); c.look_at_from_position(o, vers); c.make_current(); return c
+func _meubles() -> void:   # les dix objets, au salon
+	await poser_a(-6., -3.8, 0.); P.hud.visible = false; var l := ["pouf", "lampe", "cactus", "flamant", "nain", "canard", "bonbons", "buste", "trone"]; J.renvoyer_les_habitues()
+	for i in l.size(): var m := Catalogue.modele(l[i]); add_child(m); m.position = Vector3(1.9 - (i % 5) * .95, .0, 3.9 - (i / 5) * .0); if i >= 5: m.position = Vector3(1.6 - (i - 5) * 1.05, 0, 2.6 - 6.)
+	var p := Catalogue.modele("poisson"); add_child(p); p.position = Vector3(-3.2, 1.6, -3.4)
+	_cam(Vector3(0, 1.35, .75), Vector3(0, .75, 3.9), 62.); await photo("me_1"); _cam(Vector3(.1, 1.3, -.3), Vector3(.1, .72, -3.4), 62.); await photo("me_2")
+func _amenage() -> void:
+	Carnet.d.jetons = 6400; await poser_a(.6, 3.7, 0.); await att(.3); await photo("am_offre"); var m := J.maison; m.ouvrir(); await poser_b(-1.6, .2, PI); m.ligne = 4; m._montrer("nain"); await att(.6); await photo("am_nain"); m._poser(); await att(.3); await touche("choix3"); await touche("choix2"); await att(.2); await photo("am_coul"); m.quitter()
+func poser_b(x: float, z: float, cap: float, tang := -.12) -> void: J.joueur.aller(Transform3D(Basis(Vector3.UP, cap), Vector3(x, .02, z))); J.joueur.cap = cap; J.joueur.lacet = cap + PI; J.joueur.tangage = tang; await att(.7)
+func _couleurs() -> void:
+	P.hud.visible = false; J.renvoyer_les_habitues(); await poser_a(-6.5, -4., 0.); var c := {"murs": 1, "feutre": 1, "cuir": 2, "velours": 3, "tapis": 1}; var i := 0
+	for x: Dictionary in [{}, {"murs": 1, "feutre": 2, "cuir": 1, "velours": 3, "tapis": 1}, {"murs": 2, "feutre": 4, "cuir": 5, "velours": 5, "tapis": 4}, {"murs": 5, "feutre": 5, "cuir": 4, "velours": 1, "tapis": 5}]: J.maison.colorer(x); _cam(Vector3(-2.6, 1.9, 2.6), Vector3(5.2, .9, -2.2), 72.); await photo("co_%d" % i); i += 1
+func _boutique() -> void:
+	Carnet.d.jetons = 6400; await poser_a(-23.4, 41.9, PI / 2); await att(.6); await photo("bo_offre"); var b: Boutique = J.stands[6]; b.ouvrir(); await att(1.4); await photo("bo_1"); b.ligne = 5; b._montrer(); await att(.9); await photo("bo_2"); b.onglet = 1; b.ligne = 6; b._montrer(); await att(1.1); await photo("bo_3"); b.ligne = 9; b._montrer(); await att(1.); await photo("bo_4"); b.quitter()
+func _noir() -> void:   # recherche : le decor devient-il noir avec le temps ou avec un changement de matiere ?
+	P.hud.visible = false; await poser_a(-6.5, -4., 0.); _cam(Vector3(-2.6, 1.9, 2.6), Vector3(5.2, .9, -2.2), 72.)
+	for i in 4: await photo("no_%d" % i); await att(.5)
+func _objets() -> void:   # chaque article au comptoir, de face
+	Carnet.d.jetons = 6400; await poser_a(-23.4, 41.9, PI / 2); await att(.6); var b: Boutique = J.stands[6]; b.ouvrir(); P.hud.visible = false; var i := 0
+	for k: String in Catalogue.OBJETS: b.ligne = i; b._montrer(); b._t = .9; await att(.9); await photo("ob_%s" % k); i += 1
+func _tableau() -> void:   # la photo de groupe, puis le tableau de liege
+	Carnet.d.photos = []; Reglages.d.prenom = "Marcel"; await poser_a(-1.3, -7.9, PI); for i in J.potes.size(): var b: Pote = J.potes[i]; if b.siege != null: b.lever_du_siege()
+	for i in J.potes.size(): J.potes[i].aller(Transform3D(Basis(Vector3.UP, .15 * (1 - i)), Vector3(-.4 + i * .75, .02, -7.9 - .3 * (i % 2)))); J.potes[i].p.gesticuler([8, 16, 9, 1][i]); J.potes[i].regarde = null
+	J.joueur.p.gesticuler(10); J.defis.d = {"k": "gifle", "t": "Gifler Simone. Simone : cours.", "fin": Reseau.horloge() + 31000, "dur": 50, "p": 150, "x": 0}; await att(.6); await photo("ta_defi"); J.defis.d = {}
+	var s := J.souvenirs; s.fin = Reseau.horloge() + 60000; await photo("ta_compte"); s.fin = 0; RenderingServer.render_loop_enabled = true; Carnet.d.photos = []; s.eclair = 0.; await s.prendre(); s.resultat([["Le plus gros tricheur", "Simone", "pris 3 fois"], ["Le plus giflé", "Marcel", "14 coups reçus"], ["Meilleur créneau", "Jojo", "1 fois dans la piscine"], ["Le plus riche", "Nadia", "+2 350 jetons ce soir"]]); s.palm.t = 3.; await photo("ta_palm"); s.palm = {}; RenderingServer.render_loop_enabled = true
+	for k in 8: await RenderingServer.frame_post_draw
+	RenderingServer.render_loop_enabled = false
+	P.hud.visible = false; J.renvoyer_les_habitues(); await poser_a(-6., -3.8, 0.); _cam(Vector3(.55, 1.42, 3.55), Vector3(.6, 1.42, 4.98), 52.); await photo("ta_liege")
+func _temps() -> void:   # combien coute chaque morceau du decor, en rendu logiciel : seules les proportions comptent
+	P.hud.visible = false; await poser_a(-6.5, -4., 0.); _cam(Vector3(-2.6, 1.9, 2.6), Vector3(5.2, .9, -2.2), 72.); await photo("no_0"); RenderingServer.render_loop_enabled = true; for k in 2: await RenderingServer.frame_post_draw
+	for x: Array in [["tout", null], ["sans quartier", J.quartier], ["sans maison", J.maison], ["sans eau", J.eau], ["sans surf", J.decor.get_node("surf")], ["sans obj_mat", J.decor.get_node("obj_mat")], ["sans obj_mod", J.decor.get_node("obj_mod")], ["sans gens", J.joueur]]:
+		if x[1] != null: x[1].visible = false
+		await RenderingServer.frame_post_draw; var t := Time.get_ticks_msec(); await RenderingServer.frame_post_draw; print("  %s : %d ms, %d objets, %d triangles" % [x[0], Time.get_ticks_msec() - t, RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_OBJECTS_IN_FRAME), RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME)])
+		if x[1] != null: x[1].visible = true
+func _verifier(im: Image) -> void:   # un decor noir trahit un nombre invalide dans une matiere
+	var n := 0; for i in 40: var c := im.get_pixel(int(im.get_width() * (.05 + .0225 * i)), int(im.get_height() * .93)); n += int(c.r + c.g + c.b < .004)
+	if n < 30: return
+	print("  NOIR ", n); var m := J.decor.materiaux[0]
+	for k: String in ["nb_gr", "gr_c", "gr_n", "cap_a", "cap_b", "ech_a", "ech_b"]: print("    ", k, " ", m.get_shader_parameter(k))
+	for k: String in ["ph0", "pd0", "ph1", "fete", "fete_b"]: print("    ", k, " ", RenderingServer.global_shader_parameter_get(k))

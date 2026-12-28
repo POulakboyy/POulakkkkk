@@ -2,11 +2,13 @@ class_name Garage extends Node3D
 ## Les engins de la rue : qui est assis ou, qui conduit, les chocs, le plongeon, l'arrivee des amis. L'hote attribue les places.
 const PARC := [["voiture", 0, Vector3(15.9, 0., -9.6), PI], ["moto", 6, Vector3(12., 0., -1.6), PI * .80], ["voiture", 1, Vector3(15.9, 0., -3.6), PI], ["moto", 2, Vector3(12., 0., .4), PI * .80], ["voiture", 4, Vector3(-19., 0., 28.6), PI / 2], ["moto", 5, Vector3(-24.5, 0., 36.2), .3]]
 var jeu: Jeu; var engins: Array[Vehicule] = []; var _t := 0.; var _depart := Transform3D(Basis(Vector3.UP, PI / 2), Vector3(0, .1, 58.5)); var _heurte := 0.; var trajet := 0
+const PLEIN := 40
 func _init(j: Jeu) -> void:
 	jeu = j; name = "Garage"
 	for i in PARC.size(): var d: Array = PARC[i]; var v := Vehicule.new(j, d[0], i, d[1]); add_child(v)
 	for v: Node in get_children(): engins.append(v)
-func _ready() -> void: for i in engins.size(): engins[i].placer(_place(i))
+func _ready() -> void: _mes_couleurs(); for i in engins.size(): engins[i].placer(_place(i))
+func _mes_couleurs() -> void: for v in engins: v.peinture = clampi(int(Carnet.d.peintures.get(v.n, v.peinture)), 0, Vehicule.PEINTURES.size() - 1); Vehicule.peindre(v.mat, v.peinture)
 func _place(i: int) -> Transform3D: var d: Array = PARC[i]; var o: Vector3 = d[2]; return Transform3D(Basis(Vector3.UP, d[3]), Vector3(o.x, .06, o.z))
 
 # ------------------------------------------------------------------ etat partage
@@ -20,8 +22,16 @@ func _places(i: int, l: Array, peint: int) -> void:
 	var v := engins[i]; var avant := v.occupants.duplicate(); var pil := v.pilote(); for k in v.occupants.size(): v.occupants[k] = int(l[k]) if k < l.size() else 0
 	for k in avant.size():
 		var g := jeu.qui(int(avant[k])) if avant[k] != 0 else null; if g != null and not int(avant[k]) in v.occupants and g.monture == v: g.demonter()
-	if v.pilote() != pil: v._e.clear(); v._base = INF; v.gaz = 0.; v.klaxon = false; if v.pilote() != 0: Son.bruit("demarre_" + v.genre, v.vue.origin, .8)
-	if peint != v.peinture and peint >= 0 and peint < Vehicule.PEINTURES.size(): v.peinture = peint; v.mat.set_shader_parameter("peinture", Color(Vehicule.PEINTURES[peint])); Son.bruit("souffle", v.vue.origin, .8); for q in 22: jeu.fumee.souffler(v.vue * Vector3(randf_range(-.9, .9), randf_range(.3, 1.), randf_range(-1.7, 1.7)), Vector3(randf() - .5, .5, randf() - .5), .16, 1.1, .35)
+	if v.pilote() != pil: v._e.clear(); v._base = INF; v.gaz = 0.; v.klaxon = false; _equiper(v); if v.pilote() != 0: Son.bruit("demarre_" + v.genre, v.vue.origin, .8)
+	if peint != v.peinture and peint >= 0 and peint < Vehicule.PEINTURES.size(): v.peinture = peint; Vehicule.peindre(v.mat, peint); Son.bruit("souffle", v.vue.origin, .8); for q in 22: jeu.fumee.souffler(v.vue * Vector3(randf_range(-.9, .9), randf_range(.3, 1.), randf_range(-1.7, 1.7)), Vector3(randf() - .5, .5, randf() - .5), .16, 1.1, .35)
+func m_equiper() -> void: equipe.rpc(str(Carnet.d.klaxon), str(Carnet.d.neon))
+@rpc("any_peer", "call_local", "reliable") func equipe(k: String, c: String) -> void:
+	var id := multiplayer.get_remote_sender_id(); id = Reseau.moi() if id == 0 else id; if Reseau.ici.membres.has(id): Reseau.ici.membres[id].merge(Reseau.accessoires({"klaxon": k, "neon": c}), true)
+	for v in engins: if v.pilote() == id: _equiper(v)
+func _equiper(v: Vehicule) -> void: var id := v.pilote(); var d: Dictionary = {} if id == 0 else Reseau.ici.membres[id] if Reseau.ici.membres.has(id) else {"klaxon": Carnet.d.klaxon, "neon": Carnet.d.neon} if id == Reseau.moi() else {}; v.equiper(str(d.get("klaxon", "")), str(d.get("neon", "")))
+func suivante(p: int) -> int:   # la prochaine couleur de mon nuancier
+	for i in Vehicule.PEINTURES.size(): p = (p + 1) % Vehicule.PEINTURES.size(); if p < 8 or Catalogue.possede("peinture:%d" % p): return p
+	return 0
 func demander(a: String, i: int, x := 0) -> void: demande.rpc_id(1, a, i, x)
 @rpc("any_peer", "call_local", "reliable") func demande(a: String, i: int, x: int) -> void:
 	if not Reseau.maitre() or i < 0 or i >= engins.size(): return
@@ -34,8 +44,11 @@ func demander(a: String, i: int, x := 0) -> void: demande.rpc_id(1, a, i, x)
 		"peindre": if not v.vide() and not id in l: return
 		"remettre": _redresser(v); return
 		"depanneuse": rapatrier(i); return
-		"plein": turbo.rpc(i, 25.); return
+		"plein":
+			if id in l: turbo.rpc(i, 25.)
+			return
 		_: return
+	if a == "peindre": Carnet.d.peintures[i] = posmod(x, Vehicule.PEINTURES.size()); Carnet.ecrire()
 	places.rpc(i, l, v.peinture if a != "peindre" else posmod(x, Vehicule.PEINTURES.size()))
 func _sortir(id: int) -> void:
 	for v in engins: if id in v.occupants: places.rpc(v.n, v.occupants.map(func(q: int) -> int: return 0 if q == id else q), v.peinture)
@@ -60,11 +73,12 @@ func rapatrier(i: int) -> void:   # la depanneuse la ramene devant la maison ; i
 @rpc("any_peer", "call_local", "reliable") func plonge(i: int, f: float) -> void:
 	if i < 0 or i >= engins.size() or not is_finite(f): return
 	var e := engins[i]; var o := e.vue.origin; f = clampf(f, .3, 2.); for k in 7: jeu.eau.eclabousser(Vector3(clampf(o.x + randf_range(-1., 1.), -4.8, 4.8), Eau.Y, clampf(o.z + randf_range(-1.2, 1.2), -13.6, -9.2)), f)
-	Son.bruit("plouf", o, 1.2); Son.bruit("plouf", o + Vector3(1, 0, 0), 1.); Son.bruit("bulles", o, 1.); jeu.choc(o, .7); jeu.emotion("rire", o); var p := e.pilote(); if p != 0: Reseau.ici.dit.emit("%s s'est garé dans la piscine." % Reseau.nom(p)); if p == Reseau.moi(): Carnet.d.piscine = int(Carnet.d.get("piscine", 0)) + 1; Carnet.ecrire()
+	Son.bruit("plouf", o, 1.2); Son.bruit("plouf", o + Vector3(1, 0, 0), 1.); Son.bruit("bulles", o, 1.); jeu.choc(o, .7); jeu.emotion("rire", o); var p := e.pilote(); if p != 0: jeu.defis.compte(p, "creneaux"); Reseau.ici.dit.emit("%s s'est garé dans la piscine." % Reseau.nom(p)); if p == Reseau.moi(): Carnet.d.piscine = int(Carnet.d.get("piscine", 0)) + 1; Carnet.ecrire()
 
 func vider() -> void:   # soiree en ligne finie : chacun retrouve son quartier
 	for v in engins: v.occupants = v.occupants.map(func(q: int) -> int: return 0); v._e.clear()
 	if jeu.joueur != null: jeu.joueur.demonter()
+	_mes_couleurs()
 
 # ------------------------------------------------------------------ arriver chez l'autre
 func faire_venir(id: int, veut: String) -> bool:   # chez l'hote : l'ami apparait au volant, de l'autre cote du quartier
@@ -114,7 +128,7 @@ func offres(q: Vector3) -> Array:
 		for k in v.occupants.size():
 			if v.occupants[k] != 0: continue
 			var c := v.siege(k).origin; var d := Vector2(c.x - q.x, c.z - q.z).length(); if d > 1.55 or d >= m or absf(c.y - q.y) > 1.6: continue
-			m = d; r = [d * .8, c + Vector3(0, .5, 0), [["utiliser", ("Conduire" if k == 0 else "Monter") if v.vitesse.length() < 1. else "Sauter à bord", demander.bind("monter", v.n, k)], ["choix2", "Changer la peinture", demander.bind("peindre", v.n, v.peinture + 1)]] if v.vide() else [["utiliser", "Conduire" if k == 0 else "Monter", demander.bind("monter", v.n, k)]]]
+			m = d; r = [d * .8, c + Vector3(0, .5, 0), [["utiliser", ("Conduire" if k == 0 else "Monter") if v.vitesse.length() < 1. else "Sauter à bord", demander.bind("monter", v.n, k)], ["choix2", "Changer la peinture", demander.bind("peindre", v.n, suivante(v.peinture))]] if v.vide() else [["utiliser", "Conduire" if k == 0 else "Monter", demander.bind("monter", v.n, k)]]]
 	return r
 func conduire(j: Joueur) -> Array:   # au volant ou passager : ce qu'on peut faire
 	var v := j.monture; if v == null: return []
@@ -124,6 +138,7 @@ func conduire(j: Joueur) -> Array:   # au volant ou passager : ce qu'on peut fai
 		v.gaz = clampf(g, -1., 1.); v.braque = move_toward(v.braque, -s.x, get_process_delta_time() * (3.4 if s.x != 0. else 5.)); v.frein_main = j.actif and Input.is_action_pressed("sauter"); v.klaxon = j.actif and Input.is_action_pressed("danser")
 		l.append(["danser", "Klaxonner", func() -> void: pass]); l.append(["choix2", "Éteindre les phares" if v.phares else "Allumer les phares", func() -> void: v.phares = not v.phares; Son.bruit("bouton", v.vue.origin, .6)])
 		if trajet > 0: l.append(["choix3", "Arriver tout de suite", sauter_trajet])
+		elif v.turbo <= 0. and v.vitesse.length() < 1.5 and minf(Vector2(v.vue.origin.x + 31.1, v.vue.origin.z - 31.).length(), Vector2(v.vue.origin.x + 24.9, v.vue.origin.z - 31.).length()) < 4.2: l.append(["choix3", "Super plein, %d jetons" % PLEIN, func() -> void: if Catalogue.payer(PLEIN): demander("plein", v.n)])
 		if v.noyee: l.append(["choix3", "Appeler la dépanneuse", demander.bind("depanneuse", v.n)])
 		elif v.renversee > 1.: l.append(["choix3", "Remettre sur ses roues", demander.bind("remettre", v.n)])
 	return l

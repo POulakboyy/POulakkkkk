@@ -4,6 +4,7 @@ var _eau := ColorRect.new(); var jeu: Jeu; var bulle := Control.new(); var mot :
 const CREME := Color(1., .95, .84); const AMBRE := Color(1., .74, .34)
 func _init(j: Jeu) -> void:
 	jeu = j; layer = 5; _eau.set_anchors_preset(Control.PRESET_FULL_RECT); _eau.mouse_filter = Control.MOUSE_FILTER_IGNORE; var me := ShaderMaterial.new(); me.shader = load("res://menu/gouttes.gdshader"); _eau.material = me; _eau.visible = false; add_child(_eau); bulle.set_anchors_preset(Control.PRESET_FULL_RECT); bulle.mouse_filter = Control.MOUSE_FILTER_IGNORE; bulle.draw.connect(_dessine); add_child(bulle); mot.mouse_filter = Control.MOUSE_FILTER_IGNORE; mot.draw.connect(_papier); add_child(mot); add_child(Roue.new(j)); jeu.hud_touche = _touche; jeu.gagne.connect(_fete)
+var _defi_a := 0.
 func dire(t: String) -> void: _dits.append([t, 5.5 + t.length() * .03, 0.]); if _dits.size() > 3: _dits.pop_front()
 func _ech() -> float: return bulle.size.y / 1080. * Reglages.TEXTES[Reglages.d.textes]
 static func large_touche(k: String, e: float) -> float: return Manette.large(k, e) if k.begins_with("@") else maxf(46. * e, large(k, 25 * e) + 26 * e)
@@ -62,10 +63,10 @@ func _dessine() -> void:
 		if _a > .01 and not _l.is_empty(): _offres(e)
 		if _pan > .01 and jeu.a_table == null: _score(e)
 		_micro(e)
-	var y := 64 * e
+	var y := 64 * e; if actif: y = _defi(e, y)
 	for d: Array in _dits: var a := clampf(d[2] * 5., 0., 1.) * clampf(d[1] * 2., 0., 1.); var g := absi(str(d[0]).hash()) % 97; var l := large(d[0], 28 * e) + 48 * e; var q := Vector2((w.x - l) * .5, y - 38 * e + (1. - a) * -26 * e); bout(q, l, 48 * e, a, g, (g % 5 - 2) * .004); encre(q + Vector2(24, 34) * e, d[0], 28 * e, Color(ENCRE, a)); y += 54 * e * a
 	if actif: _tricher(e)
-	_verdict(e); _gagner(e); _qr(e)
+	_verdict(e); _gagner(e); _qr(e); _soiree(e)
 func _tricher(e: float) -> void:
 	var T := jeu.triche; var w := bulle.size
 	if T.moi_t >= 0.: var q := Vector2(w.x * .5 - 150 * e, w.y * .70); allumette(q + Vector2(0, 26) * e, 300 * e, 1. - clampf(T.moi_t / Triche.DUREE, 0., 1.), e); var lr := large("Reste naturel…", 29 * e) + 44 * e; bout(q + Vector2(150 * e - lr * .5, -46 * e), lr, 48 * e, 1., 3); encre(q + Vector2(150, -12) * e, "Reste naturel…", 29 * e, ENCRE, .5)
@@ -78,6 +79,21 @@ func _tricher(e: float) -> void:
 			if i < l.size() - 1: bulle.draw_dashed_line(q + Vector2(0, 52) * e, Vector2(o.x + la - 30 * e, q.y + 52 * e), Color(.5, .36, .24, .45), 1.6 * e, 7 * e)
 		var v: Array = T.vue.vus; var t := "Personne ne te regarde." if v.is_empty() else ", ".join(v.map(func(id: int) -> String: return Table.nom_de(id))) + (" te regarde." if v.size() == 1 else " te regardent."); if T.vue.calme: t = "Tout le monde regarde ailleurs, c'est le moment."
 		encre(o + Vector2(30 * e, h - 26 * e), t, 34 * e, Color(.10, .12, .28), 0., "main-stylo")
+func _defi(e: float, y: float) -> float:   # le defi, ou la photo qui se prepare : une bande en haut, et l'allumette qui se consume
+	var D: Dictionary = jeu.defis.d; var s := jeu.souvenirs; var t := ""; var k := 1.; var bas := ""
+	if s.fin != 0: t = "Photo au bord de la piscine dans %d" % ceili(s.reste()); k = s.reste() * 1000. / Souvenirs.ATTENTE
+	elif D.has("bilan"): t = D.bilan; k = 0.
+	elif D.has("t"): t = D.t; k = clampf((int(D.fin) - Reseau.horloge()) / 1000. / float(D.dur), 0., 1.); bas = "%d jetons" % int(D.p)
+	if t == "": _defi_a = 0.; return y
+	_defi_a = move_toward(_defi_a, 1., get_process_delta_time() * 4.); var u := 1. - pow(1. - _defi_a, 3.); var f := "main-pinceau"; var n := 50. * e; var l := large(t, n, f) + 70 * e; var h := 78. * e; var w := bulle.size.x; if l > w * .86: n *= w * .86 / l; l = w * .86
+	var q := Vector2((w - l) * .5, 22 * e - (1. - u) * 130 * e); bout(q, l, h, 1., 5, -.006, Color(.98, .86, .52) if not D.has("bilan") or s.fin != 0 else Color(.97, .92, .81)); encre(q + Vector2(l * .5, 54 * e), t, n, Color(.52, .09, .07) if not D.has("bilan") else ENCRE, .5, f)
+	if k > 0.: allumette(q + Vector2(l * .5 - 170 * e, h + 16 * e), 340 * e, k, e)
+	if bas != "": ecrit(q + Vector2(l * .5 + 190 * e, h + 26 * e), bas, 27 * e, CREME)
+	return y + (112 if k > 0. else 78) * e
+func _soiree(e: float) -> void:   # l'eclair de la photo, puis la feuille du palmares
+	var s := jeu.souvenirs; if s.eclair > 0.: bulle.draw_rect(Rect2(Vector2.ZERO, bulle.size), Color(1, .97, .9, pow(s.eclair, 2.) * .9))
+	if s.palm.is_empty() or s.palm.t < .9: return
+	var t: float = s.palm.t - .9; var u := 1. - pow(1. - clampf(t * 2.2, 0., 1.), 3.); var v := clampf((15.1 - t) * 2., 0., 1.); var z := e * .86; var l := 760. * z; var h: float = (190. + 140. * s.palm.l.size()) * z; var o := Vector2(bulle.size.x - (l + 60 * e) * u * v, (bulle.size.y - h) * .5); bulle.draw_set_transform(o, .018); bulle.draw_rect(Rect2(Vector2(7, 12) * e, Vector2(l, h)), Color(0, 0, 0, .35)); Souvenirs.dessiner(bulle, {"j": "", "l": s.palm.l}, l, h, z); bulle.draw_set_transform(Vector2.ZERO)
 func _verdict(e: float) -> void:   # un coup de tampon
 	var v: Dictionary = jeu.triche.verdict; if v.is_empty(): return
 	var t: float = v.t; var a := clampf((5. - t) * 2., 0., 1.); var u := 1. + .9 * exp(-t * 14.) * cos(t * 22.); var c := Color(.80, .13, .09, a) if v.g else Color(.16, .30, .62, a); var m := "Flagrant délit" if v.g else "Fausse accusation"; var f := "main-pinceau"; var l := large(m, 104 * e, f) + 90 * e; var h := 152. * e; var o := Vector2(bulle.size.x * .5, bulle.size.y * .64)
@@ -96,7 +112,9 @@ func _noms(e: float) -> void:
 		var a := smoothstep(9., 5., d) * smoothstep(.6, 1.1, d) if Reglages.d.noms else 0.; if g.parle > .05: a = maxf(a, .85 * smoothstep(14., 9., d))
 		if a > .02: var q := c.unproject_position(o); var n := clampf(30. - d * 1.6, 19., 28.) * e; gravure(q, g.nom, n, a, BANDES[absi(id) % 6], clampf(g.parle * 1.4, 0., 1.))
 func _mode(e: float) -> void:
-	var p := jeu.mode.panneau(); var w := bulle.size; var q := Vector2(w.x * .5, w.y * .87)
+	var p := jeu.mode.panneau(); if p.is_empty(): return
+	if p.get("bourse", false): _bourse(e)
+	var w := bulle.size; var q := Vector2(w.x * .5, w.y * .87)
 	if p.get("force", 0.) > .0: pinte(q + Vector2(0, -52) * e, 132 * e, p.force, 1., smoothstep(.7, 1., p.force))
 	if jeu.mode is Flechettes: var f: Flechettes = jeu.mode; if f.serre > 0.: pinte(q + Vector2(0, -52) * e, 132 * e, f.serre)
 	var b: String = p.get("bas", ""); if b != "": var lb := large(b, 28 * e) + 48 * e; bout(q - Vector2(lb * .5, 34 * e), lb, 48 * e, 1., 11); encre(q, b, 28 * e, ENCRE, .5)
@@ -183,6 +201,7 @@ func _micro(e: float) -> void:
 	if on: for i in 2: bulle.draw_arc(q + Vector2(0, -5) * e, (17 + i * 6 + v.parle * 4) * e, -.6, .6, 10, Color(AMBRE, v.parle), 2.2 * e, true)
 func _qr(e: float) -> void:
 	var t := Radio.telephone; if t == null or t.montre <= 0. or t.image == null: return
+	if Reglages.d.direct: _note(Vector2(bulle.size.x * .5, bulle.size.y * .3), "Code du téléphone caché : tu es en direct", 32 * e); return
 	var a := clampf(t.montre * 3., 0., 1.); var s := Vector2(430, 520) * e; var o := Vector2(bulle.size.x - s.x - 60 * e, (bulle.size.y - s.y) * .5); bulle.draw_rect(Rect2(o + Vector2(5, 9) * e, s), Color(0, 0, 0, .35 * a)); bulle.draw_texture_rect(load("res://menu/ecrans/papier.png"), Rect2(o, s), false, Color(.97, .94, .87, a)); bulle.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST; bulle.draw_texture_rect(t.image, Rect2(o + Vector2(35, 30) * e, Vector2(360, 360) * e), false, Color(1, 1, 1, a)); var c := Color(.12, .09, .09, a)
 	bulle.draw_string(Platine.police("sansita-gras"), o + Vector2(0, 424) * e, "Vise ce code avec ton téléphone", HORIZONTAL_ALIGNMENT_CENTER, s.x, int(25 * e), c); bulle.draw_string(Platine.police("sansita-gras"), o + Vector2(0, 456) * e, "Même Wi-Fi que ce PC", HORIZONTAL_ALIGNMENT_CENTER, s.x, int(21 * e), Color(c, .7 * a)); bulle.draw_string(Platine.police("machine"), o + Vector2(0, 492) * e, t.adresse, HORIZONTAL_ALIGNMENT_CENTER, s.x, int(16 * e), Color(c, .8 * a))
 func texte_aide() -> String:
@@ -191,7 +210,7 @@ func texte_aide() -> String:
 	var l := "%s%s%s%s  marcher\n%s  courir     %s  sauter\n%s  utiliser     %s  se lever, tomber\n" % [t.call("avancer"), t.call("gauche"), t.call("reculer"), t.call("droite"), t.call("courir"), t.call("sauter"), t.call("utiliser"), t.call("tomber")]
 	if Reglages.d.tabac: l += "%s  cigarette     %s  cigare\n" % [t.call("fumer"), t.call("cigare")]
 	l += "clic  boire, frapper     clic droit  bousculer\n%s  gifler     %s  poser l'arme\n%s maintenue  réactions, danses\n" % [t.call("gifler"), t.call("ranger"), t.call("roue")]
-	if Reseau.ici != null and Reseau.ici.en_ligne: l += "%s  micro     code  %s" % [t.call("parler"), Reseau.joli(Reseau.ici.code)]
+	if Reseau.ici != null and Reseau.ici.en_ligne: l += "%s  micro     code  %s" % [t.call("parler"), "caché" if Reglages.d.direct else Reseau.joli(Reseau.ici.code)]
 	else: l += "%s  revoir ce mot" % t.call("aide")
 	return l
 func _papier() -> void:

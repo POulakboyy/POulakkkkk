@@ -3,12 +3,12 @@ class_name Vehicule extends RigidBody3D
 const TYPES := {
 	"voiture": {"masse": 820., "places": [Vector3(.335, .575, -.06), Vector3(-.335, .575, -.06), Vector3(.30, .575, -.80), Vector3(-.30, .575, -.80)], "plancher": .235, "vmax": 17., "pousse": 6.4, "braque": .58, "ecarte": .0, "demi": Vector3(.84, .33, 1.92), "centre": Vector3(0, .62, 0), "cam": 5.6, "moteur": "moteur_voiture", "klaxon": "klaxon_voiture"},
 	"moto": {"masse": 210., "places": [Vector3(0, .895, -.24), Vector3(0, .905, -.66)], "plancher": .285, "vmax": 20., "pousse": 8.6, "braque": .62, "ecarte": .13, "demi": Vector3(.20, .34, .86), "centre": Vector3(0, .66, .02), "cam": 4.2, "moteur": "moteur_moto", "klaxon": "klaxon_moto"}}
-const PEINTURES := ["b3392c", "1f5d57", "e6b04a", "27365c", "efe2c4", "d9789a", "1c1b1e", "6d8f4e"]
+const PEINTURES := ["b3392c", "1f5d57", "e6b04a", "27365c", "efe2c4", "d9789a", "1c1b1e", "6d8f4e", "e4e6ea", "eab54a", "ff5fa8", "43257a"]; const BRILLE := {8: 1., 9: 1., 11: .55}   # les quatre dernieres viennent du night shop
 const RETARD := 110.
 var jeu: Jeu; var genre := "voiture"; var n := 0; var T: Dictionary; var infos := {}; var occupants: Array = []; var peinture := 0
 var gaz := 0.; var braque := 0.; var frein_main := false; var phares := true; var klaxon := false; var turbo := 0.; var noyee := false; var renversee := 0.; var arrivant := 0
 var vue := Transform3D(); var vitesse := Vector3.ZERO; var regime := .16; var derape := 0.; var sale := 0.
-var corps := Node3D.new(); var mat: ShaderMaterial; var roues: Array[Node3D] = []; var fourche: Node3D; var volant: Node3D; var ombre: MeshInstance3D; var son_m := AudioStreamPlayer3D.new(); var son_d := AudioStreamPlayer3D.new(); var son_k := AudioStreamPlayer3D.new()
+var neon: MeshInstance3D = null; var corps := Node3D.new(); var mat: ShaderMaterial; var roues: Array[Node3D] = []; var fourche: Node3D; var volant: Node3D; var ombre: MeshInstance3D; var son_m := AudioStreamPlayer3D.new(); var son_d := AudioStreamPlayer3D.new(); var son_k := AudioStreamPlayer3D.new()
 var _r: Array[Dictionary] = []; var _e: Array[Dictionary] = []; var _base := INF; var _av := Vector3.ZERO; var _braq_v := 0.; var _eau := false; var _choc := 0.; var _pen := 0.; var _fum := 0.; var _cl := 0.; var _stop := 0.; var _repos := 0.
 static var _mailles := {}
 
@@ -32,7 +32,7 @@ func _init(j: Jeu, g: String, num: int, coul: int) -> void:
 	var f := CollisionShape3D.new(); var x := BoxShape3D.new(); x.size = (T.demi as Vector3) * 2.; f.shape = x; f.position = T.centre; add_child(f)
 	for p: Variant in T.places: occupants.append(0)
 	corps.top_level = true; corps.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF; add_child(corps)
-	mat = Objets.matiere("vehicule", {}).duplicate(); mat.set_shader_parameter("peinture", Color(PEINTURES[coul])); corps.add_child(Objets.piece(infos.m.caisse, mat))
+	mat = Objets.matiere("vehicule", {}).duplicate(); peindre(mat, coul); corps.add_child(Objets.piece(infos.m.caisse, mat))
 	if infos.m.has("vitre"): var v := Objets.piece(infos.m.vitre, Objets.matiere("vitre")); v.sorting_offset = .5; corps.add_child(v)
 	if infos.m.has("fourche"): fourche = Node3D.new(); fourche.position = V(infos.fourche); corps.add_child(fourche); fourche.add_child(Objets.piece(infos.m.fourche, mat))
 	if infos.m.has("volant"): var s := Node3D.new(); s.position = V(infos.volant); s.rotation.x = .42; corps.add_child(s); volant = Node3D.new(); s.add_child(volant); volant.add_child(Objets.piece(infos.m.volant, mat))
@@ -45,6 +45,11 @@ func _init(j: Jeu, g: String, num: int, coul: int) -> void:
 	for s: Array in [[son_m, T.moteur, -8., 46.], [son_d, "crisse", -60., 40.], [son_k, T.klaxon, 2., 90.]]: var p: AudioStreamPlayer3D = s[0]; p.unit_size = 5.; p.max_distance = s[3]; p.volume_db = s[2]; p.bus = "Dehors"; p.attenuation_filter_cutoff_hz = 6000.; corps.add_child(p); p.set_meta("nom", s[1])
 	body_entered.connect(_cogne)
 
+static func peindre(m: ShaderMaterial, k: int) -> void: k = posmod(k, PEINTURES.size()); m.set_shader_parameter("peinture", Color(PEINTURES[k])); m.set_shader_parameter("chrome_", BRILLE.get(k, 0.))
+static func halo_neon() -> MeshInstance3D: var q := QuadMesh.new(); q.orientation = PlaneMesh.FACE_Y; q.size = Vector2(4.4, 6.4); var o := ShaderMaterial.new(); o.shader = load("res://objets/neon.gdshader"); return Objets.piece(q, o)
+func equiper(k: String, c: String) -> void:   # le klaxon et les neons suivent celui qui conduit
+	son_k.stop(); son_k.stream = Son.flux("klaxon_" + k if k != "" else str(T.klaxon)); if neon == null and c != "": neon = halo_neon(); corps.add_child(neon); neon.position.y = .05; if genre == "moto": neon.scale = Vector3(.55, 1., .6)
+	if neon != null: neon.visible = c != ""; if c != "": (neon.material_override as ShaderMaterial).set_shader_parameter("teinte", Color(c))
 static func V(a: Array) -> Vector3: return Vector3(a[0], a[1], a[2])
 func _ready() -> void:
 	for p: AudioStreamPlayer3D in [son_m, son_d, son_k]: p.stream = Son.flux(str(p.get_meta("nom")))

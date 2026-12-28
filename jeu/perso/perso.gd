@@ -21,7 +21,7 @@ var buts := {"G": null, "D": null}  # prise : {pos, doigts, pouce, w, serre} dan
 var pente := Callable()             # hauteur du sol sous un point du monde
 # --- etat
 var pieds := {"G": Pied.new(), "D": Pied.new()}; var phase := 0.0; var temps := 0.0; var marche := false; var course := 0.0; var pas := .5; var appui := .6
-var penche := Ressort.new(70, 13); var roule := Ressort.new(70, 12); var tasse := Ressort.new(190, 15); var bassin := Ressort.new(480, 38); var tete_y := Ressort.new(90, 16); var tete_x := Ressort.new(90, 16); var buste_y := Ressort.new(60, 14)
+var grosse := 0.; var _tg := 1.; var penche := Ressort.new(70, 13); var roule := Ressort.new(70, 12); var tasse := Ressort.new(190, 15); var bassin := Ressort.new(480, 38); var tete_y := Ressort.new(90, 16); var tete_x := Ressort.new(90, 16); var buste_y := Ressort.new(60, 14)
 var _vp := Vector3.ZERO; var _acc := Vector3.ZERO; var _cap_p := 0.0; var _rot := 0.0; var _pw := {"G": 0.0, "D": 0.0}; var _mou := {}; var _clin := 2.0; var _sac := Vector2.ZERO; var _sac_t := 0.0; var _air := 0.0; var _ass := 0.0; var _oeil := Vector2.ZERO; var couche_vue := 0; var gene := Vector3.ZERO   # gene : vers ou s'ecarter quand quelqu'un est tout pres
 
 func _init(e := "ours", tenue: Variant = null, teintes := {}) -> void:
@@ -397,6 +397,7 @@ func _souple(dt: float) -> void:   # oreilles et queue : elles suivent avec du r
 
 func _appliquer() -> void:
 	sk.set_bone_pose_position(0, P[0]); sk.set_bone_pose_rotation(0, Q[0])
+	if grosse > 0. or _tg > 1.001: grosse -= get_process_delta_time(); _tg = lerpf(_tg, 1.75 if grosse > 0. else 1., .10); sk.set_bone_pose_scale(N.tete, Vector3.ONE * _tg)
 	for i in range(1, R.size()): sk.set_bone_pose_rotation(i, (Q[pere[i]].inverse() * Q[i]).normalized())
 	for c: String in _lv:
 		for j in 3: sk.set_bone_pose_scale(N[LEVES[j] + c], Vector3.ONE * maxf(_lv[c][j], .002))

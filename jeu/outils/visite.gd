@@ -11,7 +11,8 @@ func _ready() -> void:
 	if not P.pret: await P.charge
 	Reglages.d.qualite = int(o.get("qualite", "0")); Reglages.appliquer(get_viewport(), P.jeu); get_viewport().scaling_3d_scale = 1.; get_viewport().msaa_3d = Viewport.MSAA_4X if o.has("beau") else Viewport.MSAA_DISABLED; print("pret ", Time.get_ticks_msec()); await attendre(3.); var m: Menu = P.menu
 	if "porte" in q: await photo("porte"); m.porte.survol = 1; await attendre(.5); await photo("porte2")
-	if "reglages" in q: m.ouvrir("reglages"); await attendre(2.5); m.regl.survol = 0; await attendre(.4); await photo("reglages")
+	if "reglages" in q: m.ouvrir("reglages"); await attendre(2.5); m.plaques.reglages.survol = 0; await attendre(.4); await photo("reglages")
+	for n: String in ["soiree", "confort", "image"]: if n in q: m.ouvrir(n); await attendre(2.5); await photo(n)
 	if "vestiaire" in q:
 		for e: String in str(o.get("animaux", "lapin")).split("+"): Reglages.d.animal = e; m._relire(); m.ouvrir("vestiaire"); await attendre(2.5); await photo("vestiaire_" + e)
 		m.ouvrir("porte")

@@ -87,7 +87,7 @@ func _poser(c: PackedByteArray, n: float, pour: int, par: int) -> void:
 	while e.s.any(func(x: Dictionary) -> bool: return absf(x.z - z) < .12): z += .13
 	_n += 1; e.s.append({"n": _n, "c": c, "z0": Z if par != 0 else .9, "z": z, "id": id, "q": n, "par": par}); if e.s.size() > 7: e.s.pop_front()
 	envoyer()
-	if par != 0 and id != 0 and id != par and n > .3: var t := roundi(10. + 40. * n) / (2 if id < 0 else 1); _payer(par, t)
+	if par != 0 and id != 0 and id != par and n > .3: var t := roundi(10. + 40. * n) / (2 if id < 0 else 1); _payer(par, t); jeu.defis.compte(par, "servis")
 	if id < 0: _fini.append([id, _n, 1.6])
 func _payer(id: int, n: int) -> void:
 	if Reseau.ici.membres.has(id): Reseau.ici.membres[id].jetons = int(Reseau.ici.membres[id].jetons) + n

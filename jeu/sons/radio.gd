@@ -98,7 +98,7 @@ func _process(dt: float) -> void:
 func _jouer(dt: float) -> void:
 	_t -= dt; var i := 0; var t := 0.; var f: AudioStream = null
 	if e.st == "tel":
-		t = (Reseau.horloge() - e.t0) / 1000.; f = _morceau if _num == e.tel.get("n", -2) else null; if f == null or t < 0. or t > f.get_length() - .1: if lecteur.playing and _seg != 0: lecteur.stop() 
+		t = (Reseau.horloge() - e.t0) / 1000.; f = _morceau if _num == e.tel.get("n", -2) and not Reglages.d.direct else null; if f == null or t < 0. or t > f.get_length() - .1: if lecteur.playing and _seg != 0: lecteur.stop() 
 		if f == null or t < 0. or t > f.get_length() - .1: return
 	else:
 		var m := moment(e.st, Reseau.horloge() - e.t0); i = m[0]; t = m[1]; var n: String = STATIONS[e.st][i]; if t > duree(n) - .35 and n.length() == 2: return

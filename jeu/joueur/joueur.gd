@@ -1,13 +1,13 @@
 class_name Joueur extends Marcheur
 ## Clavier, souris ou manette, et camera qui suit par-dessus l'epaule.
-var cam := Camera3D.new(); var lacet := 0.0; var tangage := -.12; var recul := 2.9; var _r := 2.9; var _c := Vector3.INF; var _mains: Mains = null; var actif := true; var vise := false; var sensible := .0024; var _pousse := 0.0; var secousse := 0.0; var _bascule_c := false; var _bascule_a := false
+var cam := Camera3D.new(); var lacet := 0.0; var tangage := -.12; var recul := 2.9; var _r := 2.9; var _c := Vector3.INF; var _mains: Mains = null; var actif := true; var molette := true; var vise := false; var sensible := .0024; var _pousse := 0.0; var secousse := 0.0; var _bascule_c := false; var _bascule_a := false
 func _ready() -> void: cam.fov = 58.; cam.near = .06; cam.far = 900.; cam.top_level = true; cam.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF; add_child(cam); cam.make_current()
 func _unhandled_input(e: InputEvent) -> void:
 	if not actif: return
 	if Roue.ici != null and Roue.ici.ouverte: return
 	if e is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED: lacet -= e.relative.x * sensible; tangage = clampf(tangage - e.relative.y * sensible * (-1. if Reglages.d.inverse else 1.), -1.15, .75)
-	if e.is_action_pressed("zoom_plus"): recul = maxf(recul - .3, 1.5)
-	if e.is_action_pressed("zoom_moins"): recul = minf(recul + .3, 4.6)
+	if molette and e.is_action_pressed("zoom_plus"): recul = maxf(recul - .3, 1.5)
+	if molette and e.is_action_pressed("zoom_moins"): recul = minf(recul + .3, 4.6)
 	if e.is_action_pressed("sauter"): veut_sauter = .13
 	if e.is_action_pressed("courir") and not e.is_echo(): _bascule_c = not _bascule_c
 	if e.is_action_pressed("accroupir") and not e.is_echo(): _bascule_a = not _bascule_a

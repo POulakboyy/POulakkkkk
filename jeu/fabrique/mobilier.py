@@ -106,6 +106,10 @@ def pompe_():   # une vieille pompe a biere-lampe de garage : distributeur de ca
     r = np.random.default_rng(2)
     for k in range(240): a, h, q = r.uniform(0, 2*P), r.uniform(.965, 1.12), r.uniform(.2, 1)**.5; R = np.interp(h, [.93, 1., 1.1, 1.21], [.10, .165, .19, .165]); b.plus(*orienter(*sphere((R*q*np.cos(a), h, R*q*np.sin(a)), .021, 6)), m_(("e2482f", "f4b52a", "3f86c4", "3d9b57", "f2ede0")[k % 5], .12))
     v, t, n = sculpte(lambda p: pave(p, (0, .82, .150), (.055, .065, .014), .008), (-.07, .74, .12), (.07, .90, .18), .006, 800); b.plus(v, t, n, CHROME); v, t, n = tournage([(.030, .16), (.030, .185), (.0005, .188)], 20, 'z', (0, .845, 0)); b.plus(v, t, n, OR); b.plus(*tuyau([(-.024, .845, .195), (.024, .845, .195)], .008, 8), CHROME); return {"corps": b, "globe": g}
-L = {"flamant": flamant, "canard": canard, "nain": nain, "buste": buste, "trone": trone, "lampe": lampe, "cactus": cactus, "poisson": poisson, "pouf": pouf, "bonbons": pompe_}
+def tableau():   # liege encadre de noyer : les photos des soirees s'y punaisent
+    b = Pile(); W, H = .74, .48
+    bloc(b, lambda p: np.maximum(pave(p, (0, 0, .020), (W, H, .020), .008), -pave(p, (0, 0, .05), (W-.055, H-.055, .045), .004)), (-.80, -.54, -.01), (.80, .54, .06), .009, 2600, BOIS)
+    v, t, n = sculpte(lambda p: pave(p, (0, 0, .010), (W-.05, H-.05, .006), .002), (-.75, -.49, 0), (.75, .49, .03), .012, 900); b.plus(v, t, n, m_("b98a55", .95, 0., CUIR)); return {"corps": b}
+L = {"tableau": tableau, "flamant": flamant, "canard": canard, "nain": nain, "buste": buste, "trone": trone, "lampe": lampe, "cactus": cactus, "poisson": poisson, "pouf": pouf, "bonbons": pompe_}
 if __name__ == "__main__":
     for k in (sys.argv[2:] or L): ecrire("m_"+k, L[k](), {}, sys.argv[1])
