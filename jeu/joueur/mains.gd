@@ -1,6 +1,6 @@
 class_name Mains extends Node
 ## Ce qu'un personnage tient : verre dans la main droite, cigarette ou cigare dans la gauche.
-var q: Marcheur; var p: Perso; var verre: Node3D = null; var fume: Node3D = null; var niveau := 1.0; var t_boire := -1.0; var t_fume := -1.0; var fumee: Fumee; var cigare := false; var _f := 0.0; var auto := false; var _auto_b := 4.0; var _auto_f := 2.5; var braise: ShaderMaterial; var reste := 1.0; var mojito := false; var ivresse := 0.0
+var q: Marcheur; var p: Perso; var verre: Node3D = null; var fume: Node3D = null; var niveau := 1.0; var t_boire := -1.0; var t_fume := -1.0; var fumee: Fumee; var cigare := false; var _f := 0.0; var auto := false; var _auto_b := 4.0; var _auto_f := 2.5; var braise: ShaderMaterial; var reste := 1.0; var bois := {}; var _jet: MeshInstance3D = null; var _brule := 0.; var ivresse := 0.0
 signal gorgee(ou: Vector3)
 var arme: Node3D = null; var arme_i := -1; var genre := ""; var _vise := 0.0; var _pa := Vector3.ZERO
 func _init(m: Marcheur, f: Fumee) -> void: q = m; p = m.p; fumee = f; process_priority = -1
@@ -24,27 +24,33 @@ func _armes(dt: float, av: Vector3, ga: Vector3, po: Vector3, L: float) -> void:
 	_vise = 1.5 if p.geste == 21 else maxf(_vise - dt, 0.); var v := ((p.regard as Vector3) - po).normalized() if p.regard != null else av; if v.dot(av) < .2: v = av
 	var k2 := smoothstep(0., .35, _vise); var rec := exp(-g * 9.) if p.geste == 21 else 0.; var bas2 := (av * .45 - H * .85 + ga * .12).normalized(); var dir := bas2.slerp(v, k2) if bas2.dot(v) > -.99 else v; dir = (dir + H * rec * .75).normalized(); var haut := (H + av * .35).normalized() if k2 < .5 else H; haut = (haut - dir * haut.dot(dir)).normalized()
 	p.viser_objet("D", (po - ga * (la_ + .02) - H * L * .52 + av * L * .24).lerp(po - ga * la_ * .45 + v * L * (.90 - .16 * rec) + H * (.05 + .10 * rec), k2), dir, haut, _pa, 1.05); p.buts.D.merge({"src": 72, "vite": 10.})
-func servir(cocktail := false) -> void:
+func servir(x: Variant = false) -> void:   # une boisson, ou vrai pour un mojito, faux pour une biere
 	if verre != null: verre.get_parent().queue_free()
-	mojito = cocktail; verre = Objets.mojito() if cocktail else Objets.biere(); niveau = 1.; _tenir(verre, "D", _prise("D", false), p.main_repos("D")[1]); _niveau(); Son.bruit("glacon" if cocktail else "verse", q.global_position + Vector3.UP, .7 if q.is_inside_tree() and not auto else 0.)
+	bois = x if x is Dictionary else Boisson.recette(0) if x else Boisson.biere(); verre = Objets.cocktail(bois); niveau = 1.; _tenir(verre, "D", _prise("D", false), p.main_repos("D")[1]); _niveau(); Son.bruit("glacon" if bois.g > 0 else "verse", q.global_position + Vector3.UP, .7 if q.is_inside_tree() and not auto else 0.)
 func poser() -> void:
 	if verre != null: verre.get_parent().queue_free(); verre = null; p.buts.D = null; p.tenu.D = false; Son.bruit("verre_pose", q.global_position + Vector3.UP * .8, 0. if auto else .5)
 func allumer(gros := false) -> void:
 	if fume != null: fume.get_parent().queue_free(); fume = null; p.buts.G = null; p.tenu.G = false; return
 	cigare = gros; fume = Objets.cigare() if gros else Objets.cigarette(); _tenir(fume, "G", _prise("G", true), -(p.main_repos("G")[2] as Vector3)); var b: MeshInstance3D = fume.get_node("braise"); braise = b.material_override.duplicate(); b.material_override = braise; t_fume = 0.; Son.bruit("briquet", q.global_position + Vector3.UP, 0. if auto else .8)
 func boire() -> void:
-	if verre != null and t_boire < 0. and niveau > .05: t_boire = 0.; await q.get_tree().create_timer(.75).timeout; Son.bruit("gorgee", p.levres(), .35 if auto else .7); ivresse = minf(ivresse + .055, 1.); if not auto and randf() < .10: await q.get_tree().create_timer(2.6).timeout; Son.bruit("rot", p.levres(), .7)
+	if verre != null and t_boire < 0. and niveau > .05: t_boire = 0.; await q.get_tree().create_timer(.75).timeout; Son.bruit("gorgee", p.levres(), .35 if auto else .7); _effet(); if not auto and randf() < .10: await q.get_tree().create_timer(2.6).timeout; Son.bruit("rot", p.levres(), .7)
 func trinquer_seul() -> void:   # un gobelet a boire : il arrive dans la main et descend
 	if verre == null: servir()
 	boire()
+func _effet() -> void:   # l'alcool monte, le piquant met le feu
+	ivresse = minf(ivresse + .095 * float(bois.get("a", .55)), 1.); if bois.get("p", false): _brule = 2.1; p.gesticuler(4); Son.bruit("allumette", p.levres(), 1.); Son.bruit("stupeur", p.levres(), .5)
+func _cracher(dt: float) -> void:
+	if _brule <= 0.: if _jet != null: _jet.queue_free(); _jet = null
+	if _brule <= 0.: return
+	if _jet == null: var m := ShaderMaterial.new(); m.shader = load("res://objets/flamme.gdshader"); _jet = Objets.piece(Objets.tourner(Objets.V([[.03, 0], [.09, .18], [.17, .5], [.19, .72], [.12, .92], [0, 1.]]), 20), m); _jet.top_level = true; _jet.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF; add_child(_jet)
+	_brule -= dt; var f := smoothstep(0., .35, _brule) * smoothstep(2.1, 1.85, _brule); var a := (p.devant() + Vector3(0, .16, 0)).normalized(); var l := .95 * (.25 + .75 * f); var x := a.cross(Vector3.UP).normalized(); _jet.global_transform = Transform3D(Basis(x * l * .8, a * l, x.cross(a) * l * .8), p.levres() + p.devant() * .015); (_jet.material_override as ShaderMaterial).set_shader_parameter("force", f)
+	if randf() < dt * 16.: fumee.souffler(p.levres() + a * l * .9, a * .8 + Vector3(randf() - .5, .9, randf() - .5) * .4, .05, randf_range(1.2, 2.2), .45)
 func tirer() -> void:
 	if fume != null and t_fume < 0.: t_fume = 0.; await q.get_tree().create_timer(2.).timeout; Son.bruit("souffle", p.levres(), .3 if auto else .6)
-func _niveau() -> void:
-	var h := maxf(niveau, .02); (verre.get_node("liquide") as Node3D).scale = Vector3(lerpf(.80, 1., h), h, lerpf(.80, 1., h)); var m: Node3D = verre.get_node_or_null("mousse"); if m == null: return
-	m.position.y = -.0565 + .108 * h; m.scale = Vector3(lerpf(.80, 1., h), 1. if niveau > .05 else .1, lerpf(.80, 1., h))
+func _niveau() -> void: Objets.remplir(verre, niveau)
 
 func _process(dt: float) -> void:
-	ivresse = maxf(ivresse - dt * .006, 0.)
+	ivresse = maxf(ivresse - dt * .006, 0.); _cracher(dt)
 	if p.chute != null: p.buts = {"G": null, "D": null}; p.tenu.G = false; p.tenu.D = false; return
 	p.tenu.D = verre != null or arme != null; p.tenu.G = fume != null; p.leve_tenu.G = Vector3(1, 1, 0) if fume != null else Vector3.ZERO
 	var b := p.global_basis.orthonormalized(); var av := b.z; var ga := b.x; var po := p.os_monde("poitrine"); var L := (p.la + p.lb) * p.ech; var ventre := float(p.modele.infos.mesures.v[0]) * p.ech

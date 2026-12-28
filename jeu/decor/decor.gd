@@ -33,11 +33,12 @@ func _maille(b: PackedByteArray, o: int, nv: int, ni: int, surf: bool) -> ArrayM
 		elif surf and absi(z - 176) < 5 and absi(y - 98) < 5 and absi(x - 42) < 9: x = 24; y = 56; z = 104
 		col[i] = Color8(x, y, z, c[k + 3])
 	a[Mesh.ARRAY_COLOR] = col; a[Mesh.ARRAY_CUSTOM0] = prendre.call(4 if surf else 16).to_float32_array(); var f := (Mesh.ARRAY_CUSTOM_R_FLOAT if surf else Mesh.ARRAY_CUSTOM_RGBA_FLOAT) << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT
-	var ix := b.slice(p[0], p[0] + ni * 4).to_int32_array(); a[Mesh.ARRAY_INDEX] = ix if surf else _debarrasser(a[Mesh.ARRAY_VERTEX], ix); var m := ArrayMesh.new(); m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a, [], {}, f); return m
+	var ix := b.slice(p[0], p[0] + ni * 4).to_int32_array(); a[Mesh.ARRAY_INDEX] = ix if surf else _debarrasser(a[Mesh.ARRAY_VERTEX], ix, a[Mesh.ARRAY_CUSTOM0]); var m := ArrayMesh.new(); m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a, [], {}, f); return m
 
-func _debarrasser(v: PackedVector3Array, ix: PackedInt32Array) -> PackedInt32Array:   # cartes et jetons figes sur les tapis : les vrais les remplacent
+func _debarrasser(v: PackedVector3Array, ix: PackedInt32Array, mt: PackedFloat32Array) -> PackedInt32Array:   # cartes et jetons figes sur les tapis : les vrais les remplacent
 	var pose := PackedByteArray(); pose.resize(v.size())
 	for i in v.size():
+		if int(mt[i * 4]) >> 19 != 21: continue   # les matieres a photo (cuir, bois, laiton) restent
 		var q := v[i]
 		if q.y > .7645 and q.y < .90: var x := (q.x - 1.) / 1.235; var z := (q.z - 1.7) / .635; pose[i] = 1 if x * x + z * z < 1. else 0
 		if pose[i] == 0 and q.y > .8645 and q.y < 1.0: var x := (q.x - 5.3) / 1.02; var z := (q.z - 3.1) / .86; pose[i] = 1 if x * x + z * z < 1. and z < .06 else 0

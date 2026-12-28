@@ -100,11 +100,16 @@ func _mode(e: float) -> void:
 	if p.get("force", 0.) > .0: pinte(q + Vector2(0, -52) * e, 132 * e, p.force, 1., smoothstep(.7, 1., p.force))
 	if jeu.mode is Flechettes: var f: Flechettes = jeu.mode; if f.serre > 0.: pinte(q + Vector2(0, -52) * e, 132 * e, f.serre)
 	var b: String = p.get("bas", ""); if b != "": var lb := large(b, 28 * e) + 48 * e; bout(q - Vector2(lb * .5, 34 * e), lb, 48 * e, 1., 11); encre(q, b, 28 * e, ENCRE, .5)
+	if p.has("touches"): _rangee(p.touches, Vector2(w.x * .5, w.y - 84 * e), e * .94, 1.)
+	if p.has("pres"): var c := get_viewport().get_camera_3d(); if c != null and not c.is_position_behind(p.pres[0]): var o := c.unproject_position(p.pres[0]); _note(o, p.pres[1], 30 * e)
+	if p.has("sortir"): var ks := Jeu.touche("tomber"); signe(Vector2(w.x - 40 * e - large_signe(ks, p.sortir, e), w.y - 142 * e), ks, p.sortir, e, 1.); return
 	var kl := Jeu.touche("utiliser"); signe(Vector2(w.x - 40 * e - large_signe(kl, "Lâcher", e), w.y - 80 * e), kl, "Lâcher", e, 1.)
 func _score(e: float) -> void:   # la feuille de score, posee en haut a gauche
 	var p := _panneau; var l: Array = p.get("lignes", []); var u := 1. - pow(1. - _pan, 3.); var s := "main-stylo"
 	if l.is_empty(): ecrit(Vector2(bulle.size.x * .5, bulle.size.y * .16), p.get("txt", ""), (38 if p.get("alerte", false) else 30) * e, Color(Color(1., .45, .25) if p.get("alerte", false) else CREME, u), .5); return
-	var h := (112 + 50 * l.size() + (46 if p.txt != "" else 0)) * e; var la := maxf(330. * e, large(p.txt, 34 * e, s) + 60 * e); var o := Vector2(lerpf(-la - 40 * e, 44 * e, u), 44 * e); bulle.draw_set_transform(o, -.022); bulle.draw_rect(Rect2(Vector2(4, 7) * e, Vector2(la, h)), Color(0, 0, 0, .3)); bulle.draw_texture_rect(load("res://menu/ecrans/papier.png"), Rect2(Vector2.ZERO, Vector2(la, h)), false, Color(.95, .90, .79))
+	var h: float = (112 + 50 * l.size() + (46 if p.txt != "" else 0)) * e; var la := maxf(330. * e, large(p.txt, 34 * e, s) + 60 * e)
+	for x: Array in l: la = maxf(la, large(x[0], 41 * e, s) + large(x[1], 44 * e, s) + 92 * e)
+	var o := Vector2(lerpf(-la - 40 * e, 44 * e, u), 44 * e); bulle.draw_set_transform(o, -.022); bulle.draw_rect(Rect2(Vector2(4, 7) * e, Vector2(la, h)), Color(0, 0, 0, .3)); bulle.draw_texture_rect(load("res://menu/ecrans/papier.png"), Rect2(Vector2.ZERO, Vector2(la, h)), false, Color(.95, .90, .79))
 	bulle.draw_string(Platine.police("main-pinceau"), Vector2(26, 58) * e, p.titre, HORIZONTAL_ALIGNMENT_LEFT, -1, int(42 * e), Color(.45, .12, .10)); var y := 108. * e
 	for x: Array in l:
 		var c := Color(.10, .12, .28); bulle.draw_string(Platine.police(s), Vector2(26 * e, y), x[0], HORIZONTAL_ALIGNMENT_LEFT, -1, int(41 * e), c); bulle.draw_string(Platine.police(s), Vector2(26 * e, y), x[1], HORIZONTAL_ALIGNMENT_RIGHT, la - 52 * e, int(44 * e), c)
@@ -207,7 +212,7 @@ func _process(dt: float) -> void:
 	if actif and jeu.joueur != null: for s in jeu.stands:
 		var loin := jeu.joueur.global_position.distance_to(s.ou()); if loin > 5. and Reseau.seul() and s.inscrit() and jeu.mode != s: s.demander("sortir")
 		if jeu.mode != null and jeu.mode != s or loin > 9. and not s.a_moi(): continue
-		var x := s.panneau() if s.inscrit() or s is Petard or not s.offres(jeu.joueur.global_position).is_empty() else {}; if not x.is_empty() and (x.lignes.size() > 0 or x.txt != ""): p = x
+		var x := s.panneau() if s.inscrit() or s is Petard or jeu.mode == s or not s.offres(jeu.joueur.global_position).is_empty() else {}; if not x.is_empty() and (x.lignes.size() > 0 or x.txt != ""): p = x
 	if not p.is_empty(): _panneau = p
 	_pan = move_toward(_pan, 0. if p.is_empty() else 1., dt * 3.); if _jetons < 0.: _jetons = Carnet.d.jetons
 	_jetons = lerpf(_jetons, Carnet.d.jetons, 1. - exp(-dt * 5.)); if absf(_jetons - Carnet.d.jetons) < .6: _jetons = Carnet.d.jetons

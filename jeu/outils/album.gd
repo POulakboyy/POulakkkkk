@@ -153,3 +153,15 @@ func _audit() -> void:
 	for n: String in VUES: var c := _vue(VUES[n][0], VUES[n][1], VUES[n][2]); await att(.2); await photo("t_" + n); c.queue_free()
 
 func _fiesta() -> void: J.radios[0].demande.rpc_id(1, "station", "Fiesta"); await att(3.5); await poser_a(-1.6, 3.4, PI - .4, -.02); J.joueur.p.danser(3) if J.joueur.p.has_method("danser") else null; await att(1.3); await photo("fi_1"); J.joueur.visible = false; P.hud.visible = false; var c := _vue(Vector3(5.6, 1.7, 3.9), Vector3(-1., 1.5, -1.), 68.); await att(.4); await photo("fi_2"); c.queue_free()
+
+func _coupe() -> void:   # tous les verres de la carte, poses sur le comptoir
+	J.joueur.visible = false; P.hud.visible = false; var c := _vue(Vector3(-4.42, 1.42, 1.9), Vector3(-5.2, 1.20, 1.9), 62.)
+	for r in 10: var n := Objets.cocktail(Boisson.recette(r)); n.position = Vector3(-5.02, 1.122 + Bar._pied(Boisson.RECETTES[r][1]), 1.9 + (4.5 - r) * .125); Objets.remplir(n, .92); J.add_child(n)
+	await att(.3); await photo("ba_verres"); c.queue_free()
+func _barman() -> void:
+	var B := Bar.ici; await poser_a(-6.4, 1.9, PI / 2); B.demander("entrer"); await att(1.2); B.ligne = 3; B._arrive = .1; await att(3.5); B.ligne = 3; B.e.c.append({"id": -4, "r": 3, "z": 2.75}); B.ligne = 1 if B.e.c.size() > 1 else 0; B.choix = 3.; Input.action_press("agir"); await att(1.05); Input.action_release("agir"); await att(.4)
+	B.choix = 4.; await touche("choix1"); await touche("choix1"); Input.action_press("agir"); await att(1.5); await photo("ba_verse"); await att(.9); Input.action_release("agir"); await att(.4); B.choix = 7.; Input.action_press("agir"); await att(.65); Input.action_release("agir"); for i in 3: await touche("choix2")
+	await att(.5); await photo("ba_pret"); await touche("choix3"); await att(.5); await photo("ba_glisse"); await att(2.6); await photo("ba_bu")
+func _carte() -> void: await poser_a(-4.5, 2.6, -PI / 2, -.06); await touche("utiliser"); await att(1.2); await touche("utiliser"); await att(.5); Bar.ici.ligne = 5; await att(.4); await photo("ba_carte")
+func _feu() -> void:
+	var g: Pote = J.potes[3]; g.poste = null; g.chemin.clear(); g.aller(Transform3D(Basis(Vector3.UP, .4), Vector3(-1.4, .02, 2.4))); var q := []; q.resize(12); q.fill(0.); q[11] = 3.; q[9] = 10.; g.mains.auto = false; g.mains.servir(Boisson.faire(q, 1, 2, 2, 1., 10)); J.joueur.visible = false; P.hud.visible = false; var c := _vue(Vector3(-.5, 1.35, 4.3), Vector3(-1.3, 1.1, 2.4), 50.); await att(.6); g.mains.boire(); await att(1.5); await photo("ba_feu"); c.queue_free()

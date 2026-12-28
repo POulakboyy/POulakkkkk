@@ -1,19 +1,20 @@
 class_name Invite extends Marcheur
 ## Le personnage d'un ami : on recoit 25 fois par seconde ou il est et ce qu'il fait, et on le rejoue avec un dixieme de seconde de retard, sans a-coups.
-const TAILLE := 34; const RETARD := 110.
+const TAILLE := 41; const RETARD := 110.
 var id := 0; var nom := ""; var mains: Mains; var parle := 0.0; var geste := 0; var _e: Array[Dictionary] = []; var _base := INF; var _t := 0.0; var _ecart := Vector3.ZERO; var _chu := 0.0; var queue: Node3D = null; var _dernier := {}
 
 static func decrire(j: Jeu) -> PackedByteArray:
 	var q := j.joueur; var m := j.mains; var b := PackedByteArray(); b.resize(TAILLE); b.encode_u32(0, Time.get_ticks_msec() & 0xFFFFFFFF); var o := q.p.chute.centre() if q.p.chute != null else q.p.global_position; b.encode_float(4, o.x); b.encode_float(8, o.y); b.encode_float(12, o.z); b.encode_half(16, wrapf(q.cap, -PI, PI)); var v := q.p.vitesse; b.encode_half(18, v.x); b.encode_half(20, v.y); b.encode_half(22, v.z)
-	b.encode_half(24, wrapf(j.angle if j.au_billard else q.lacet, -PI, PI)); b.encode_half(26, j.tir if j.au_billard else q.tangage); var f := 0; var x := [q.p.au_sol, q.dans_eau, q.accroupir, q.courir, q.p.chute != null, m.verre != null, m.fume != null, m.cigare, m.t_boire >= 0. and m.t_boire < 1., m.t_fume >= 0. and m.t_fume < 1., j.au_billard, j.au_billard and not j.billard.bouge, m.mojito]
+	b.encode_half(24, wrapf(j.angle if j.au_billard else q.lacet, -PI, PI)); b.encode_half(26, j.tir if j.au_billard else q.tangage); var f := 0; var x := [q.p.au_sol, q.dans_eau, q.accroupir, q.courir, q.p.chute != null, m.verre != null, m.fume != null, m.cigare, m.t_boire >= 0. and m.t_boire < 1., m.t_fume >= 0. and m.t_fume < 1., j.au_billard, j.au_billard and not j.billard.bouge, false]
 	for i in x.size(): if x[i]: f |= 1 << i
-	b.encode_u16(28, f); b.encode_s8(30, j.sieges.find(q.siege) if q.siege != null else -1); b.encode_u8(31, clampi(int(m.niveau * 200.), 0, 200)); b.encode_u8(32, q.p.code_geste()); b.encode_u8(33, j.porte); return b
+	b.encode_u16(28, f); b.encode_s8(30, j.sieges.find(q.siege) if q.siege != null else -1); b.encode_u8(31, clampi(int(m.niveau * 200.), 0, 200)); b.encode_u8(32, q.p.code_geste()); b.encode_u8(33, j.porte); var c := Boisson.coder(m.bois) if m.verre != null else PackedByteArray(); for i in c.size(): b[34 + i] = c[i]
+	return b
 
 func _init(i: int, d: Dictionary) -> void: super(d.animal, d.pieces, d.teintes); id = i; nom = d.nom; physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 func recevoir(b: PackedByteArray) -> void:
 	var o := Vector3(b.decode_float(4), b.decode_float(8), b.decode_float(12)); var v := Vector3(b.decode_half(18), b.decode_half(20), b.decode_half(22)); if not o.is_finite() or not v.is_finite() or o.length() > 60.: return
 	var t := float(b.decode_u32(0)); var ici_ := float(Time.get_ticks_msec()); _base = ici_ - t if _base == INF or absf(ici_ - t - _base) > 1500. else minf(_base + .15, ici_ - t); if not _e.is_empty() and t <= _e[-1].t: return
-	_e.append({"t": t, "o": o, "v": v, "cap": b.decode_half(16), "l": b.decode_half(24), "k": b.decode_half(26), "f": b.decode_u16(28), "s": b.decode_s8(30), "n": b.decode_u8(31) / 200., "g": b.decode_u8(32), "p": b.decode_u8(33)}); if _e.size() > 30: _e.pop_front()
+	_e.append({"t": t, "o": o, "v": v, "cap": b.decode_half(16), "l": b.decode_half(24), "k": b.decode_half(26), "f": b.decode_u16(28), "s": b.decode_s8(30), "n": b.decode_u8(31) / 200., "g": b.decode_u8(32), "p": b.decode_u8(33), "b": b.slice(34, 41)}); if _e.size() > 30: _e.pop_front()
 
 func pousse(v: Vector3, fort := false) -> void: p.bousculer(v); Reseau.ici.bouscule.rpc_id(id, v, fort, false)   # c'est sa machine qui decide s'il tombe
 func _physics_process(dt: float) -> void: if p.chute != null: _au_tapis(dt)
@@ -59,9 +60,8 @@ func _cotoyer_doux(dt: float) -> void:   # il s'efface d'epaule quand on le frol
 		var d := g.global_position - global_position; d.y = 0; var n := d.normalized(); var e := d.length() - rayon(n) - g.rayon(-n); if e < .22: gene -= n * smoothstep(.22, -.02, e)
 	p.gene = p.gene.lerp(gene.limit_length(1.), 1. - exp(-dt * 7.))
 func _mains(b: Dictionary, bit: Callable) -> void:   # on compare avec ce qu'il tient chez lui : rien ne peut rester decale
-	if bit.call(5) != (mains.verre != null):
-		if mains.verre == null: mains.servir(bit.call(12))
-		else: mains.poser()
+	if bit.call(5) and (mains.verre == null or b.b != Boisson.coder(mains.bois)): mains.servir(Boisson.lire(b.b))
+	elif not bit.call(5) and mains.verre != null: mains.poser()
 	if bit.call(6) != (mains.fume != null): mains.allumer(bit.call(7))
 	if mains.verre != null and mains.t_boire < 0. and absf(mains.niveau - b.n) > .03: mains.niveau = b.n; mains._niveau()
 	if bit.call(8) and not _dernier.get("boit", false): mains.boire()

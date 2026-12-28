@@ -15,7 +15,7 @@ func _ready() -> void:
 	for k in 60: if J.invites.is_empty(): await att(.2)
 	await att(.6); dire("a deux : %d membres, %d habitues" % [R.membres.size(), J.potes.size()], R.membres.size() == 2 and J.potes.is_empty() and J.invites.size() == 1); if J.invites.is_empty(): finir(); return
 	autre = J.invites.keys()[0]; var g: Invite = J.invites[autre]; dire("je vois %s, %s" % [g.nom, g.p.espece], g.nom == ("Simone" if hote else "Marcel") and g.p.espece == ("chat" if hote else "ours"))
-	for x: String in ["_positions", "_gestes", "_bousculer", "_coups", "_table", "_triche", "_poker", "_flechettes", "_gobelets", "_billard", "_petard", "_ballon", "_radio", "_telephone", "_voix", "_depart"]:
+	for x: String in ["_positions", "_gestes", "_bousculer", "_coups", "_bar", "_table", "_triche", "_poker", "_flechettes", "_gobelets", "_billard", "_petard", "_ballon", "_radio", "_telephone", "_voix", "_depart"]:
 		if o.has("seul") and not x in ("_" + str(o.seul)).split(",") and x != "_depart": continue
 		await rdv(); print("-- ", x.substr(1)); await call(x, g if is_instance_valid(g) else null)
 	finir()
@@ -62,6 +62,23 @@ func _coups(g: Invite) -> void:
 		dire("six balles tirees", A.e.l[2].n <= 1 or A.e.l[2].n == 6)
 	else: dire("le revolver me couche", await jusque(func() -> bool: return fixe.p.chute != null, 5.)); dire("balles comptees par l'hote", A.e.l[2].n < 6)
 	await rdv(); if not hote: A.ranger(); await att(3.); dire("releve", await jusque(func() -> bool: return g.p.chute == null and fixe.p.chute == null, 7.))
+func _bar(g: Invite) -> void:   # l'invite sert, l'hote commande : c'est le chemin le plus long
+	var B := Bar.ici; if J.mains.verre != null: J.mains.poser()
+	aller(-4.2 if hote else -6.4, 2.4, -PI / 2 if hote else PI / 2); await att(.6); await rdv()
+	if hote: B.ouvrir_carte(); B.ligne = 3; B.comptoir.rpc_id(1, "veut", 3); B.quitter(); dire("je peux reprendre une biere en attendant", B.service(J.joueur.global_position).size() == 3)
+	else: B.demander("entrer"); dire("je passe derriere", await jusque(func() -> bool: return B.actif, 3.)); dire("la commande arrive : %s" % str(B.e.c), await jusque(func() -> bool: return B.e.c.size() == 1, 5.))
+	await rdv(); var av: int = Carnet.d.jetons
+	if not hote:
+		B.ligne = 0; B.choix = 3.; for x: Array in [[3., 4.], [4., 10.], [7., 2.]]:
+			B.choix = x[0]; Input.action_press("agir"); await jusque(func() -> bool: return B.q[int(x[0])] >= x[1] - .1, 5.); Input.action_release("agir"); await att(.4)
+		B.glace = 2; B.deco = 3; await att(.3); var n := Boisson.note(B.q, 2, 3, B.melange, 3); dire("le verre est bon : %.2f" % n, n > .75); await rdv(); B.envoyer_verre(); dire("pourboire", await jusque(func() -> bool: return Carnet.d.jetons > av + 30, 3.)); await rdv(); B.quitter()
+		await jusque(func() -> bool: return g.mains.verre != null, 4.); await att(.4); dire("je vois son verre, le bon : %s" % str(g.mains.bois.get("r")), g.mains.verre != null and g.mains.bois.r == 3 and g.mains.bois.d == 3); await rdv(); await rdv(); await att(.7); dire("il crache le feu chez moi aussi", g.mains._brule > 0. or g.mains._jet != null)
+	else:
+		dire("je le vois verser", await jusque(func() -> bool: return B.verre != null and B.filet.visible, 6.)); await rdv(); dire("le verre glisse vers moi", await jusque(func() -> bool: return B.e.s.size() == 1 and B.servis.size() == 1, 4.)); await att(1.2); await rdv()
+		var l: Array = B.service(J.joueur.global_position); dire("offre : %s" % str(l[2][0][1] if l.size() == 3 else l), l.size() == 3); if l.size() == 3: (l[2][0][2] as Callable).call()
+		dire("je l'ai en main", await jusque(func() -> bool: return J.mains.verre != null and J.mains.bois.r == 3, 3.) and B.e.s.is_empty()); await rdv(); var q := []; q.resize(12); q.fill(0.); q[11] = 3.; q[9] = 9.; J.mains.servir(Boisson.faire(q, 1, 0, 0, 1., 10)); await att(.6); J.mains.boire(); await rdv(); await att(.6)
+	if J.mains.verre != null: J.mains.poser()
+	await att(.4)
 func _triche(g: Invite) -> void:
 	var t: Table = J.tables[0]; var T := J.triche; J.joueur.asseoir(J.sieges[0 if hote else 1]); await jusque(func() -> bool: return t.assises().size() == 2, 4.); await rdv()
 	if hote: t.demande("lancer", 2)

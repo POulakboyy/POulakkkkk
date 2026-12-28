@@ -36,7 +36,7 @@ func monter() -> void:   # le lourd, une seule fois
 	for q: Vector2 in [Vector2(6.70, 2.53), Vector2(6.03, 1.91), Vector2(4.57, 1.91), Vector2(3.90, 2.53)]: _siege(q.x, -q.y, .77, atan2(5.3 - q.x, 3.1 - q.y))   # tabourets du blackjack
 	tables.append(Table.new(self, "Poker", Vector3(1., .764, 1.7), Vector2(.98, .56), [0, 1, 2, 3, 4, 5], ["Le Seau", "Dés menteurs", "Poker"])); tables.append(Table.new(self, "Blackjack", Vector3(5.3, .864, 3.1), Vector2(.96, .82), [14, 15, 16, 17], ["Blackjack"], true))
 	for t in tables: add_child(t)
-	stands.assign([Billard8.new(self, billard), Flechettes.new(self), Pong.new(self), Petard.new(self)]); boule = Boule.new(self); add_child(boule); radios.assign([Radio.new(self, "Jukebox", Vector3(-7.6, 1.5, 3.2), false), Radio.new(self, "Enceinte", Vector3(-6.1, .0, -7.9), true)])
+	stands.assign([Billard8.new(self, billard), Flechettes.new(self), Pong.new(self), Petard.new(self), Bar.new(self)]); boule = Boule.new(self); add_child(boule); radios.assign([Radio.new(self, "Jukebox", Vector3(-7.6, 1.5, 3.2), false), Radio.new(self, "Enceinte", Vector3(-6.1, .0, -7.9), true)])
 	for s: Node in stands + radios: add_child(s)
 	armes = Armes.new(self); add_child(armes); triche = Triche.new(self); add_child(triche)
 	queue = Objets.queue(); add_child(queue); queue.visible = false; ligne = Objets.piece(BoxMesh.new(), Objets.matiere("vivant", {"teinte": Color("fff6df"), "emission": .8})); ligne.visible = false; add_child(ligne)
@@ -200,8 +200,8 @@ func _choisir(dt: float) -> void:
 		for r in radios: var o := r.offres(q); if not o.is_empty(): l.append(o)
 		var oa := armes.offres(q); if not oa.is_empty(): l.append(oa)
 		for i in ballons.size(): var o := ballons[i]; var e := o.global_position.distance_to(q + Vector3(0, .2, 0)); if e < 1.0: l.append([e, o.global_position + Vector3(0, .45, 0), [["utiliser", "Lancer le ballon", func() -> void: _touche(o); j.p.gesticuler(6); o.linear_velocity = av * 5.2 + Vector3.UP * 4.4; o.angular_velocity = j.p.global_basis.x * 6.]]])
-		if mains.verre != null and mains.niveau > .8: for id: int in invites: var g: Invite = invites[id]; if g.mains.verre == null and g.global_position.distance_to(q) < 1.3: l.append([.3, g.global_position + Vector3(0, g.taille * .7, 0), [["utiliser", "Donner ton verre à %s" % g.nom, func() -> void: donne.rpc_id(id, mains.mojito); mains.poser(); j.p.gesticuler(6)]]])
-	if absf(q.x + 4.7) < 1.1 and q.z > -1.6 and q.z < 4. or absf(q.x + 6.6) < .8 and q.z > -1.6 and q.z < 4.: if mains.verre == null or mains.niveau < .1: l.append([.62, Vector3(-5.45, 1.42, q.z), [["utiliser", "Une bière", servir_moi.bind(false)], ["choix2", "Un mojito", servir_moi.bind(true)]]])
+		if mains.verre != null and mains.niveau > .8: for id: int in invites: var g: Invite = invites[id]; if g.mains.verre == null and g.global_position.distance_to(q) < 1.3: l.append([.3, g.global_position + Vector3(0, g.taille * .7, 0), [["utiliser", "Donner ton verre à %s" % g.nom, func() -> void: donne.rpc_id(id, Boisson.coder(mains.bois)); mains.poser(); j.p.gesticuler(6)]]])
+	var ob := Bar.ici.service(q); if not ob.is_empty(): l.append(ob)
 	if l.is_empty() and j.siege != null: l.append([0., Vector3.INF, [["utiliser", "Se lever", j.lever_du_siege]]])
 	if not l.is_empty():
 		var m: Array = l[0]; for x: Array in l: if x[0] < m[0]: m = x
@@ -209,7 +209,7 @@ func _choisir(dt: float) -> void:
 	for o: Array in offres:
 		if Input.is_action_just_pressed(o[0]): (o[2] as Callable).call(); break
 	_communes(false)
-@rpc("any_peer", "reliable") func donne(cocktail: bool) -> void: if mains.verre == null: mains.servir(cocktail); joueur.p.gesticuler(7); Reseau.ici.dit.emit("%s te sert un verre." % Reseau.nom(multiplayer.get_remote_sender_id()))
+@rpc("any_peer", "reliable") func donne(c: PackedByteArray) -> void: if mains.verre == null: mains.servir(Boisson.lire(c)); joueur.p.gesticuler(7); Reseau.ici.dit.emit("%s te passe son verre." % Reseau.nom(multiplayer.get_remote_sender_id()))
 func _communes(occupe: bool) -> void:   # ce qu'on fait partout : fumer, boire, saluer
 	var j := joueur; var av := j.p.global_basis.orthonormalized().z
 	if Reglages.d.tabac and not (occupe and au_billard):

@@ -1,6 +1,6 @@
 class_name Reseau extends Node
 ## La soiree a plusieurs. Celui qui invite heberge ; les autres entrent avec un code de huit lettres. Tout passe par ce noeud, on pourra changer de transport (Steam) sans toucher au reste.
-const PORT := 24545; const PORT_LOCAL := 24555; const VERSION := 4; const PLACES := 8; const LETTRES := "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"
+const PORT := 24545; const PORT_LOCAL := 24555; const VERSION := 5; const PLACES := 8; const LETTRES := "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"
 static var ici: Reseau = null
 signal arrivee(id: int)
 signal depart(id: int, nom: String)
