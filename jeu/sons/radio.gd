@@ -74,6 +74,8 @@ static func lire(b: PackedByteArray, genre: String) -> AudioStream:
 	if i == 0: _recu = {"id": id, "n": n, "b": PackedByteArray(), "i": 0}
 	if _recu.is_empty() or _recu.id != id or _recu.n != n or _recu.i != i: return
 	_recu.b.append_array(b); _recu.i += 1
+	if genre == "mp3" and _recu.i in [24, 64, 160, 400, 1000] and i + 1 < tot:   # on commence sur le debut deja arrive, la suite prend le relais
+		_morceau = lire(_recu.b, genre); _num = n; _seg = -1
 	if _recu.i == tot: _morceau = lire(_recu.b, genre); _num = n; _recu = {}; _seg = -1
 func _pousser(dt: float) -> void:
 	if _envoi.is_empty(): return

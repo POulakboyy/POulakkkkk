@@ -1,18 +1,19 @@
 class_name Petard extends Stand
 ## La patate chaude, dans toute la villa : un petard allume passe de main en main au contact. Quand il saute, celui qui le tient vole.
-const OU := Vector3(-5.35, 1.075, 2.95)
+const OU := Vector3(-5.22, 1.146, 4.0)
 var objet: Node3D; var _boum := 0.0; var _froid := 0.0; var _meche := 0.0; var _pause := 0.0; var _ma := 0.0; var _bout: MeshInstance3D
 func _init(j: Jeu) -> void:
 	super(j, "Petard"); objet = Node3D.new(); add_child(objet); objet.add_child(Objets.piece(Objets.tourner(Objets.V([[0, -.055], [.022, -.055], [.024, -.052], [.024, .052], [.022, .055], [.006, .055], [.004, .050], [0, .050]]), 24), Objets.matiere("vivant", {"teinte": Color("a3241c"), "rug": .55})))
 	for y: float in [-.034, .034]: var a := Objets.piece(Objets.tourner(Objets.V([[.0243, -.007], [.0247, 0], [.0243, .007]]), 24), Objets.matiere("vivant", {"teinte": Color("d9b04a"), "rug": .35, "metal": 1.})); a.position.y = y; objet.add_child(a)
 	objet.add_child(Objets.piece(Objets.tourner(Objets.V([[.0025, .05], [.0018, .085], [0, .086]]), 8), Objets.matiere("vivant", {"teinte": Color("d8c9a4"), "rug": .9}))); _bout = Objets.piece(Objets.tourner(Objets.V([[0, .083], [.005, .087], [0, .093]]), 8), Objets.matiere("vivant", {"teinte": Color("ffb030"), "emission": 5.})); objet.add_child(_bout); neuf(); _poser()
+func ou() -> Vector3: return jeu.joueur.global_position
 func titre() -> String: return "Le pétard"
 func neuf() -> void: e.qui = 0; e.v = []; e.fini = false
 func _poser() -> void: objet.position = OU; objet.rotation = Vector3(PI / 2, .6, 0); objet.visible = true; _bout.visible = false
 func en_jeu() -> bool: return e.qui != 0
 func offres(q: Vector3) -> Array:
-	var d := Vector2(q.x - OU.x, q.z - OU.z).length(); if d > 1.35 or en_jeu(): return []
-	return [d, OU + Vector3(0, .22, 0), [["utiliser", "Allumer le pétard" if not Reseau.seul() else "Le pétard se joue à deux ou plus", func() -> void: if not Reseau.seul(): allumer.rpc_id(1)]]]
+	var d := Vector2(q.x - OU.x, q.z - OU.z).length(); if d > 1.15 or en_jeu(): return []
+	return [d * .4, OU + Vector3(0, .22, 0), [["utiliser", "Allumer le pétard" if not Reseau.seul() else "Le pétard se joue à deux ou plus", func() -> void: if not Reseau.seul(): allumer.rpc_id(1)]]]
 @rpc("any_peer", "call_local", "reliable") func allumer() -> void:
 	if not Reseau.maitre() or en_jeu() or Reseau.seul(): return
 	e.l = Reseau.ici.membres.keys(); e.v = e.l.duplicate(); e.fini = false; e.txt = "Le pétard est allumé. Touche quelqu'un pour le passer."; _manche(e.v.pick_random())

@@ -17,7 +17,7 @@ func _ready() -> void:
 	autre = J.invites.keys()[0]; var g: Invite = J.invites[autre]; dire("je vois %s, %s" % [g.nom, g.p.espece], g.nom == ("Simone" if hote else "Marcel") and g.p.espece == ("chat" if hote else "ours"))
 	for x: String in ["_positions", "_gestes", "_bousculer", "_table", "_poker", "_flechettes", "_gobelets", "_billard", "_petard", "_ballon", "_radio", "_telephone", "_voix", "_depart"]:
 		if o.has("seul") and not x in ("_" + str(o.seul)).split(",") and x != "_depart": continue
-		await rdv(); print("-- ", x.substr(1)); await call(x, g)
+		await rdv(); print("-- ", x.substr(1)); await call(x, g if is_instance_valid(g) else null)
 	finir()
 func finir() -> void: print("FIN ", rate, " rate"); get_tree().quit()
 func dire(t: String, ok: bool) -> void: rate += int(not ok); print("ok   " if ok else "RATE ", t)
@@ -40,7 +40,7 @@ func _positions(g: Invite) -> void:
 	Input.action_press("avancer"); J.joueur.lacet = 0.; await att(.8); dire("il marche, vitesse %.1f" % g.p.vitesse.length(), g.p.vitesse.length() > .8); Input.action_release("avancer"); await att(.5)
 func _gestes(g: Invite) -> void:
 	aller(-1. if hote else 1., 4.6, 0.); await att(.5); J.joueur.p.gesticuler(1 if hote else 3); dire("geste recu", await jusque(func() -> bool: return g.p.geste == (3 if hote else 1), 1.5)); J.mains.servir(not hote); J.mains.allumer(hote); await att(1.); dire("verre et fumee vus", g.mains.verre != null and g.mains.fume != null and g.mains.mojito == hote); J.mains.poser(); J.mains.allumer(hote); await att(.8); dire("mains vides vues", g.mains.verre == null and g.mains.fume == null)
-	J.joueur.p.gesticuler(3) if J.joueur.p.geste == 3 else null
+	if J.joueur.p.geste == 3: J.joueur.p.gesticuler(3)
 func _bousculer(g: Invite) -> void:
 	aller(0., 4.2 if hote else 5.1, 0. if hote else PI); await att(1.)
 	if hote: J.pousser(); await att(.9); dire("il est a terre chez moi", g.p.chute != null); await att(2.5)
@@ -84,9 +84,16 @@ func _flechettes(_g: Invite) -> void:
 func _gobelets(_g: Invite) -> void:
 	var s: Pong = _stand("Pong"); aller(-9.2 if hote else -6.3, -11.2); await _entrer(s); var u := 0.; var vu := 0
 	while u < 7.:
-		if s.a_moi() and s.sim.is_empty(): s.demander("lancer", [Vector3(s._cote() * 1.15, .35, 0), Vector3(-s._cote() * 3.0, 1.6, randf_range(-.05, .05))])
+		if s.a_moi() and s.sim.is_empty(): var c := s._cote(); s.demander("lancer", [Vector3(Pong.C.x + .1, 1.3, Pong.C.z + c * (Pong.L + .2)), viser_gobelet(s, c)]); await att(.3)
 		vu += int(not s.sim.is_empty()); await att(.1); u += .1
-	dire("balles vues %d, gobelets %s" % [vu, s.e.v], vu > 5); s.demander("sortir"); await att(.7); dire("rince", s.e.l.is_empty())
+	dire("balles vues %d, gobelets %s" % [vu, s.e.v], vu > 5 and s.e.v != [63, 63]); await rdv(); s.demander("sortir"); await att(.7); dire("rince", s.e.l.is_empty())
+func viser_gobelet(s: Pong, c: float) -> Vector3:   # cherche un lancer qui rentre, avec la vraie physique
+	var o := Vector3(Pong.C.x + .1, 1.3, Pong.C.z + c * (Pong.L + .2))
+	for k in 400:
+		var v := Vector3(randf_range(-.4, .4), randf_range(.8, 2.4), -c * randf_range(2.2, 4.4)); var m := {"o": o, "v": v, "in": -1, "r": false}
+		for i in 400: if Pong.pas(m, [s.e.v[0], s.e.v[1]], 1. / 240.) == "dans" or m.o.y < .2: break
+		if m.in >= 0 and m.in / 6 == (1 if c < 0. else 0): return v
+	return Vector3(0, 1.6, -c * 3.)
 func _billard(_g: Invite) -> void:
 	var s: Billard8 = _stand("Billard8"); aller(-2.65 if hote else -2.65, -1.6 if hote else -3.); await _entrer(s); var u := 0.; var tirs := 0
 	while u < 9.:
@@ -118,11 +125,11 @@ func _radio(g: Invite) -> void:
 func _telephone(_g: Invite) -> void:
 	var r := J.radios[1]
 	if not hote:   # c'est l'invite qui relie son telephone ; on joue le role du telephone
-		r.relier(); var t := Radio.telephone; await att(.3); var h := HTTPRequest.new(); add_child(h); h.request("http://127.0.0.1:%d/%s/" % [int(t.adresse.get_slice(":", 2)), t.mot]); var x: Array = await h.request_completed; dire("page servie, %d octets" % x[3].size(), x[1] == 200 and x[3].size() > 3000); h.request("http://127.0.0.1:%d/mauvais/" % int(t.adresse.get_slice(":", 2))); x = await h.request_completed; dire("sans le mot secret : %d" % x[1], x[1] == 404)
+		r.relier(); var t := Radio.telephone; await att(.3); var h := HTTPRequest.new(); add_child(h); h.request("http://127.0.0.1:%d/%s/" % [int(t.adresse.get_slice(":", 2).get_slice("/", 0)), t.mot]); var x: Array = await h.request_completed; dire("page servie, %d octets" % x[3].size(), x[1] == 200 and x[3].size() > 3000); h.request("http://127.0.0.1:%d/mauvais/" % int(t.adresse.get_slice(":", 2).get_slice("/", 0))); x = await h.request_completed; dire("sans le mot secret : %d" % x[1], x[1] == 404)
 		var w := AudioStreamWAV.new(); w.format = AudioStreamWAV.FORMAT_16_BITS; w.mix_rate = 32000; w.stereo = true; var b := PackedByteArray(); b.resize(32000 * 4 * 6)
 		for i in 32000 * 6: var v := int(sin(i * .08) * 9000.); b.encode_s16(i * 4, v); b.encode_s16(i * 4 + 2, v)
-		w.data = b; w.save_to_wav(o.rdv + "/chanson.wav"); h.request_raw("http://127.0.0.1:%d/%s/musique?g=wav&titre=Ma%%20chanson" % [int(t.adresse.get_slice(":", 2)), t.mot], [], HTTPClient.METHOD_POST, FileAccess.get_file_as_bytes(o.rdv + "/chanson.wav")); x = await h.request_completed; dire("musique acceptee : %d" % x[1], x[1] == 200)
-	dire("tout le monde a le morceau : " + r.titre(), await jusque(func() -> bool: return r.e.st == "tel" and r._morceau != null and r._num == r.e.tel.n, 20.)); dire("duree %.1f s" % (r._morceau.get_length() if r._morceau != null else 0.), r._morceau != null and absf(r._morceau.get_length() - 6.) < .1); await att(.5); r.demande.rpc_id(1, "station", "")
+		w.data = b; w.save_to_wav(o.rdv + "/chanson.wav"); h.request_raw("http://127.0.0.1:%d/%s/musique?g=wav&titre=Ma%%20chanson" % [int(t.adresse.get_slice(":", 2).get_slice("/", 0)), t.mot], [], HTTPClient.METHOD_POST, FileAccess.get_file_as_bytes(o.rdv + "/chanson.wav")); x = await h.request_completed; dire("musique acceptee : %d" % x[1], x[1] == 200)
+	dire("tout le monde a le morceau : " + r.titre(), await jusque(func() -> bool: return r.e.st == "tel" and r._morceau != null and r._num == r.e.tel.n, 20.)); dire("duree %.1f s" % (r._morceau.get_length() if r._morceau != null else 0.), r._morceau != null and absf(r._morceau.get_length() - 6.) < .1); await rdv(); r.demande.rpc_id(1, "station", "")
 func _voix(g: Invite) -> void:
 	var v := Voix.ici
 	for d: float in [1.5, 6., 13., 20.]:
@@ -135,6 +142,6 @@ func _voix(g: Invite) -> void:
 			await att(.04); if v._l.has(autre): m = maxf(m, v._l[autre].force); e = v._l[autre].n.volume_db
 		if not hote: dire("voix a %.1f m : %.2f, %.1f dB" % [J.joueur.global_position.distance_to(g.global_position), m, e], m > .5 if d < 14. else m < .1)
 		await att(.4)
-func _depart(_g: Invite) -> void:
+func _depart(_g: Variant) -> void:
 	if not hote: R.quitter(); await att(.5); dire("rentre chez moi avec les habitues", J.invites.is_empty() and J.potes.size() == 4 and not R.en_ligne)
 	else: dire("il est parti, les habitues reviennent", await jusque(func() -> bool: return J.invites.is_empty() and J.potes.size() == 4, 5.))

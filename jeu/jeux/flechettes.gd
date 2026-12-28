@@ -3,13 +3,19 @@ class_name Flechettes extends Stand
 const C := Vector3(8.72, 1.50, -5.172); const LIGNE := -7.45; const ORDRE := [20, 1, 18, 4, 13, 6, 10, 15, 2, 17, 3, 19, 7, 16, 8, 11, 14, 9, 12, 5]; const DEPART := 301
 var _dards: Array[Node3D] = []; var _vol := {}; var vise := Vector2.ZERO; var _t := 0.0; var serre := 0.0; var _attend := 0.0; var _main: Node3D
 func _init(j: Jeu) -> void:
-	super(j, "Flechettes"); var q := QuadMesh.new(); q.size = Vector2(.452, .452); var o := Objets.piece(Objets.tourner(Objets.V([[0, 0], [.222, 0], [.226, .004], [.226, .030], [.222, .034], [0, .034]]), 64), Objets.matiere("vivant", {"teinte": Color("17130f"), "rug": .8})); o.position = C + Vector3(0, 0, .034); o.rotation.x = -PI / 2; add_child(o); var f := Objets.piece(q, Objets.matiere("vivant", {"motif_type": 3, "rug": .85, "chiffres": Textures.lire("cible")})); f.position = C + Vector3(0, 0, -.0005); f.rotation.y = PI; add_child(f)
+	super(j, "Flechettes"); var o := Objets.piece(Objets.tourner(Objets.V([[0, 0], [.222, 0], [.226, .004], [.226, .030], [.222, .034], [0, .034]]), 64), Objets.matiere("vivant", {"teinte": Color("17130f"), "rug": .8})); o.position = C + Vector3(0, 0, .034); o.rotation.x = -PI / 2; add_child(o); var f := Objets.piece(_disque(.2255), Objets.matiere("vivant", {"motif_type": 3, "rug": .85, "emission": .55, "chiffres": Textures.lire("cible")})); f.position = C + Vector3(0, 0, -.0005); f.rotation.y = PI; add_child(f)
 	for i in 3: var d := dard(["b03a30", "1f5f6b", "d9952f"][i]); d.visible = false; add_child(d); _dards.append(d)
 	_main = dard("b03a30"); _main.visible = false; add_child(_main); neuf()
+static func _disque(r: float) -> ArrayMesh:
+	var s := SurfaceTool.new(); s.begin(Mesh.PRIMITIVE_TRIANGLES); s.set_normal(Vector3.BACK); s.set_color(Color.WHITE); s.set_uv(Vector2(.5, .5)); s.add_vertex(Vector3.ZERO)
+	for i in 65: var a := TAU * i / 64.; s.set_normal(Vector3.BACK); s.set_color(Color.WHITE); s.set_uv(Vector2(.5 + cos(a) * .499, .5 - sin(a) * .499)); s.add_vertex(Vector3(cos(a) * r, sin(a) * r, 0))
+	for i in 64: s.add_index(0); s.add_index(i + 2); s.add_index(i + 1)
+	return s.commit()
 static func dard(c: String) -> Node3D:   # la pointe a l'origine, le corps vers -z
 	var n := Node3D.new(); var p := Node3D.new(); p.rotation.x = -PI / 2; n.add_child(p); p.add_child(Objets.piece(Objets.tourner(Objets.V([[0, 0], [.0011, .004], [.0012, .030]]), 8), Objets.matiere("vivant", {"teinte": Color("c9ccd0"), "rug": .2, "metal": 1.}))); p.add_child(Objets.piece(Objets.tourner(Objets.V([[.0012, .029], [.0032, .034], [.0036, .055], [.0030, .078], [.0022, .082]]), 14), Objets.matiere("vivant", {"teinte": Color("b98a3e"), "rug": .28, "metal": 1.}))); p.add_child(Objets.piece(Objets.tourner(Objets.V([[.0021, .081], [.0021, .118], [0, .119]]), 8), Objets.matiere("vivant", {"teinte": Color("1c1a1a"), "rug": .5})))
 	for i in 2: var b := BoxMesh.new(); b.size = Vector3(.034, .036, .0006); var a := Objets.piece(b, Objets.matiere("vivant", {"teinte": Color(c), "rug": .7})); a.position.y = .124; a.rotation.y = i * PI / 2; p.add_child(a)
 	return n
+func ou() -> Vector3: return Vector3(C.x, 0, LIGNE)
 func titre() -> String: return "Fléchettes, 301"
 func libre() -> bool: return e.l.size() < 2 or e.s.all(func(x: int) -> bool: return x == DEPART) or e.fini
 func neuf() -> void: e.t = 0; e.n = 3; e.s = e.l.map(func(_x: int) -> int: return DEPART); e.d = []; e.fini = false; e.avant = DEPART

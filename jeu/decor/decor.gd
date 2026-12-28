@@ -24,7 +24,11 @@ func _maille(b: PackedByteArray, o: int, nv: int, ni: int, surf: bool) -> ArrayM
 	a[Mesh.ARRAY_VERTEX] = prendre.call(12).to_vector3_array(); a[Mesh.ARRAY_NORMAL] = prendre.call(12).to_vector3_array(); a[Mesh.ARRAY_TANGENT] = prendre.call(16).to_float32_array(); a[Mesh.ARRAY_TEX_UV] = prendre.call(8).to_vector2_array()
 	if surf: a[Mesh.ARRAY_TEX_UV2] = prendre.call(8).to_vector2_array()
 	var c: PackedByteArray = prendre.call(4); var col := PackedColorArray(); col.resize(nv)
-	for i in nv: col[i] = Color8(c[i * 4], c[i * 4 + 1], c[i * 4 + 2], c[i * 4 + 3])
+	for i in nv:
+		var k := i * 4; var x := c[k]; var y := c[k + 1]; var z := c[k + 2]
+		if surf and absi(y - 142) < 4 and absi(z - 92) < 4 and absi(x - 34) < 8: x = 17; y = 84; z = 58      # les tapis de jeu, plus profonds : on y passe la soiree le nez dessus
+		elif surf and absi(z - 176) < 5 and absi(y - 98) < 5 and absi(x - 42) < 9: x = 24; y = 56; z = 104
+		col[i] = Color8(x, y, z, c[k + 3])
 	a[Mesh.ARRAY_COLOR] = col; a[Mesh.ARRAY_CUSTOM0] = prendre.call(4 if surf else 16).to_float32_array(); var f := (Mesh.ARRAY_CUSTOM_R_FLOAT if surf else Mesh.ARRAY_CUSTOM_RGBA_FLOAT) << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT
 	var ix := b.slice(p[0], p[0] + ni * 4).to_int32_array(); a[Mesh.ARRAY_INDEX] = ix if surf else _debarrasser(a[Mesh.ARRAY_VERTEX], ix); var m := ArrayMesh.new(); m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a, [], {}, f); return m
 

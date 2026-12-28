@@ -126,8 +126,8 @@ func _placer() -> void:
 		var i: int = p.s; var av := devant(i); var moi: bool = p.id == Reseau.moi() and assis; var co := av.cross(Vector3.UP); var m: Array = p.get("main", []); var cap := atan2(av.x, av.z)
 		for k in m.size():
 			var o: Dictionary = _obj(_cartes, "%d_%d" % [p.id, k], func() -> Node3D: return Objets.piece(Materiel.carte(-1), Materiel.mat_carte()), pioche, n * .06); n += 1; (o.n as MeshInstance3D).mesh = Materiel.carte(m[k]); var x := (k - (m.size() - 1) * .5)
-			if moi: var leve := .018 if pris & 1 << k else 0.; o.p = place(i, 1., 0., .02) + co * x * (.052 if m.size() > 3 else .062) + Vector3(0, .052 + leve, 0) - av * absf(x) * .003 + av * k * .0012; o.q = (Basis(Vector3.UP, cap + PI) * Basis(Vector3.FORWARD, x * .05) * Basis(Vector3.RIGHT, .95)).get_rotation_quaternion(); o.e = 1.12
-			else: var ouvert: bool = m[k] >= 0; o.p = place(i, .80) + co * x * (.068 if ouvert else .034) + Vector3(0, .002 + k * .0010, 0); o.q = (Basis(Vector3.UP, cap + PI + x * -.10) * (Basis() if ouvert else Basis(Vector3.BACK, PI))).get_rotation_quaternion(); o.e = 1.1 if ouvert else 1.
+			if moi: var leve := .018 if pris & 1 << k else 0.; o.p = place(i, 1., 0., .02) + co * x * (.062 if m.size() > 3 else .078) + Vector3(0, .060 + leve, 0) - av * absf(x) * .003 + av * k * .0012; o.q = (Basis(Vector3.UP, cap + PI) * Basis(Vector3.FORWARD, x * .05) * Basis(Vector3.RIGHT, .86)).get_rotation_quaternion(); o.e = 1.32
+			else: var ouvert: bool = m[k] >= 0; o.p = place(i, .80) + co * x * (.068 if ouvert else .034) + Vector3(0, .002 + k * .0010, 0); o.q = (Basis(Vector3.UP, cap + PI + x * -.10) * (Basis() if ouvert else Basis(Vector3.BACK, PI))).get_rotation_quaternion(); o.e = 1.35 if ouvert else 1.15
 		var ds: Array = p.get("des", [])
 		if vue.j == "Dés menteurs" and not p.dehors:
 			var cache: bool = p.get("cache", true); var o: Dictionary = _obj(_gob, p.id, Materiel.gobelet, place(i, .8), 0.); o.p = place(i, .80 if not moi else .86, .0 if cache and not moi else .15); o.q = Quaternion() if cache and not moi else (Basis(co, -1.75)).get_rotation_quaternion() * Quaternion(); if not (cache and not moi): o.p.y += .042
@@ -135,7 +135,7 @@ func _placer() -> void:
 		_pile(cible, place(i, .86, -.17), p.jetons, 14); _pile(cible, place(i, .58 if not demi else .52), p.mise, 14)
 		if p.get("d", false): _donneur.visible = true; _donneur.position = place(i, .72, .13)
 	var c: Array = vue.get("c", [])
-	for k in c.size(): var o: Dictionary = _obj(_cartes, "c%d" % k, func() -> Node3D: return Objets.piece(Materiel.carte(-1), Materiel.mat_carte()), pioche, n * .06); n += 1; (o.n as MeshInstance3D).mesh = Materiel.carte(c[k]); var larg := .078; o.p = ici + (Vector3((k - (maxi(c.size(), 5 if vue.j == "Poker" else 1) - 1) * .5) * larg, .002 + k * .0006, 0) if not demi else Vector3((k - (c.size() - 1) * .5) * larg, .002, -.17)); var tourne := _angle_centre(); o.q = (Basis(Vector3.UP, tourne) * (Basis() if c[k] >= 0 else Basis(Vector3.BACK, PI))).get_rotation_quaternion(); o.e = 1.2; if vue.j == "Le Seau": o.p = ici + Vector3((k - (c.size() - 1) * .5) * (.03 if c[k] < 0 else larg), .002 + k * .001, 0)
+	for k in c.size(): var o: Dictionary = _obj(_cartes, "c%d" % k, func() -> Node3D: return Objets.piece(Materiel.carte(-1), Materiel.mat_carte()), pioche, n * .06); n += 1; (o.n as MeshInstance3D).mesh = Materiel.carte(c[k]); var larg := .100; o.p = ici + (Vector3((k - (maxi(c.size(), 5 if vue.j == "Poker" else 1) - 1) * .5) * larg, .002 + k * .0006, 0) if not demi else Vector3((k - (c.size() - 1) * .5) * larg, .002, -.17)); var tourne := _angle_centre(); o.q = (Basis(Vector3.UP, tourne) * (Basis() if c[k] >= 0 else Basis(Vector3.BACK, PI))).get_rotation_quaternion(); o.e = 1.5; if vue.j == "Le Seau": o.p = ici + Vector3((k - (c.size() - 1) * .5) * (.03 if c[k] < 0 else larg), .002 + k * .001, 0)
 	if vue.pot > 0: _pile(cible, ici + (Vector3(0, 0, .17) if _angle_centre() == 0. else Vector3(0, 0, -.17)), vue.pot, 26)
 	for d: Dictionary in [_cartes, _des, _gob]:
 		for k: Variant in d.keys(): if not d[k].vu: d[k].n.queue_free(); d.erase(k)
@@ -184,12 +184,12 @@ func _process(dt: float) -> void:
 	var a: bool = j.siege != null and places.any(func(i: int) -> bool: return jeu.sieges[i] == j.siege)
 	if a != assis:
 		assis = a; jeu.a_table = self if a else null if jeu.a_table == self else jeu.a_table; j.vise = a; j.p.visible = not a
-		if a: var d := ici - (j.siege as Transform3D).origin; j.lacet = atan2(-d.x, -d.z); j.tangage = -.42; pris = 0; if Carnet.d.jetons < 50 and not Reseau.seul(): Carnet.gagner(200 - Carnet.d.jetons); Reseau.ici.bourse(); Reseau.ici.dit.emit("La maison te remet à 200 jetons.")
+		if a: var d := ici - (j.siege as Transform3D).origin; j.lacet = atan2(-d.x, -d.z); j.tangage = -.50; pris = 0; if Carnet.d.jetons < 50 and not Reseau.seul(): Carnet.gagner(200 - Carnet.d.jetons); Reseau.ici.bourse(); Reseau.ici.dit.emit("La maison te remet à 200 jetons.")
 		_placer()
 	if not assis: return
 	_camera(dt); if j.actif: _touches(dt)
 func _camera(dt: float) -> void:
-	var j := jeu.joueur; var s: Transform3D = j.siege; var d := ici - s.origin; var c := atan2(-d.x, -d.z); j.lacet = c + clampf(wrapf(j.lacet - c, -PI, PI), -1.15, 1.15); j.tangage = clampf(j.tangage, -1.0, .35); var b := Basis(Vector3.UP, j.lacet) * Basis(Vector3.RIGHT, j.tangage); d.y = 0; var ou := Vector3(s.origin.x, ici.y + .54, s.origin.z) + d.normalized() * .20
+	var j := jeu.joueur; var s: Transform3D = j.siege; var d := ici - s.origin; var c := atan2(-d.x, -d.z); j.lacet = c + clampf(wrapf(j.lacet - c, -PI, PI), -1.15, 1.15); j.tangage = clampf(j.tangage, -1.0, .35); var b := Basis(Vector3.UP, j.lacet) * Basis(Vector3.RIGHT, j.tangage); d.y = 0; var ou := Vector3(s.origin.x, ici.y + .63, s.origin.z) + d.normalized() * .07
 	j.cam.global_position = j.cam.global_position.lerp(ou, 1. - exp(-dt * 7.)); j.cam.global_basis = j.cam.global_basis.slerp(b, 1. - exp(-dt * 16.)).orthonormalized(); j.cam.fov = lerpf(j.cam.fov, 62., 1. - exp(-dt * 5.)); j.p.visible = j.cam.global_position.distance_to(ou) > .35
 func libre() -> bool: return vue.is_empty()
 func veut_chiffres() -> bool: return libre() or vue.get("prendre", 0) > 0

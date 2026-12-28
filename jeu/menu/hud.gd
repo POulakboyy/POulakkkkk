@@ -19,7 +19,7 @@ func _rangee(l: Array, q: Vector2, e: float, a: float) -> void:   # [[touche, te
 func _jauge(q: Vector2, l: float, h: float, k: float, c: Color) -> void: var s := StyleBoxFlat.new(); s.set_corner_radius_all(int(h * .5)); s.bg_color = Color(.03, .02, .015, .62); bulle.draw_style_box(s, Rect2(q, Vector2(l, h))); if k > .02: s.bg_color = c; bulle.draw_style_box(s, Rect2(q, Vector2(maxf(l * k, h), h)))
 
 func _dessine() -> void:
-	var e := _ech(); var w := bulle.size
+	var e := _ech(); var w := bulle.size; if w.y < 200.: return
 	if actif:
 		_noms(e); if jeu.a_table != null: _table(jeu.a_table, e)
 		elif jeu.mode != null: _mode(e)
@@ -64,12 +64,12 @@ func _table(t: Table, e: float) -> void:
 		l.append([Jeu.touche("tomber"), "Se lever"]); _rangee(l, Vector2(w.x * .5, bas), e, 1.); return
 	for p: Dictionary in v.p:
 		if p.id == Reseau.moi() or c == null: continue
-		var o := t.tete(p.s) + Vector3(0, .34, 0); if c.is_position_behind(o): continue
+		var o := t.place(p.s, 1.0) + Vector3(0, .11, 0); if c.is_position_behind(o): continue
 		var q := c.unproject_position(o); q = q.clamp(Vector2(90, 70) * e, w - Vector2(90, 260) * e); var a := .42 if p.dehors else 1.; ecrit(q, Table.nom_de(p.id), 27 * e, Color(AMBRE if p.tour else CREME, a), .5); if v.j in ["Poker", "Blackjack"]: ecrit(q + Vector2(0, 27 * e), _nombre(p.jetons), 21 * e, Color(CREME, .8 * a), .5)
 		if p.parle != "": ecrit(q + Vector2(0, -32 * e), p.parle, 31 * e, Color(1., .90, .70, a), .5)
 		if p.tour and t._reste > 0.: _jauge(q + Vector2(-46, 9 if not v.j in ["Poker", "Blackjack"] else 36) * e, 92 * e, 5 * e, clampf(t._reste / 30., 0., 1.), AMBRE)
-	if v.txt != "": ecrit(Vector2(w.x * .5, 128 * e), Table.lire(v.txt), 38 * e, CREME, .5)
-	if v.pot > 0: ecrit(Vector2(w.x * .5, 174 * e), "Pot : %s" % _nombre(v.pot), 29 * e, AMBRE, .5)
+	if v.txt != "": ecrit(Vector2(w.x * .5, 96 * e), Table.lire(v.txt), 38 * e, CREME, .5)
+	if v.pot > 0: ecrit(Vector2(w.x * .5, 138 * e), "Pot : %s" % _nombre(v.pot), 29 * e, AMBRE, .5)
 	var l := []; var h := bas - 24 * e
 	for a: Array in v.get("act", []):
 		var x: String = a[2]; if a[0] in ["relancer", "miser"]: x = "%s %d" % [a[2], t.montant]
@@ -81,8 +81,8 @@ func _table(t: Table, e: float) -> void:
 		elif v.get("prendre", 0) > 0: _rangee([["1 à 5", "choisir une à trois cartes"]], Vector2(w.x * .5, h - 78 * e), e * .82, .85)
 		_rangee(l, Vector2(w.x * .5, bas), e, 1.); if t._reste > 0.: _jauge(Vector2(w.x * .5 - 170 * e, w.y - 30 * e), 340 * e, 7 * e, clampf(t._reste / 30., 0., 1.), AMBRE if t._reste > 8. else Color(1., .35, .2))
 	elif v.ph != "": ecrit(Vector2(w.x * .5, bas + 34 * e), v.get("txt2", ""), 28 * e, Color(CREME, .85), .5)
-	if not l.is_empty() and v.has("txt2"): ecrit(Vector2(42 * e, w.y - 42 * e), v.txt2, 27 * e, Color(CREME, .85))
-	if v.has("dit") and v.dit[0] > 0 and v.ph == "annonces": ecrit(Vector2(w.x * .5, 128 * e), "Dernière annonce : %d × %d" % [v.dit[0], v.dit[1]], 38 * e, CREME, .5)
+	if not l.is_empty() and v.has("txt2"): ecrit(Vector2(42 * e, w.y - 42 * e), v.txt2, 30 * e, Color(CREME, .95))
+	if v.has("dit") and v.dit[0] > 0 and v.ph == "annonces": ecrit(Vector2(w.x * .5, 138 * e), "Dernière annonce : %d × %d" % [v.dit[0], v.dit[1]], 38 * e, CREME, .5)
 	_touche(bulle, Vector2(w.x - 200 * e, w.y - 76 * e), Jeu.touche("tomber"), e * .9, .8); ecrit(Vector2(w.x - 146 * e, w.y - 45 * e), "Se lever", 25 * e, Color(CREME, .8))
 static func _nombre(n: int) -> String:
 	var s := str(absi(n)); var r := ""; for i in s.length(): r += s[i] + (" " if (s.length() - i) % 3 == 1 and i < s.length() - 1 else "")
@@ -127,9 +127,14 @@ func _process(dt: float) -> void:
 		if str(l) != _cle: _cle = str(l); _l = l; _a = minf(_a, .3)
 		var but := Vector2(bulle.size.x * .5, bulle.size.y * .86)
 		if jeu.invite_ou != Vector3.INF and c != null and not c.is_position_behind(jeu.invite_ou): but = c.unproject_position(jeu.invite_ou).clamp(bulle.size * Vector2(.18, .12), bulle.size * Vector2(.82, .86))
+		var j := jeu.joueur; var dos := c.unproject_position(j.global_position + Vector3(0, j.taille * .6, 0)) if c != null and j.siege == null else Vector2(-1e4, 0); var la := 0.; for x: Array in _l: la = maxf(la, large(x[1], 30 * _ech()) + 58 * _ech())
+		if absf(but.x - dos.x) < la * .5 + 60. * _ech() and but.y > dos.y - bulle.size.y * .22: but.x = dos.x + la * .5 + 78. * _ech()   # a cote du personnage, jamais sur son dos
 		_q = but if _a < .35 else _q.lerp(but, 1. - exp(-dt * 16.))
 	var p := {}
-	if actif: for s in jeu.stands: var x := s.panneau() if s.inscrit() or s is Petard or jeu.joueur != null and not s.offres(jeu.joueur.global_position).is_empty() else {}; if not x.is_empty() and (x.lignes.size() > 0 or x.txt != ""): p = x
+	if actif and jeu.joueur != null: for s in jeu.stands:
+		var loin := jeu.joueur.global_position.distance_to(s.ou()); if loin > 5. and Reseau.seul() and s.inscrit() and jeu.mode != s: s.demander("sortir")
+		if jeu.mode != null and jeu.mode != s or loin > 9. and not s.a_moi(): continue
+		var x := s.panneau() if s.inscrit() or s is Petard or not s.offres(jeu.joueur.global_position).is_empty() else {}; if not x.is_empty() and (x.lignes.size() > 0 or x.txt != ""): p = x
 	if not p.is_empty(): _panneau = p
 	_pan = move_toward(_pan, 0. if p.is_empty() else 1., dt * 3.); if _jetons < 0.: _jetons = Carnet.d.jetons
 	_jetons = lerpf(_jetons, Carnet.d.jetons, 1. - exp(-dt * 5.)); if absf(_jetons - Carnet.d.jetons) < .6: _jetons = Carnet.d.jetons

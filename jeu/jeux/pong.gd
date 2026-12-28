@@ -3,17 +3,18 @@ class_name Pong extends Stand
 const C := Vector3(-7.75, .76, -11.2); const L := .98; const l_ := .38; const R := .0195; const GR := .044; const GH := .112
 var _g := [[], []]; var balle: MeshInstance3D; var sim := {}; var lacet := 0.0; var haut := .0; var force := 0.0; var _t := 0.0; var _attend := 0.0; var _bu := {}
 func _init(j: Jeu) -> void:
-	super(j, "Pong"); var bois := Objets.matiere("vivant", {"teinte": Color("6a4024"), "rug": .34}); var noir := Objets.matiere("vivant", {"teinte": Color("1a1614"), "rug": .5, "metal": .6}); var clair := Objets.matiere("vivant", {"teinte": Color("cdb48a"), "rug": .5})
+	super(j, "Pong"); var bois := Objets.matiere("vivant", {"teinte": Color("8f5f38"), "rug": .34, "emission": .10}); var noir := Objets.matiere("vivant", {"teinte": Color("1a1614"), "rug": .5, "metal": .6}); var clair := Objets.matiere("vivant", {"teinte": Color("dcc59c"), "rug": .5, "emission": .10})
 	for i in 5: _boite(Vector3(l_ * 2. / 5. - .006, .034, L * 2.), C + Vector3((i - 2) * l_ * 2. / 5., -.017, 0), bois)
 	for s: float in [-1., 1.]:
 		_boite(Vector3(.020, .046, L * 2. + .04), C + Vector3(s * (l_ + .010), -.022, 0), clair); _boite(Vector3(l_ * 2. + .04, .046, .020), C + Vector3(0, -.022, s * (L + .010)), clair); _boite(Vector3(l_ * 1.7, .03, .03), C + Vector3(0, -.055, s * .7), noir)
 		for x: float in [-1., 1.]: var p := Objets.piece(Objets.tourner(Objets.V([[.021, 0], [.022, .01], [.016, .03], [.014, .70]]), 14), noir); p.position = Vector3(C.x + x * l_ * .82, 0, C.z + s * .7); add_child(p)
 	var st := StaticBody3D.new(); var f := CollisionShape3D.new(); var b := BoxShape3D.new(); b.size = Vector3(l_ * 2., C.y, L * 2.); f.shape = b; st.position = Vector3(C.x, C.y * .5, C.z); st.add_child(f); add_child(st)
 	for c in 2:
-		for i in 6: var n := Node3D.new(); n.add_child(Objets.piece(Objets.tourner(Objets.V([[0, .002], [.030, .002], [.032, 0], [.033, .004], [.0345, .03], [.035, .032], [.043, .108], [.0455, .110], [.0452, .113], [.042, .112], [.0335, .012], [0, .010]]), 30), Objets.matiere("vivant", {"teinte": Color("8e2a22") if c == 0 else Color("1c4f5c"), "rug": .3}))); var li := Objets.piece(Objets.tourner(Objets.V([[0, .052], [.0365, .052]]), 24), Objets.matiere("vivant", {"teinte": Color("d8941c"), "rug": .08, "emission": .2})); n.add_child(li); n.position = pos_gobelet(c, i); add_child(n); _g[c].append(n)
+		for i in 6: var n := Node3D.new(); n.add_child(Objets.piece(Objets.tourner(Objets.V([[0, .002], [.030, .002], [.032, 0], [.033, .004], [.0345, .03], [.035, .032], [.043, .108], [.0455, .110], [.0452, .113], [.042, .112], [.0335, .012], [0, .010]]), 30), Objets.matiere("vivant", {"teinte": Color("c03427") if c == 0 else Color("2b7f95"), "rug": .3, "emission": .24}))); var li := Objets.piece(Objets.tourner(Objets.V([[0, .052], [.0365, .052]]), 24), Objets.matiere("vivant", {"teinte": Color("d8941c"), "rug": .08, "emission": .55})); n.add_child(li); n.position = pos_gobelet(c, i); add_child(n); _g[c].append(n)
 	balle = Objets.piece(SphereMesh.new(), Objets.matiere("vivant", {"teinte": Color("f3ead2"), "rug": .3})); (balle.mesh as SphereMesh).radius = R; (balle.mesh as SphereMesh).height = R * 2; balle.visible = false; add_child(balle); neuf()
 func _boite(t: Vector3, p: Vector3, m: Material) -> void: var b := BoxMesh.new(); b.size = t; var o := Objets.piece(b, m); o.position = p; add_child(o)
 static func pos_gobelet(c: int, i: int) -> Vector3: var r := 0 if i < 3 else 1 if i < 5 else 2; var k: int = i - [0, 3, 5][r]; var s := -1. if c == 0 else 1.; return C + Vector3((k - (2 - r) * .5) * .094, 0, s * (L - .10 - r * .082))   # c : le camp dont ce sont les gobelets
+func ou() -> Vector3: return Vector3(C.x, 0, C.z)
 func titre() -> String: return "Gobelets"
 func places_max() -> int: return 2
 func neuf() -> void: e.t = 0; e.n = 2; e.v = [63, 63]; e.fini = false

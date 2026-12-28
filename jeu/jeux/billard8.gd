@@ -2,6 +2,7 @@ class_name Billard8 extends Stand
 ## Les regles du billard a huit billes et le partage des coups. Chaque machine calcule le meme coup ; l'hote tranche a la fin.
 var b: Billard; var _joue := false; var _tireur := 0
 func _init(j: Jeu, t: Billard) -> void: super(j, "Billard8"); b = t; neuf()
+func ou() -> Vector3: return b.position
 func titre() -> String: return "Billard"
 func places_max() -> int: return 2
 func libre() -> bool: return e.l.size() < 2

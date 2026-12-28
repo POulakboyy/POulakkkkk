@@ -4,6 +4,7 @@ const MISE := 50
 var jeu: Jeu; var e := {"l": [], "t": 0, "txt": "", "fini": false}; var actif := false  # actif : ma main est dessus
 func _init(j: Jeu, nom: String) -> void: jeu = j; name = nom; physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 func titre() -> String: return ""
+func ou() -> Vector3: return Vector3.ZERO   # ou se trouve le jeu
 func places_max() -> int: return 8
 func neuf() -> void: pass          # remet le jeu a zero pour les inscrits
 func traiter(_id: int, _a: String, _v: Variant) -> void: pass

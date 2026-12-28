@@ -19,7 +19,7 @@ static func seul() -> bool: return ici == null or ici.membres.size() < 2
 static func maitre() -> bool: return ici == null or not ici.en_ligne or ici.heberge   # cette machine tient la verite des parties
 func bourse() -> void: if en_ligne: ma_bourse.rpc(int(Carnet.d.jetons))
 @rpc("any_peer", "call_local", "reliable") func ma_bourse(n: int) -> void: var id := multiplayer.get_remote_sender_id(); if membres.has(id): membres[id].jetons = clampi(n, 0, 99999999)
-static func nom(id: int) -> String: return ici.membres[id].nom if ici != null and ici.membres.has(id) else "?"
+static func nom(id: int) -> String: return ici.membres[id].nom if ici != null and ici.membres.has(id) else propre(Reglages.d.prenom, Reglages.d.animal) if id == moi() else "?"
 static func horloge() -> int: return Time.get_ticks_msec() + (ici._avance if ici != null else 0)   # la meme heure pour tous, celle de l'hote
 func profil() -> Dictionary: var e: String = jeu.joueur.p.espece if jeu.joueur != null else Reglages.d.animal; var t: Variant = Reglages.d.tenue.get(e); return {"nom": propre(Reglages.d.prenom, e), "animal": e, "pieces": (t[0] if t != null else Perso.TENUES[e][0]), "teintes": (t[1] if t != null else Perso.TENUES[e][1]), "jetons": Carnet.d.jetons}
 static func propre(n: String, e := "lapin") -> String:
