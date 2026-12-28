@@ -283,7 +283,7 @@ func jouer_billard(dt: float) -> void:
 		if Input.is_action_pressed("agir"): tir = minf(tir + dt * .75, 1.)
 		elif tir > .03: for s in stands: if s is Billard8: s.demander("tirer", [angle, tir]); tir = -.35
 	if tir < 0.: tir = minf(tir + dt * 1.2, 0.)
-	j.global_position = poser_billard(j, queue, angle, tir, pret, dt)
+	j.global_position = poser_billard(j, queue, angle, tir, pret, dt); j.p.visible = false   # la tete d un ours boucherait la vue
 	var v := billard.viser(Vector2(cos(angle), sin(angle))); ligne.visible = pret and tir >= 0.; var lg: float = v[0]; ligne.global_transform = Transform3D(Basis(Vector3.UP, atan2(d.x, d.z)).scaled_local(Vector3(.0022, .0008, lg)), b + d * lg * .5 - Vector3(0, Billard.R - .001, 0))
 	var cp := b - d * (.60 + .14 * maxf(tir, 0.)) + Vector3(0, .47, 0); j.cam.global_position = j.cam.global_position.lerp(cp, 1. - exp(-dt * 6.)); j.cam.global_basis = j.cam.global_basis.slerp(Basis.looking_at(b + d * .42 - j.cam.global_position), 1. - exp(-dt * 7.)).orthonormalized()
 func poser_billard(j: Marcheur, canne: Node3D, a: float, t: float, pret: bool, dt: float) -> Vector3:

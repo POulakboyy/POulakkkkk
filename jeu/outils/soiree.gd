@@ -15,8 +15,9 @@ func _ready() -> void:
 	for k in 60: if J.invites.is_empty(): await att(.2)
 	await att(.6); dire("a deux : %d membres, %d habitues" % [R.membres.size(), J.potes.size()], R.membres.size() == 2 and J.potes.is_empty() and J.invites.size() == 1); if J.invites.is_empty(): finir(); return
 	autre = J.invites.keys()[0]; var g: Invite = J.invites[autre]; dire("je vois %s, %s" % [g.nom, g.p.espece], g.nom == ("Simone" if hote else "Marcel") and g.p.espece == ("chat" if hote else "ours"))
-	for x: String in ["_vehicule", "_personnel", "_maison", "_defis", "_positions", "_gestes", "_bousculer", "_coups", "_bar", "_table", "_triche", "_poker", "_flechettes", "_gobelets", "_billard", "_petard", "_ballon", "_radio", "_telephone", "_voix", "_depart"]:
-		if o.has("seul") and not x in ("_" + str(o.seul)).split(",") and x != "_depart": continue
+	for x: String in ["_vehicule", "_personnel", "_maison", "_defis", "_positions", "_gestes", "_bousculer", "_coups", "_bar", "_table", "_triche", "_poker", "_flechettes", "_gobelets", "_billard", "_petard", "_ballon", "_radio", "_telephone", "_voix", "_fermeture", "_depart"]:
+		var l := ("_" + str(o.get("seul", ""))).split(","); if x == "_fermeture" and not x in l or x == "_depart" and "_fermeture" in l: continue
+		if o.has("seul") and not x in l and x != "_depart": continue
 		await rdv(); print("-- ", x.substr(1)); await call(x, g if is_instance_valid(g) else null)
 	finir()
 func finir() -> void: print("FIN ", rate, " rate"); get_tree().quit()
@@ -84,7 +85,7 @@ func _positions(g: Invite) -> void:
 	aller(-1. if hote else 1., 4.6, 0.); await att(1.); var q := Vector3(1. if hote else -1., 0, 4.6); dire("place juste a %.3f m" % Vector2(g.global_position.x - q.x, g.global_position.z - q.z).length(), Vector2(g.global_position.x - q.x, g.global_position.z - q.z).length() < .06)
 	Input.action_press("avancer"); J.joueur.lacet = 0.; await att(.8); dire("il marche, vitesse %.1f" % g.p.vitesse.length(), g.p.vitesse.length() > .8); Input.action_release("avancer"); await att(.5)
 func _gestes(g: Invite) -> void:
-	aller(-1. if hote else 1., 4.6, 0.); await att(.5); J.joueur.p.gesticuler(1 if hote else 3); dire("geste recu", await jusque(func() -> bool: return g.p.geste >= 24 if hote else g.p.geste == 1, 1.5)); J.mains.servir(not hote); J.mains.allumer(hote); await att(1.); dire("verre et fumee vus", g.mains.verre != null and g.mains.fume != null and (g.mains.bois.r != Boisson.BIERE) == hote); J.mains.poser(); J.mains.allumer(hote); await att(.8); dire("mains vides vues", g.mains.verre == null and g.mains.fume == null)
+	aller(-1. if hote else 1., 4.6, 0.); await att(.5); J.joueur.p.gesticuler(1 if hote else 3); dire("geste recu", await jusque(func() -> bool: return g.p.geste >= 24 if hote else g.p.geste == 1, 1.5)); J.mains.servir(not hote); J.mains.allumer(hote); await rdv(); await att(1.); dire("verre et fumee vus", g.mains.verre != null and g.mains.fume != null and (g.mains.bois.r != Boisson.BIERE) == hote); await rdv(); J.mains.poser(); J.mains.allumer(hote); await rdv(); await att(.8); dire("mains vides vues", g.mains.verre == null and g.mains.fume == null)
 	if J.joueur.p.geste >= 24: J.joueur.p.gesticuler(3)
 func _bousculer(g: Invite) -> void:
 	aller(0., 4.2 if hote else 5.1, 0. if hote else PI); await att(1.)
@@ -235,6 +236,9 @@ func _voix(g: Invite) -> void:
 		await att(.4)
 func _personnel(_g: Variant) -> void:
 	J.joueur.aller(Transform3D(Basis(), Vector3(-1.5 if hote else 1.5, .02, -3.))); await att(.6); var x: Personnel = J.find_child("Personnel", false, false) as Personnel; dire("le chat du jukebox est la", x != null and x.dj != null)
+func _fermeture(_g: Variant) -> void:   # l'hote ferme pour de vrai, par le menu : l'invite garde le palmares et rentre chez lui
+	if hote: J.defis.soiree[autre] = {"gifles": 3., "depart": 0}; await P._au_revoir(); R.quitter(); await att(.5); dire("ferme", not R.en_ligne); return
+	dire("palmares recu a la fermeture", await jusque(func() -> bool: return J.souvenirs.palm.get("l", []).size() >= 1, 5.)); dire("rentre chez moi quand l'hote ferme", await jusque(func() -> bool: return not R.en_ligne and J.potes.size() == 4, 12.))
 func _depart(_g: Variant) -> void:
 	if not hote: R.quitter(); await att(.5); dire("rentre chez moi avec les habitues", J.invites.is_empty() and J.potes.size() == 4 and not R.en_ligne)
 	else: dire("il est parti, les habitues reviennent", await jusque(func() -> bool: return J.invites.is_empty() and J.potes.size() == 4, 5.))

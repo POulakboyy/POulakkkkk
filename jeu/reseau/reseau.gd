@@ -101,8 +101,8 @@ func rejoindre(c: String) -> void:
 func _echec(raison: String) -> void:
 	if en_ligne: quitter(); coupe.emit(raison)
 func quitter() -> void:
-	var etait := en_ligne; var m := moi(); _essai += 1
-	for id: int in membres.keys(): if id != m: jeu.partir(id)
+	var etait := en_ligne; _essai += 1
+	for id: int in membres.keys(): if jeu.invites.has(id): jeu.partir(id)   # la ligne peut deja etre coupee : on ne demande plus son numero
 	if multiplayer.multiplayer_peer is ENetMultiplayerPeer: multiplayer.multiplayer_peer.close()
 	multiplayer.multiplayer_peer = OfflineMultiplayerPeer.new(); en_ligne = false; heberge = false; ouvert = false; membres = {}; code = ""; _avance = 0; _rtt = 9999; _ecoute.close(); _ferme = true
 	if etait and jeu.is_inside_tree(): jeu.remettre(); jeu.revenir_si_seul()
