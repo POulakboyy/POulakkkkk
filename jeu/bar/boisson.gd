@@ -5,7 +5,7 @@ const VERRES := [40., 18., 14., 12.]   # pinte, verre haut, verre bas, coupe : c
 const DECOS := ["rien", "menthe", "rondelle", "ombrelle"]; const PIQUANT := 11; const BIERE := 255
 const RECETTES := [["Mojito", 1, {0: 4, 5: 3, 9: 9}, 3, 1, true], ["Gin fizz", 1, {1: 4, 5: 3, 9: 9}, 2, 2, true], ["Cuba libre", 1, {0: 4, 10: 11, 5: 1}, 3, 2, false], ["Tequila sunrise", 1, {3: 4, 4: 10, 7: 2}, 2, 3, false], ["Cosmopolitan", 3, {2: 4, 6: 4, 5: 2}, 0, 2, true], ["Mojito sans alcool", 1, {5: 3, 8: 1, 9: 12}, 3, 1, true], ["Shirley Temple", 1, {9: 13, 7: 2}, 2, 3, false], ["Coucher de soleil", 2, {4: 8, 6: 3, 7: 1}, 2, 2, false], ["Diabolo menthe", 1, {9: 13, 8: 3}, 0, 0, true], ["Cola citron", 2, {10: 10, 5: 1}, 3, 2, false]]
 static func alcoolisee(r: int) -> bool: return RECETTES[r][2].keys().any(func(i: int) -> bool: return INGR[i][2] > 0.)
-static func nom(d: Dictionary) -> String: return "Une bière" if d.r == BIERE else RECETTES[d.r][0] if d.r < RECETTES.size() else "Un mélange maison"
+static func nom(d: Dictionary) -> String: return "Un cornet de frites" if d.r == Friterie.FRITES else "Une bière" if d.r == BIERE else RECETTES[d.r][0] if d.r < RECETTES.size() else "Un mélange maison"
 static func _moyenne(q: Array, lourd: float) -> Color:   # les couleurs s'absorbent l'une l'autre, comme de vrais liquides
 	var s := Vector3.ZERO; var t := 0.
 	for i in q.size():

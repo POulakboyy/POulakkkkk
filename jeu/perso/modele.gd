@@ -53,4 +53,6 @@ func _assembler(pieces: Array, hauteurs: Array) -> ArrayMesh:
 	var m := ArrayMesh.new(); _mailles[cle] = m
 	if v.is_empty(): return m
 	var a := []; a.resize(Mesh.ARRAY_MAX); a[Mesh.ARRAY_VERTEX] = v; a[Mesh.ARRAY_NORMAL] = n; a[Mesh.ARRAY_CUSTOM0] = c; a[Mesh.ARRAY_CUSTOM1] = s; a[Mesh.ARRAY_BONES] = os; a[Mesh.ARRAY_WEIGHTS] = pd; a[Mesh.ARRAY_INDEX] = ix
-	m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a, [], {ECARTS[0]: lo[0], ECARTS[1]: lo[1], ECARTS[2]: lo[2]}, Mesh.ARRAY_CUSTOM_RGBA_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT | Mesh.ARRAY_CUSTOM_R_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM1_SHIFT); return m
+	var loin := {}; var der := ix.size()
+	for k in 3: if lo[k].size() < der and not lo[k].is_empty(): loin[ECARTS[k]] = lo[k]; der = lo[k].size()
+	m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a, [], loin, Mesh.ARRAY_CUSTOM_RGBA_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT | Mesh.ARRAY_CUSTOM_R_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM1_SHIFT); return m

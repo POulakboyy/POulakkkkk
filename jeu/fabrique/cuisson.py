@@ -67,6 +67,8 @@ from mathutils import Vector, Matrix
 bpy.ops.wm.open_mainfile(filepath=OUT+"/villa.blend"); D = bpy.data; scn = bpy.context.scene; N = int(sys.argv[2])
 if os.path.exists(OUT+"/ciel4k.exr"):
     nt = scn.world.node_tree; e = next((n for n in nt.nodes if n.type == 'TEX_ENVIRONMENT'), None) or nt.nodes.new("ShaderNodeTexEnvironment"); e.image = D.images.load(OUT+"/ciel4k.exr"); nt.links.new(e.outputs[0], next(n for n in nt.nodes if n.type == 'BACKGROUND').inputs[0])
+if os.environ.get("SCENE") == "quartier":   # la rue n'est pas encore dans la nuit : le ciel l'eclaire plus qu'il ne se montre
+    nt = scn.world.node_tree; bg = next(n for n in nt.nodes if n.type == 'BACKGROUND'); e = next(n for n in nt.nodes if n.type == 'TEX_ENVIRONMENT'); h = nt.nodes.new("ShaderNodeHueSaturation"); h.inputs["Saturation"].default_value = .62; nt.links.new(e.outputs[0], h.inputs["Color"]); nt.links.new(h.outputs[0], bg.inputs[0]); lp = nt.nodes.new("ShaderNodeLightPath"); ma = nt.nodes.new("ShaderNodeMath"); ma.operation = 'MULTIPLY_ADD'; ma.inputs[1].default_value = -3.6; ma.inputs[2].default_value = 4.6; nt.links.new(lp.outputs["Is Camera Ray"], ma.inputs[0]); nt.links.new(ma.outputs[0], bg.inputs[1])
 scn.cycles.samples = N; scn.cycles.use_adaptive_sampling = False
 def incliner(i):
     for m in D.materials:

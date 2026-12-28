@@ -1,6 +1,6 @@
 class_name Garage extends Node3D
 ## Les engins de la rue : qui est assis ou, qui conduit, les chocs, le plongeon, l'arrivee des amis. L'hote attribue les places.
-const PARC := [["voiture", 0, Vector3(15.9, 0., -9.6), PI], ["moto", 6, Vector3(12., 0., -1.6), PI * .80], ["voiture", 1, Vector3(15.9, 0., -3.6), PI], ["moto", 2, Vector3(12., 0., .4), PI * .80], ["voiture", 4, Vector3(-19., 0., 28.6), PI / 2], ["moto", 5, Vector3(-24.5, 0., 36.2), .3]]
+const PARC := [["voiture", 0, Vector3(15.9, 0., -9.6), PI], ["moto", 6, Vector3(12., 0., -1.6), PI * .80], ["voiture", 1, Vector3(15.9, 0., -3.6), PI], ["moto", 2, Vector3(12., 0., .4), PI * .80], ["voiture", 4, Vector3(-19., 0., 28.6), PI / 2], ["moto", 5, Vector3(-24.5, 0., 36.2), .3], ["voiture", 3, Vector3(-61.45, 0., 9.1), 0.], ["voiture", 7, Vector3(46.2, 0., 9.1), 0.], ["moto", 1, Vector3(65.7, 0., 8.3), 0.], ["voiture", 6, Vector3(48.2, 0., 33.05), PI], ["voiture", 5, Vector3(-25.3, 0., 8.3), 0.]]; const VOISINS := [9, 10]
 var jeu: Jeu; var engins: Array[Vehicule] = []; var _t := 0.; var _depart := Transform3D(Basis(Vector3.UP, PI / 2), Vector3(0, .1, 58.5)); var _heurte := 0.; var trajet := 0
 const PLEIN := 40
 func _init(j: Jeu) -> void:
@@ -22,6 +22,7 @@ func _places(i: int, l: Array, peint: int) -> void:
 	var v := engins[i]; var avant := v.occupants.duplicate(); var pil := v.pilote(); for k in v.occupants.size(): v.occupants[k] = int(l[k]) if k < l.size() else 0
 	for k in avant.size():
 		var g := jeu.qui(int(avant[k])) if avant[k] != 0 else null; if g != null and not int(avant[k]) in v.occupants and g.monture == v: g.demonter()
+	if i in VOISINS and pil == 0 and v.pilote() > 0: v.alarme = 9.
 	if v.pilote() != pil: v._e.clear(); v._base = INF; v.gaz = 0.; v.klaxon = false; _equiper(v); if v.pilote() != 0: Son.bruit("demarre_" + v.genre, v.vue.origin, .8)
 	if peint != v.peinture and peint >= 0 and peint < Vehicule.PEINTURES.size(): v.peinture = peint; Vehicule.peindre(v.mat, peint); Son.bruit("souffle", v.vue.origin, .8); for q in 22: jeu.fumee.souffler(v.vue * Vector3(randf_range(-.9, .9), randf_range(.3, 1.), randf_range(-1.7, 1.7)), Vector3(randf() - .5, .5, randf() - .5), .16, 1.1, .35)
 func m_equiper() -> void: equipe.rpc(str(Carnet.d.klaxon), str(Carnet.d.neon))
@@ -40,6 +41,9 @@ func demander(a: String, i: int, x := 0) -> void: demande.rpc_id(1, a, i, x)
 		"monter":
 			if x < 0 or x >= v.occupants.size() or v.occupants[x] != 0: return
 			_sortir(id); l = v.occupants.duplicate(); l[x] = id
+		"virer":   # le conducteur vole d'un cote, on s'installe de l'autre
+			if v.occupants[0] >= 0 or jeu.qui(id) == null or jeu.qui(id).global_position.distance_to(v.global_position) > 4.5: return
+			ejecte.rpc(i, v.occupants[0], id); _sortir(id); l = v.occupants.duplicate(); l[0] = id
 		"descendre": l = l.map(func(q: int) -> int: return 0 if q == id else q)
 		"peindre": if not v.vide() and not id in l: return
 		"remettre": _redresser(v); return
@@ -52,6 +56,10 @@ func demander(a: String, i: int, x := 0) -> void: demande.rpc_id(1, a, i, x)
 	places.rpc(i, l, v.peinture if a != "peindre" else posmod(x, Vehicule.PEINTURES.size()))
 func _sortir(id: int) -> void:
 	for v in engins: if id in v.occupants: places.rpc(v.n, v.occupants.map(func(q: int) -> int: return 0 if q == id else q), v.peinture)
+@rpc("authority", "call_local", "reliable") func ejecte(i: int, qui: int, par: int) -> void:
+	var g := jeu.trafic.qui(qui); var v := engins[i]; if g == null: return
+	var c := (v.vue.basis.x * (1. if (v.T.places[0] as Vector3).x >= 0. else -1.)); g.fache = 0.; if g.monture == v: g.demonter(true)
+	g.p.tomber(c * 3.4 + v.vitesse * .6 + Vector3(0, 4.2, 0), v.vue.basis.z * -4.); Son.bruit("voix_" + g.p.espece, g.p.levres(), 1.); Son.bruit("portiere", v.vue.origin, 1.); Reseau.ici.dit.emit("%s a pris la voiture de %s." % [Reseau.nom(par), Trafic.nom(qui)] if par != Reseau.moi() else "%s va se souvenir de toi." % Trafic.nom(qui)); jeu.emotion("rire", v.vue.origin)
 func parti(id: int) -> void: if Reseau.maitre(): _sortir(id)
 @rpc("authority", "call_local", "reliable") func turbo(i: int, d: float) -> void: if i >= 0 and i < engins.size(): engins[i].turbo = d; Son.bruit("bulles", engins[i].vue.origin, .7)
 func _redresser(v: Vehicule) -> void: var b := Basis(Vector3.UP, atan2(v.global_basis.z.x, v.global_basis.z.z)); teleporte.rpc(v.n, Transform3D(b, v.global_position + Vector3(0, .5, 0)))
@@ -65,7 +73,7 @@ func rapatrier(i: int) -> void:   # la depanneuse la ramene devant la maison ; i
 	engins[i].placer(Transform3D(t.basis.orthonormalized(), t.origin)); Son.bruit("treuil", t.origin, .7)
 @rpc("any_peer", "call_remote", "unreliable_ordered", 5) func roule(i: int, b: PackedByteArray) -> void:
 	if i < 0 or i >= engins.size(): return
-	var de := multiplayer.get_remote_sender_id(); var p := engins[i].pilote(); if de == p or p == 0 and de == 1: engins[i].recevoir(b)
+	var de := multiplayer.get_remote_sender_id(); var p := engins[i].pilote(); if de == p or p <= 0 and de == 1: engins[i].recevoir(b)
 @rpc("any_peer", "call_local", "reliable") func choque(i: int, v: Vector3, f: float) -> void:
 	if i < 0 or i >= engins.size() or not v.is_finite() or not is_finite(f): return
 	var e := engins[i]; Son.bruit("tole", e.vue.origin, clampf(f, .2, 1.)); jeu.choc(e.vue.origin, clampf(f, 0., 1.)); jeu.emotion("peur", e.vue.origin)
@@ -73,7 +81,7 @@ func rapatrier(i: int) -> void:   # la depanneuse la ramene devant la maison ; i
 @rpc("any_peer", "call_local", "reliable") func plonge(i: int, f: float) -> void:
 	if i < 0 or i >= engins.size() or not is_finite(f): return
 	var e := engins[i]; var o := e.vue.origin; f = clampf(f, .3, 2.); for k in 7: jeu.eau.eclabousser(Vector3(clampf(o.x + randf_range(-1., 1.), -4.8, 4.8), Eau.Y, clampf(o.z + randf_range(-1.2, 1.2), -13.6, -9.2)), f)
-	Son.bruit("plouf", o, 1.2); Son.bruit("plouf", o + Vector3(1, 0, 0), 1.); Son.bruit("bulles", o, 1.); jeu.choc(o, .7); jeu.emotion("rire", o); var p := e.pilote(); if p != 0: jeu.defis.compte(p, "creneaux"); Reseau.ici.dit.emit("%s s'est garé dans la piscine." % Reseau.nom(p)); if p == Reseau.moi(): Carnet.d.piscine = int(Carnet.d.get("piscine", 0)) + 1; Carnet.ecrire()
+	Son.bruit("plouf", o, 1.2); Son.bruit("plouf", o + Vector3(1, 0, 0), 1.); Son.bruit("bulles", o, 1.); jeu.choc(o, .7); jeu.emotion("rire", o); var p := e.pilote(); if p > 0: jeu.defis.compte(p, "creneaux"); Reseau.ici.dit.emit("%s s'est garé dans la piscine." % Reseau.nom(p)); if p == Reseau.moi(): Carnet.d.piscine = int(Carnet.d.get("piscine", 0)) + 1; Carnet.ecrire()
 
 func vider() -> void:   # soiree en ligne finie : chacun retrouve son quartier
 	for v in engins: v.occupants = v.occupants.map(func(q: int) -> int: return 0); v._e.clear()
@@ -97,7 +105,7 @@ func sauter_trajet() -> void:
 # ------------------------------------------------------------------ a chaque image
 func _physics_process(dt: float) -> void:
 	var j := jeu.joueur; if j == null: return
-	_heurte -= dt; var victimes: Array[Marcheur] = [j]; victimes.append_array(jeu.potes)
+	_heurte -= dt; var victimes: Array[Marcheur] = [j]; victimes.append_array(jeu.potes); if jeu.trafic != null: victimes.append_array(jeu.trafic.gens)
 	for v in engins:   # etre renverse se decide chez celui qui prend le choc
 		var s := v.vitesse.length(); if s < 2.6: continue
 		for g in victimes:
@@ -135,9 +143,11 @@ func conduire(j: Joueur) -> Array:   # au volant ou passager : ce qu'on peut fai
 	var l := [["utiliser", "Descendre" if v.vitesse.length() < 2. else "Sauter en marche", demander.bind("descendre", v.n)]]
 	if j.place == 0:
 		var s := Input.get_vector("gauche", "droite", "avancer", "reculer") if j.actif and not (Roue.ici != null and Roue.ici.ouverte) else Vector2.ZERO; var g := -s.y; if Manette.active: var t := Input.get_action_strength("agir") - Input.get_action_strength("pousser"); g = t if absf(t) > .05 else g
-		v.gaz = clampf(g, -1., 1.); v.braque = move_toward(v.braque, -s.x, get_process_delta_time() * (3.4 if s.x != 0. else 5.)); v.frein_main = j.actif and Input.is_action_pressed("sauter"); v.klaxon = j.actif and Input.is_action_pressed("danser")
+		v.gaz = clampf(g, -1., 1.) if not jeu.course.bloque() else 0.; v.braque = move_toward(v.braque, -s.x, get_process_delta_time() * (3.4 if s.x != 0. else 5.)); v.frein_main = j.actif and Input.is_action_pressed("sauter") or jeu.course.bloque(); v.klaxon = j.actif and Input.is_action_pressed("danser")
 		l.append(["danser", "Klaxonner", func() -> void: pass]); l.append(["choix2", "Éteindre les phares" if v.phares else "Allumer les phares", func() -> void: v.phares = not v.phares; Son.bruit("bouton", v.vue.origin, .6)])
-		if trajet > 0: l.append(["choix3", "Arriver tout de suite", sauter_trajet])
+		if (jeu.course.e.ph == "" or jeu.course.e.fini) and v.vitesse.length() < 2.5 and jeu.course.sur_la_ligne(v): l.append(["choix3", "Lancer une course, deux tours", jeu.course.demander.bind("lancer")])
+		elif jeu.course.inscrit() and not jeu.course.e.fini: l.append(["choix3", "Abandonner la course", jeu.course.demander.bind("abandon")])
+		elif trajet > 0: l.append(["choix3", "Arriver tout de suite", sauter_trajet])
 		elif v.turbo <= 0. and v.vitesse.length() < 1.5 and minf(Vector2(v.vue.origin.x + 31.1, v.vue.origin.z - 31.).length(), Vector2(v.vue.origin.x + 24.9, v.vue.origin.z - 31.).length()) < 4.2: l.append(["choix3", "Super plein, %d jetons" % PLEIN, func() -> void: if Catalogue.payer(PLEIN): demander("plein", v.n)])
 		if v.noyee: l.append(["choix3", "Appeler la dépanneuse", demander.bind("depanneuse", v.n)])
 		elif v.renversee > 1.: l.append(["choix3", "Remettre sur ses roues", demander.bind("remettre", v.n)])

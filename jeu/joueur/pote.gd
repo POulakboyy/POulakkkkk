@@ -23,15 +23,16 @@ func _vivre(dt: float) -> void:   # ils causent entre eux, rient, et rendent les
 		_dit = randf_range(1.3, 3.2); Son.bruit("voix_" + p.espece, p.levres(), .16); for g: Pote in l: if g._dit <= 0.: g._ecoute = self
 		_ecoute = l.pick_random() if (l.pick_random() as Pote)._dit <= 0. else null; get_tree().create_timer(_dit).timeout.connect(func() -> void: if is_inside_tree(): _ecoute = null)
 		if p.geste == 0 and randf() < .35: p.gesticuler([5, 14, 10, 16, 4].pick_random())
-	if _venge > 0.: _venge -= dt; if _venge <= 0. and rancune > 0.: var d := regarde.global_position - global_position; d.y = 0; if d.length() < 1.5 and regarde.p.chute == null: _rendre_la_gifle(J, d)
-func _rendre_la_gifle(J: Jeu, d: Vector3) -> void:
+	if _venge > 0.: _venge -= dt; if _venge <= 0. and rancune > 0.: var x: Marcheur = _ennemi if is_instance_valid(_ennemi) else regarde; var d := x.global_position - global_position; d.y = 0; if d.length() < 1.5 and x.p.chute == null and Reseau.maitre(): _rendre_la_gifle(J, d, J.armes.numero(x))
+var _ennemi: Marcheur = null
+func _rendre_la_gifle(J: Jeu, d: Vector3, a: int) -> void:
 	if siege == null: cap = atan2(d.x, d.z)
-	p.gesticuler(19); rancune = 0.; await get_tree().create_timer(.22).timeout; if is_inside_tree() and p.chute == null: J.armes.frappe_de(-J.potes.find(self) - 1, "gifle", Reseau.moi(), d.normalized())
+	p.gesticuler(19); rancune = 0.; await get_tree().create_timer(.22).timeout; if is_inside_tree() and p.chute == null: J.armes.frappe_de(J.armes.numero(self), "gifle", a, d.normalized())
 func emouvoir(genre: String, ou: Vector3) -> void:   # quelque chose vient de se passer dans la piece
 	if p.chute != null or ou.distance_to(global_position) > 9.: return
 	_surpris = randf_range(1.8, 3.); _source = ou; get_tree().create_timer(randf_range(.15, .9)).timeout.connect(func() -> void: if is_inside_tree() and p.chute == null and p.geste == 0 and randf() < .75: p.gesticuler({"rire": [13, 13, 2, 5], "bravo": [2, 2, 16, 10], "honte": [13, 5, 12, 11, 15], "peur": [12, 15, 13]}[genre].pick_random()))
 var _surpris := 0.0; var _source := Vector3.ZERO; var rancune := 0.0
-func vexe(_qui: Marcheur, g: String) -> void: rancune = 7.; _venge = 2.4 if randf() < .6 else -1.; _surpris = 3.; _source = _qui.p.levres(); get_tree().create_timer(.7 if g == "gifle" else 1.2).timeout.connect(func() -> void: if is_inside_tree() and p.chute == null: p.gesticuler([4, 8, 9, 14, 18].pick_random()))
+func vexe(_qui: Marcheur, g: String) -> void: _ennemi = _qui; rancune = 7.; _venge = 2.4 if randf() < .6 else -1.; _surpris = 3.; _source = _qui.p.levres(); get_tree().create_timer(.7 if g == "gifle" else 1.2).timeout.connect(func() -> void: if is_inside_tree() and p.chute == null: p.gesticuler([4, 8, 9, 14, 18].pick_random()))
 var poste: Variant = null; var _au_poste := 0.   # un endroit ou rester debout, tourne comme il faut
 func a_son_poste() -> bool: return poste != null and siege == null and p.chute == null and Vector2(global_position.x - poste.origin.x, global_position.z - poste.origin.z).length() < .22
 func venir(s: Transform3D) -> void:
@@ -41,8 +42,9 @@ func venir(s: Transform3D) -> void:
 func repartir() -> void:
 	if not _invite: return
 	_invite = false; _vers = null; if siege != null and not chemin.is_empty(): lever_du_siege()
+var mene := Vector3.ZERO   # la ou quelqu'un d'autre l'envoie
 func _physics_process(dt: float) -> void:
-	envie = Vector3.ZERO
+	envie = mene
 	if _vers != null and p.chute == null:   # il vient a la table ; s'il n'y arrive pas a pied, il s'y assoit quand meme
 		_depuis += dt; var d := (_vers as Transform3D).origin - global_position; d.y = 0
 		if d.length() < .75 or _depuis > 6.: asseoir(_vers); _vers = null; super(dt); return

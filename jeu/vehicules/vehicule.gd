@@ -25,6 +25,7 @@ static func maille(genre_: String) -> Dictionary:   # {"m": {nom: ArrayMesh}, ..
 		a[Mesh.ARRAY_INDEX] = b.slice(o, o + int(h.m[k].ni) * 4).to_int32_array(); var m := ArrayMesh.new(); m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a, [], Allege.niveaux(genre_, k)); r.m[k] = m
 	_mailles[genre_] = r; return r
 
+var alarme := 0.   # celle du voisin : elle crie quand on part avec
 func _init(j: Jeu, g: String, num: int, coul: int) -> void:
 	jeu = j; genre = g; n = num; peinture = coul; T = TYPES[g]; infos = maille(g); name = "engin%d" % num; mass = T.masse; collision_layer = 1; collision_mask = 1 | 4; can_sleep = false; continuous_cd = true; contact_monitor = true; max_contacts_reported = 4
 	center_of_mass_mode = RigidBody3D.CENTER_OF_MASS_MODE_CUSTOM; center_of_mass = Vector3(0, .30, -.02); freeze_mode = RigidBody3D.FREEZE_MODE_KINEMATIC; linear_damp = .02; angular_damp = .6
@@ -54,7 +55,7 @@ static func V(a: Array) -> Vector3: return Vector3(a[0], a[1], a[2])
 func _ready() -> void:
 	for p: AudioStreamPlayer3D in [son_m, son_d, son_k]: p.stream = Son.flux(str(p.get_meta("nom")))
 func pilote() -> int: return int(occupants[0])
-func a_moi() -> bool: return pilote() == Reseau.moi() or pilote() == 0 and Reseau.maitre()
+func a_moi() -> bool: return pilote() == Reseau.moi() or pilote() <= 0 and Reseau.maitre()   # les gens du quartier sont conduits par l'hote
 func vide() -> bool: return occupants.all(func(i: int) -> bool: return i == 0)
 func placer(t: Transform3D) -> void:
 	freeze = false; global_transform = t; PhysicsServer3D.body_set_state(get_rid(), PhysicsServer3D.BODY_STATE_TRANSFORM, t); linear_velocity = Vector3.ZERO; angular_velocity = Vector3.ZERO; vue = t; vitesse = Vector3.ZERO; _av = Vector3.ZERO; _e.clear(); _base = INF; gaz = 0.; braque = 0.; noyee = false; renversee = 0.; frein_main = false; _repos = 0.; reset_physics_interpolation()
@@ -139,8 +140,8 @@ func _process(dt: float) -> void:
 	if fourche != null: fourche.basis = Basis(Vector3(0, .84, -.42).normalized(), _braq_v)
 	if volant != null: volant.rotation.z = -_braq_v * 3.6
 	_ombre(); regime = lerpf(regime, clampf(absf(va) / (float(T.vmax) * .62), 0., 1.) * .75 + absf(gaz) * .30 if conduit else 0., 1. - exp(-dt * (4. if gaz != 0. else 2.))); var tourne := conduit and not noyee and is_inside_tree()
-	_boucle(son_m, tourne, -12. + 9. * regime, .72 + regime * 1.15); _boucle(son_d, derape > .05 and absf(va) + derape > .5 and not noyee, linear_to_db(clampf(derape, .02, 1.)) - 7., .9 + derape * .2); _boucle(son_k, klaxon, 0., 1.)
-	_cl = fmod(_cl + dt, .74); var cg := 1. if conduit and absf(_braq_v) > .16 and absf(va) < 9. and _cl < .37 else 0.; if renversee > .5 or noyee: cg = 1. if _cl < .37 else 0.; mat.set_shader_parameter("cligne", Vector2(cg, cg))
+	_boucle(son_m, tourne, -12. + 9. * regime, .72 + regime * 1.15); _boucle(son_d, derape > .05 and absf(va) + derape > .5 and not noyee, linear_to_db(clampf(derape, .02, 1.)) - 7., .9 + derape * .2); alarme = maxf(alarme - dt, 0.); _boucle(son_k, klaxon or alarme > 0. and fmod(alarme, .6) < .3, 0., 1.)
+	_cl = fmod(_cl + dt, .74); var cg := 1. if conduit and absf(_braq_v) > .16 and absf(va) < 9. and _cl < .37 else 0.; if renversee > .5 or noyee or alarme > 0.: cg = 1. if _cl < .37 else 0.; mat.set_shader_parameter("cligne", Vector2(cg, cg))
 	else: mat.set_shader_parameter("cligne", Vector2(cg if _braq_v > 0. else 0., cg if _braq_v < 0. else 0.))
 	_stop = lerpf(_stop, 1. if conduit and (gaz * va < -.4 or frein_main) else 0., 1. - exp(-dt * 18.)); mat.set_shader_parameter("feux", 1. if phares and conduit else 0.); mat.set_shader_parameter("stop_", _stop); mat.set_shader_parameter("sale", sale)
 	_fum -= dt

@@ -74,6 +74,7 @@ if quoi == "geo":
     P = lambda *a: list(a); sortir("surf", np.ones(len(tri), bool), tri, P((g2(co).astype('<f4'), 2000), (g2(no).astype('<f4'), 200), (tg3, 50), (uv_.astype('<f4'), 4000), (u2_.astype('<f4'), 20000), (c8, 1), (k8, 1)))
     d = lire_maillage(D.objects["objets"], False)
     if VILLA: d = oter(d, lambda c, n: (n == "metalnoir") & (c[:, 0] > 10.85) & (c[:, 1] > 5.05) & (c[:, 1] < 16.9) & (c[:, 2] < 1.) | np.isin(n, ("tronc", "feuille", "pot", "planter_box_02", "potted_plant_02_leaves")) & (c[:, 0] > 7.2) & (c[:, 1] > 5.3) & (c[:, 1] < 11.2) | np.char.startswith(n, "outdoor_table_chair") & (np.hypot(c[:, 0]-7.8, c[:, 1]-11.4) < 1.8))
+    else: d = oter(d, lambda c, n: n == "flaque")   # les flaques vivent dans le jeu : decor/ambiance.gd
     me, vi, co, no, uv, _, tri, mt = d; at, kd = attributs(me, mt, tri, len(vi)); tg = tangentes(co, no, uv, tri); tg3 = np.c_[g2(tg[:, :3]), tg[:, 3]].astype('<f4')
     E = [lire(OUT+f"/obj{i}.npy") for i in range(3)]; E = [E[0] if e is None else e for e in E]
     key = np.c_[vi, np.round(no*4).astype(int)]; _, inv = np.unique(key, axis=0, return_inverse=True); inv = inv.ravel(); n = inv.max()+1; cnt = np.bincount(inv, minlength=n); mo = lambda a: np.stack([np.bincount(inv, a[:, k], n)/cnt for k in range(a.shape[1])], 1); E = [mo(e) for e in E]; nn = mo(no)

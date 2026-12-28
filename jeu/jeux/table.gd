@@ -9,7 +9,7 @@ func _init(j: Jeu, nom: String, c: Vector3, r: Vector2, p: Array, l: Array, d :=
 	jeu = j; name = nom; ici = c; rayons = r; places = p; choix = l; demi = d; mm.transform_format = MultiMesh.TRANSFORM_3D; mm.use_colors = true; mm.mesh = Materiel.jeton(); mm.instance_count = 420; mm.visible_instance_count = 0; var mi := MultiMeshInstance3D.new(); mi.multimesh = mm; mi.material_override = Materiel.mat_jeton(); mi.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF; mi.custom_aabb = AABB(c - Vector3(2, 1, 2), Vector3(4, 3, 4)); mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; add_child(mi); physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	_donneur = Materiel.bouton_donneur(); _donneur.visible = false; add_child(_donneur); _seau = Materiel.seau(); _seau.visible = false; add_child(_seau)
 
-static func nom_de(id: int) -> String: return Reseau.nom(id) if id > 0 else HABITUES.get(Reseau.ici.jeu.potes[-id - 1].p.espece, "?") if Reseau.ici != null and -id - 1 < Reseau.ici.jeu.potes.size() else "?"
+static func nom_de(id: int) -> String: return Reseau.nom(id) if id > 0 else Trafic.nom(id) if id <= -Trafic.N0 else HABITUES.get(Reseau.ici.jeu.potes[-id - 1].p.espece, "?") if Reseau.ici != null and -id - 1 < Reseau.ici.jeu.potes.size() else "?"
 static func lire(t: String) -> String:   # {12} devient un prenom
 	var r := t; var i := r.find("{"); while i >= 0: var k := r.find("}", i); r = r.left(i) + nom_de(int(r.substr(i + 1, k - i - 1))) + r.substr(k + 1); i = r.find("{")
 	return r

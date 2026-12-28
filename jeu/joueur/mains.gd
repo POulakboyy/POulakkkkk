@@ -33,12 +33,12 @@ func allumer(gros := false) -> void:
 	if fume != null: fume.get_parent().queue_free(); fume = null; p.buts.G = null; p.tenu.G = false; return
 	cigare = gros; fume = Objets.cigare() if gros else Objets.cigarette(); _tenir(fume, "G", _prise("G", true), -(p.main_repos("G")[2] as Vector3)); var b: MeshInstance3D = fume.get_node("braise"); braise = b.material_override.duplicate(); b.material_override = braise; t_fume = 0.; Son.bruit("briquet", q.global_position + Vector3.UP, 0. if auto else .8)
 func boire() -> void:
-	if verre != null and t_boire < 0. and niveau > .05: t_boire = 0.; await q.get_tree().create_timer(.75).timeout; Son.bruit("gorgee", p.levres(), .35 if auto else .7); _effet(); if not auto and randf() < .10: await q.get_tree().create_timer(2.6).timeout; Son.bruit("rot", p.levres(), .7)
+	if verre != null and t_boire < 0. and niveau > .05: t_boire = 0.; await q.get_tree().create_timer(.75).timeout; Son.bruit("croque" if int(bois.get("r", 0)) == Friterie.FRITES else "gorgee", p.levres(), .35 if auto else .7); _effet(); if not auto and randf() < .10: await q.get_tree().create_timer(2.6).timeout; Son.bruit("rot", p.levres(), .7)
 func trinquer_seul() -> void:   # un gobelet a boire : il arrive dans la main et descend
 	if verre == null: servir()
 	boire()
 func _effet() -> void:   # l'alcool monte, le piquant met le feu
-	ivresse = minf(ivresse + .095 * float(bois.get("a", .55)), 1.); if bois.get("p", false): _brule = 2.1; p.gesticuler(4); Son.bruit("allumette", p.levres(), 1.); Son.bruit("stupeur", p.levres(), .5)
+	ivresse = clampf(ivresse + (.095 * float(bois.get("a", .55)) if int(bois.get("r", 0)) != Friterie.FRITES else -.12), 0., 1.); if bois.get("p", false): _brule = 2.1; p.gesticuler(4); Son.bruit("allumette", p.levres(), 1.); Son.bruit("stupeur", p.levres(), .5)
 func _cracher(dt: float) -> void:
 	if _brule <= 0.: if _jet != null: _jet.queue_free(); _jet = null
 	if _brule <= 0.: return

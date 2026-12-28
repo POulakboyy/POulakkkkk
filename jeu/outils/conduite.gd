@@ -7,7 +7,7 @@ func _ready() -> void:
 	P = load("res://principal.tscn").instantiate(); add_child(P)
 	if not P.pret: await P.charge
 	J = P.jeu; Reglages.d.auto = 0; P._entrer(); await att(1.)
-	for v in J.garage.engins: ok(v.global_position.distance_to(J.garage._place(v.n).origin) < .35 and v.global_basis.y.y > .9 and absf(v.linear_velocity.length()) < .2, "%s %d garee tranquille %s haut=%.3f v=%.3f" % [v.genre, v.n, v.global_position.snapped(Vector3.ONE * .01), v.global_basis.y.y, v.linear_velocity.length()])
+	for v in J.garage.engins.filter(func(e: Vehicule) -> bool: return e.n < 6 or e.n > 8): ok(v.global_position.distance_to(J.garage._place(v.n).origin) < .35 and v.global_basis.y.y > .9 and absf(v.linear_velocity.length()) < .2, "%s %d garee tranquille %s haut=%.3f v=%.3f" % [v.genre, v.n, v.global_position.snapped(Vector3.ONE * .01), v.global_basis.y.y, v.linear_velocity.length()])
 	if not "piscine" in OS.get_cmdline_user_args(): for i: int in [0, 1]: await _trajet(i)
 	await _piscine(); await _choc(); await _tete(); print("rate : ", rate); get_tree().quit()
 func _vers(v: Vehicule, but: Vector3, vmax: float, rayon := 5., d := 40.) -> bool:   # un conducteur ordinaire : il regarde ou il va et freine s'il va trop vite

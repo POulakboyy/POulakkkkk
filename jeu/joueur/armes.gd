@@ -104,7 +104,7 @@ func _cible(j: Marcheur, g: String, o: Vector3, d: Vector3) -> int:
 			var v := x.global_position - j.global_position; v.y = 0; l = v.length(); if l > PORTEE[g] - .15 + x.large - .25 or v.normalized().dot(d) < (.45 if l > .8 else .1): continue
 		if l < m: m = l; id = numero(x)
 	return id
-func numero(x: Marcheur) -> int: return Reseau.moi() if x == jeu.joueur else (x as Invite).id if x is Invite else -jeu.potes.find(x) - 1
+func numero(x: Marcheur) -> int: return Reseau.moi() if x == jeu.joueur else (x as Invite).id if x is Invite else -(x as Passant).num - Trafic.N0 if x is Passant else -jeu.potes.find(x) - 1
 @rpc("any_peer", "call_local", "reliable") func coup(g: String, a: int, d: Vector3) -> void:   # l'hote verifie
 	if not Reseau.maitre() or not g in PORTEE or not d.is_finite() or d.length() < .5: return
 	var id := multiplayer.get_remote_sender_id(); id = 1 if id == 0 else id; frappe_de(id, g, a, d.normalized())
@@ -134,7 +134,7 @@ func frappe_de(id: int, g: String, a: int, d: Vector3) -> void:
 	x.p.tete_y.v += 9. * signf(d.dot(x.p.global_basis.x) + .001) * fort; x.p.bousculer(d * 5. * fort)
 	if x is Invite: return   # sa machine decide de la suite
 	if x == jeu.joueur: _encaisser(g, d, id)
-	else: _bot(x as Pote, g, d)
+	else: _bot(x as Pote, g, d, qui)
 func _encaisser(g: String, d: Vector3, de_: int) -> void:
 	var j := jeu.joueur; j.secousse = maxf(j.secousse, .9 if g != "gifle" else .6); Manette.vibre(.5, 1., .3); _pris = 1.; _recus = _recus + (1. if g == "gifle" else 3.)
 	if not Reglages.d.coups or _abri > 0. and _recus < 6. or j.siege != null or jeu.au_billard or jeu.mode != null and g == "gifle":
@@ -147,10 +147,11 @@ func voler(x: Marcheur, g: String, d: Vector3) -> void:
 	if x.p.chute != null: return
 	_recus = 0. if x == jeu.joueur else _recus; if x == jeu.joueur and jeu.mode != null: jeu.mode.quitter()
 	var k := clampf(1.25 - (x.t.masse - 60.) * .004, .75, 1.3); var v: Vector3 = {"gifle": d * 3.0 + Vector3(0, 1.8, 0), "batte": d * 5.4 + Vector3(0, 3.4, 0), "revolver": d * 4.6 + Vector3(0, 2.3, 0)}[g] * k; x.p.tomber(v, d.cross(Vector3.UP) * -5. + Vector3(0, randf_range(-3., 3.), 0))
-func _bot(x: Pote, g: String, d: Vector3) -> void:
+func _bot(x: Pote, g: String, d: Vector3, qui: Marcheur) -> void:
+	if x.monture != null: x.p.gesticuler(22); x.vexe(qui, g); return
 	if g != "gifle" and x.siege == null: voler(x, g, d)
 	else: x.p.gesticuler(22); if x.siege == null: x.pousse(d * 2., false)
-	x.vexe(jeu.joueur, g)
+	x.vexe(qui, g)
 
 # ------------------------------------------------------------------ ce qu'on voit
 func _feu(qui: Marcheur, o: Vector3, d: Vector3, x: Marcheur) -> void:
