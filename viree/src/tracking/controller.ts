@@ -1,4 +1,4 @@
-import { newRide, step, type Phase, type RideEvent, type RideState } from '../domain/ride';
+import { newRide, step, tick, type Phase, type RideEvent, type RideState } from '../domain/ride';
 import { S } from '../domain/settings';
 import { dayBounds } from '../domain/stats';
 import { summarize } from '../domain/summary';
@@ -38,6 +38,8 @@ export interface LiveRide {
   /** Vitesse du moment, pour adapter l'écran. Jamais affichée. */
   speedMps: number;
   position: { lat: number; lon: number } | null;
+  /** Heure de la dernière position, si le GPS ne donne plus rien. */
+  lostSince: number | null;
   path: PathPoint[];
 }
 
@@ -52,6 +54,7 @@ export class RideController {
   private state: RideState | null = null;
   private interrupted = false;
   private busy = false;
+  private visible = true;
   private live: LiveRide | null = null;
   private listeners = new Set<() => void>();
 
@@ -90,7 +93,7 @@ export class RideController {
 
   /** Reçoit des positions, y compris quand le téléphone vient de réveiller l'appli en arrière-plan. */
   ingest(raw: RawFix[]): void {
-    if (!this.ride) this.load();
+    if (!this.ride) this.load(Math.min(...raw.map((f) => f.t)));
     const { ride, state } = this;
     if (!ride || !state) return;
     const fixes = raw
@@ -103,13 +106,17 @@ export class RideController {
     this.publish();
   }
 
-  /** Termine le trajet au dernier mouvement. `id` est nul si on n'a pas vraiment roulé. */
-  async finish(): Promise<FinishResult> {
+  /**
+   * Termine le trajet au dernier mouvement. `id` est nul si on n'a pas vraiment roulé.
+   * Après une coupure, « terminer ici » veut dire avant la coupure, sauf si `keepAll`.
+   */
+  async finish(keepAll = false): Promise<FinishResult> {
     const { ride } = this;
     if (!ride) return { id: null };
+    const before = this.interrupted && !keepAll ? ride.seg : Infinity;
     this.forget();
     this.notifier.clear();
-    const id = this.save(ride) ? ride.id : null;
+    const id = this.save(ride, before) ? ride.id : null;
     this.publish();
     await this.source.stop().catch(() => {});
     return { id };
@@ -119,25 +126,30 @@ export class RideController {
   async restore(): Promise<void> {
     this.store.purgeRawFixes(this.now() - S.keepRawFixesMs);
     if (this.snapshot()) return;
-    const loaded = this.load();
-    if (!loaded) {
-      if (await this.source.isRunning()) await this.source.stop();
-      return;
-    }
-    const { ride, state } = loaded;
-    const last = this.store.fixesOf(ride.id).at(-1)?.t ?? ride.startedAt;
-    const silence = this.now() - last;
-    if (silence > S.autoEndMs || state.phase === 'ended') {
-      await this.finish();
-      return;
-    }
-    if (silence > S.staleMs) {
-      ride.seg = this.store.bumpSegment(ride.id);
-      this.interrupted = true;
-    } else if (!(await this.source.isRunning())) {
+    this.load(this.now());
+    this.publish();
+    const running = await this.source.isRunning();
+    if (!this.ride) {
+      if (running) await this.source.stop();
+    } else if (!this.interrupted && !running) {
       await this.source.start();
     }
+  }
+
+  /** À appeler régulièrement quand l'écran est allumé : le temps passe même sans nouvelle position. */
+  pulse(): void {
+    if (!this.state || this.interrupted) return;
+    this.react(tick(this.state, this.now()));
     this.publish();
+  }
+
+  /** Écran éteint, on continue d'enregistrer mais on ne redessine plus rien. */
+  setVisible(visible: boolean): void {
+    this.visible = visible;
+    if (visible) {
+      this.pulse();
+      this.publish();
+    }
   }
 
   /** Reprend un trajet interrompu. */
@@ -148,14 +160,25 @@ export class RideController {
     this.publish();
   }
 
-  private load(): { ride: ActiveRide; state: RideState } | null {
+  /**
+   * Retrouve le trajet laissé en cours par une appli fermée. `at` : l'heure, ou celle de la première
+   * position reçue, car le téléphone peut en livrer avant que l'écran s'ouvre.
+   */
+  private load(at: number) {
     const ride = this.store.activeRide();
-    if (!ride) return null;
+    if (!ride) return;
+    const fixes = this.store.fixesOf(ride.id);
     const state = newRide(ride.startedAt);
-    for (const f of this.store.fixesOf(ride.id)) step(state, f);
+    for (const f of fixes) step(state, f);
     this.ride = ride;
     this.state = state;
-    return { ride, state };
+    const silence = at - (fixes.at(-1)?.t ?? ride.startedAt);
+    if (silence > S.autoEndMs || state.phase === 'ended') {
+      void this.finish();
+    } else if (silence > S.staleMs) {
+      ride.seg = this.store.bumpSegment(ride.id);
+      this.interrupted = true;
+    }
   }
 
   private forget() {
@@ -164,8 +187,9 @@ export class RideController {
     this.interrupted = false;
   }
 
-  private save(ride: ActiveRide): boolean {
-    const result = summarize(this.store.fixesOf(ride.id), ride.startedAt, {
+  private save(ride: ActiveRide, beforeSeg: number): boolean {
+    const fixes = this.store.fixesOf(ride.id).filter((f) => f.seg < beforeSeg);
+    const result = summarize(fixes, ride.startedAt, {
       knownCells: (c) => this.store.knownCells(c),
       alreadyTodayM: this.store.distanceBetween(...dayBounds(ride.startedAt)),
     });
@@ -179,7 +203,7 @@ export class RideController {
       if (e === 'askEnd') this.notifier.askEnd();
       if (e === 'resumed') this.notifier.resumed();
       if (e === 'autoEnd') {
-        void this.finish();
+        void this.finish(true);
         this.notifier.autoEnded();
       }
     }
@@ -187,6 +211,8 @@ export class RideController {
 
   private publish() {
     const { ride, state } = this;
+    const lastAt = state?.last?.t ?? ride?.startedAt ?? 0;
+    const lost = this.now() - lastAt > S.staleMs;
     this.live =
       ride && state
         ? {
@@ -199,11 +225,12 @@ export class RideController {
             distanceM: state.distanceM,
             movingMs: state.movingMs,
             avgMps: state.movingMs > 0 ? state.distanceM / (state.movingMs / 1000) : 0,
-            speedMps: Math.max(0, state.last?.speed ?? 0),
+            speedMps: lost ? 0 : Math.max(0, state.last?.speed ?? 0),
+            lostSince: lost ? lastAt : null,
             position: state.last && { lat: state.last.lat, lon: state.last.lon },
             path: state.path,
           }
         : null;
-    for (const fn of this.listeners) fn();
+    if (this.visible) for (const fn of this.listeners) fn();
   }
 }

@@ -25,6 +25,10 @@ export interface RideState {
   leaving: Fix[];
   asked: boolean;
   rejected: number;
+  /** Positions des dernières secondes, pour mesurer la vitesse quand le GPS ne la donne pas. */
+  recent: Fix[];
+  /** Où en était le trajet au premier quasi-arrêt depuis qu'on ne dépasse plus 10 km/h. */
+  parked: { t: number; at: LatLon; distanceM: number; movingMs: number; points: number } | null;
 }
 
 export function newRide(startedAt: number): RideState {
@@ -44,6 +48,8 @@ export function newRide(startedAt: number): RideState {
     leaving: [],
     asked: false,
     rejected: 0,
+    recent: [],
+    parked: null,
   };
 }
 
@@ -70,6 +76,39 @@ function startMoving(s: RideState) {
   s.slowSince = null;
   s.leaving = [];
   s.asked = false;
+  s.parked = null;
+}
+
+function stopAt(s: RideState, since: number, at: LatLon) {
+  s.phase = 'stopped';
+  s.restSince = since;
+  s.restAt = at;
+  s.leaving = [];
+  s.slowSince = null;
+  s.parked = null;
+}
+
+/** On ne sait plus rien depuis `last` : l'arrêt date de là, ou du ralentissement qui l'a précédé. */
+function stopAtLast(s: RideState, last: Fix) {
+  if (s.slowSince !== null) s.movingMs -= last.t - s.slowSince;
+  stopAt(s, s.slowSince ?? last.t, last);
+}
+
+/** On s'est garé puis on a marché : revient au moment du quasi-arrêt. */
+function rewindToParked(s: RideState, p: NonNullable<RideState['parked']>) {
+  s.distanceM = p.distanceM;
+  s.movingMs = p.movingMs;
+  s.path.length = p.points;
+  s.anchor = s.path[p.points - 1] ?? null;
+  s.lastMoveAt = p.t;
+  stopAt(s, p.t, p.at);
+}
+
+/** Vitesse mesurée entre deux positions assez éloignées dans le temps. Sous la précision du GPS, c'est zéro. */
+function measuredSpeed(s: RideState, f: Fix): number {
+  const ref = s.recent[0];
+  const d = distanceM(ref, f);
+  return d <= Math.max(ref.acc ?? 0, f.acc ?? 0) ? 0 : d / ((f.t - ref.t) / 1000);
 }
 
 function closeStop(s: RideState, to: number) {
@@ -79,10 +118,7 @@ function closeStop(s: RideState, to: number) {
 
 /** Fait passer le temps, même sans nouvelle position. */
 export function tick(s: RideState, now: number): RideEvent[] {
-  if (s.phase === 'moving' && s.last && now - s.last.t > S.autoEndMs) {
-    s.phase = 'ended';
-    return ['autoEnd'];
-  }
+  if (s.phase === 'moving' && s.last && now - s.last.t > S.noFixStopMs) stopAtLast(s, s.last);
   if (s.phase === 'moving' || s.phase === 'ended') return [];
   const events: RideEvent[] = [];
   const rest = now - s.restSince;
@@ -113,6 +149,7 @@ export function step(s: RideState, f: Fix): RideEvent[] {
   if (!prev) {
     s.last = f;
     s.restAt = f;
+    s.recent = [f];
     if (f.speed !== null && f.speed >= S.leaveMps) s.leaving = [f];
     return events;
   }
@@ -123,7 +160,11 @@ export function step(s: RideState, f: Fix): RideEvent[] {
   if (f.seg !== prev.seg || dt > S.maxSignalLossMs) {
     s.last = f;
     s.rejected = 0;
-    if (s.phase === 'moving') {
+    s.recent = [f];
+    if (s.phase === 'moving' && distanceM(prev, f) <= S.sameStopM) {
+      stopAtLast(s, prev);
+      events.push(...tick(s, f.t));
+    } else if (s.phase === 'moving') {
       s.anchor = null;
       s.slowSince = null;
       advance(s, f);
@@ -140,15 +181,33 @@ export function step(s: RideState, f: Fix): RideEvent[] {
     return events;
   }
 
-  if (d / (dt / 1000) > S.maxPlausibleMps && ++s.rejected < S.maxRejectedInARow) return events;
+  if (d / (dt / 1000) > S.maxPlausibleMps) {
+    if (++s.rejected < S.maxRejectedInARow) return events;
+    // Le GPS insiste : on repart de là, sans compter le saut.
+    s.rejected = 0;
+    s.last = f;
+    s.recent = [f];
+    if (s.phase === 'moving') {
+      s.anchor = null;
+      advance(s, f);
+    }
+    return events;
+  }
   s.rejected = 0;
   s.last = f;
+  s.recent = s.recent.filter((r) => r === prev || f.t - r.t <= S.speedWindowMs);
 
   const sparse = dt > S.sparseMs;
-  const v = sparse || f.speed === null || f.speed < 0 ? d / (dt / 1000) : f.speed;
+  const v = sparse || f.speed === null || f.speed < 0 ? measuredSpeed(s, f) : f.speed;
+  s.recent.push(f);
 
   if (s.phase === 'moving') {
     s.movingMs += dt;
+    if (v >= S.leaveMps) s.parked = null;
+    else if (s.parked && f.t - s.parked.t > S.parkedAfterMs) {
+      rewindToParked(s, s.parked);
+      return events;
+    }
     if (v >= S.slowMps) {
       s.slowSince = null;
       advance(s, f);
@@ -156,12 +215,12 @@ export function step(s: RideState, f: Fix): RideEvent[] {
       return events;
     }
     s.slowSince ??= prev.t;
-    if (f.t - s.slowSince > S.stopAfterMs) {
-      s.movingMs -= f.t - s.slowSince;
-      s.phase = 'stopped';
-      s.restSince = s.slowSince;
-      s.restAt = f;
-      s.leaving = [];
+    const slowFor = f.t - s.slowSince;
+    if (slowFor > S.stopAfterMs) {
+      s.movingMs -= slowFor;
+      stopAt(s, s.slowSince, f);
+    } else if (slowFor >= S.parkedHintMs && !s.parked) {
+      s.parked = { t: s.slowSince, at: f, distanceM: s.distanceM, movingMs: s.movingMs - slowFor, points: s.path.length };
     }
     return events;
   }

@@ -32,15 +32,18 @@ export function listenToLocation(onFixes: (fixes: RawFix[]) => void) {
  */
 export const phoneSource: FixSource = {
   async start() {
+    // En premier : sur iPhone, une localisation coupée partout passe sinon pour un refus.
+    if (!(await Location.hasServicesEnabledAsync())) throw new LocationOff();
     const permission = await Location.requestForegroundPermissionsAsync();
     const vague = permission.ios?.accuracy === 'reduced' || permission.android?.accuracy === 'coarse';
     if (!permission.granted || vague) throw new LocationDenied();
-    if (!(await Location.hasServicesEnabledAsync())) throw new LocationOff();
     await Location.startLocationUpdatesAsync(TASK, {
       accuracy: Location.Accuracy.BestForNavigation,
       activityType: Location.ActivityType.AutomotiveNavigation,
       timeInterval: 1000,
       distanceInterval: 0,
+      // Écran éteint, les positions arrivent par paquets : Android en perd si chacune réveille l'appli.
+      deferredUpdatesInterval: 10_000,
       pausesUpdatesAutomatically: false,
       showsBackgroundLocationIndicator: true,
       foregroundService: {

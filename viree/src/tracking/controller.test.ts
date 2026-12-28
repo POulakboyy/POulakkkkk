@@ -153,4 +153,58 @@ describe('contrôleur', () => {
     expect(source.running).toBe(false);
     expect(store.listRides()).toHaveLength(1);
   });
+
+  it('voit la coupure même si des positions arrivent avant l’ouverture de l’écran', async () => {
+    await app.start('moto');
+    sim.drive(90, 200);
+    const cut = sim.t;
+    feed(app);
+    sim.drive(90, 4 * 60, 0, true).drive(90, 60);
+    const reborn = launch();
+    feed(reborn);
+    await reborn.restore();
+    expect(reborn.snapshot()!.interrupted).toBe(true);
+    const { id } = await reborn.finish();
+    expect(store.getRide(id!)!.summary.endedAt).toBe(cut);
+  });
+
+  it('garde ce qui a été roulé après la coupure si on reprend', async () => {
+    await app.start('moto');
+    sim.drive(90, 200);
+    feed(app);
+    sim.drive(90, 4 * 60, 0, true).drive(90, 60);
+    const reborn = launch();
+    feed(reborn);
+    await reborn.resume();
+    const { id } = await reborn.finish();
+    expect(store.getRide(id!)!.summary.distanceM / 1000).toBeCloseTo(6.5, 0);
+  });
+
+  it('dit quand le GPS ne donne plus rien, et pose la question à 10 min', async () => {
+    await app.start('moto');
+    sim.drive(90, 200);
+    const last = sim.t;
+    feed(app);
+    expect(app.snapshot()!.lostSince).toBeNull();
+    sim.wait(2 * MIN);
+    app.pulse();
+    expect(app.snapshot()).toMatchObject({ lostSince: last, speedMps: 0, phase: 'moving' });
+    sim.wait(9 * MIN);
+    app.pulse();
+    expect(app.snapshot()!.phase).toBe('stopped');
+    expect(sent).toEqual(['askEnd']);
+  });
+
+  it('n’actualise pas l’écran quand il est éteint', async () => {
+    await app.start('moto');
+    let calls = 0;
+    app.subscribe(() => calls++);
+    app.setVisible(false);
+    sim.drive(90, 100);
+    feed(app);
+    expect(calls).toBe(0);
+    app.setVisible(true);
+    expect(calls).toBeGreaterThan(0);
+    expect(app.snapshot()!.distanceM).toBeGreaterThan(2_000);
+  });
 });

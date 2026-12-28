@@ -141,4 +141,72 @@ describe('fin de trajet', () => {
     const { state } = run(new Sim().drive(80, 60).still(90));
     expect(tick(state, state.lastMoveAt! + 46 * MIN)).toEqual(['askEnd', 'paused']);
   });
+
+  describe('garé', () => {
+    const blind = (sim: Sim, seconds: number) => {
+      const from = sim.fixes.length;
+      sim.still(seconds);
+      for (const f of sim.fixes.slice(from)) f.speed = -1;
+      return sim;
+    };
+
+    it.each([2, 3, 5, 8])("s'arrête même sans vitesse GPS, avec un bruit de %i m", (noise) => {
+      const sim = new Sim();
+      sim.noiseM = noise;
+      const s = run(blind(sim.drive(60, 1200).still(30), 3 * 3600)).state;
+      expect(s.phase).toBe('ended');
+      expect(s.distanceM / 1000).toBeCloseTo(20, 0);
+      expect(Math.abs(s.lastMoveAt! - (sim.t0 + 20 * MIN))).toBeLessThan(90_000);
+    });
+
+    it('roule normalement sans vitesse GPS', () => {
+      const sim = new Sim().drive(30, 600);
+      for (const f of sim.fixes) f.speed = null;
+      expect(run(sim).state.distanceM).toBeGreaterThan(4_800);
+    });
+
+    it('sans signal pendant 50 min au même endroit, finit au bon moment', () => {
+      const sim = new Sim().drive(60, 1200).still(30).wait(50 * MIN).still(5);
+      const s = run(sim).state;
+      expect(s.phase).toBe('paused');
+      expect((s.lastMoveAt! - sim.t0) / MIN).toBeCloseTo(20, 0);
+      expect(s.movingMs / MIN).toBeCloseTo(20, 0);
+    });
+
+    it('demande si c’est fini quand les positions ne sont plus fiables', () => {
+      const sim = new Sim().drive(60, 1200);
+      sim.acc = 80;
+      sim.still(11 * 60);
+      const s = newRide(sim.t0);
+      const events = sim.fixes.flatMap((f) => step(s, f));
+      expect(events).toEqual(['askEnd']);
+      expect(s.phase).toBe('stopped');
+      expect((s.lastMoveAt! - sim.t0) / MIN).toBeCloseTo(20, 0);
+    });
+
+    it('ne compte pas la marche après un arrêt de moins d’une minute', () => {
+      const sim = new Sim().drive(60, 1200).still(40).drive(5, 600);
+      const s = run(sim).state;
+      expect(s.phase).toBe('stopped');
+      expect(s.distanceM / 1000).toBeCloseTo(20, 1);
+      expect((s.lastMoveAt! - sim.t0) / MIN).toBeCloseTo(20, 0);
+      expect(s.distanceM / (s.movingMs / 1000) * 3.6).toBeCloseTo(60, 0);
+    });
+
+    it('compte un bouchon', () => {
+      const sim = new Sim().drive(60, 600);
+      for (let i = 0; i < 20; i++) sim.still(25).drive(6, 30).drive(15, 15);
+      sim.drive(60, 600);
+      const s = run(sim).state;
+      expect(s.stops).toEqual([]);
+      expect(s.distanceM).toBeGreaterThan(20_000 + 20 * 100);
+    });
+  });
+
+  it("n'ajoute pas les km d'une série de fausses positions", () => {
+    const sim = new Sim().drive(90, 300);
+    for (let i = 0; i < 6; i++) sim.t += 1000, sim.emit(25, { lat: sim.pos.lat + 0.05 });
+    sim.drive(90, 300);
+    expect(run(sim).state.distanceM / 1000).toBeCloseTo(15, 0);
+  });
 });

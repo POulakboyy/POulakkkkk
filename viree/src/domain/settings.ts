@@ -21,6 +21,14 @@ export const S = {
   listedStopMs: min(3),
   sameStopM: 150,
 
+  /** Sans vitesse GPS, on la mesure sur cette durée : le tremblement d'une position ne compte plus. */
+  speedWindowMs: 10_000,
+  /** Presque arrêté aussi longtemps, puis jamais au-dessus de 10 km/h : on s'est garé et on marche. */
+  parkedHintMs: 20_000,
+  parkedAfterMs: min(5),
+  /** En roulant, au-delà de cette durée sans position fiable, on est sans doute garé à couvert. */
+  noFixStopMs: min(10),
+
   // Fin de trajet
   askEndMs: min(10),
   pauseMs: min(45),
