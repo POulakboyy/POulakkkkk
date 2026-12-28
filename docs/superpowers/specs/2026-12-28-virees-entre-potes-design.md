@@ -1,6 +1,6 @@
 # Appli de virées entre potes : conception
 
-Date : 28 décembre 2026. Nom de travail : **Virée** (provisoire, à remplacer quand on veut).
+Date : 28 décembre 2026. Statut : **validé le 28 décembre 2026**, avec Android dès la première version. Nom de travail : **Virée** (provisoire, à remplacer quand on veut).
 
 Les décisions marquées **[demandé]** viennent du porteur du projet. Celles marquées **[proposé]** sont des choix faits en rédigeant, à corriger si besoin.
 
@@ -20,7 +20,7 @@ Liberty Rider fait déjà le partage de position et les itinéraires. L'ambition
 
 ## Périmètre
 
-**Dans la première version :** suivi de trajet, bilan et statistiques, points, groupes, carte en direct, rejoindre un pote, planificateur avec arrêts habituels, signalements, sorties, défis.
+**Dans la première version :** suivi de trajet, bilan et statistiques, points, groupes, carte en direct, rejoindre un pote, planificateur avec arrêts habituels, signalements, sorties, défis. Sur **iPhone et Android** **[demandé]**.
 
 **Pas dans la première version :**
 
@@ -29,7 +29,6 @@ Liberty Rider fait déjà le partage de position et les itinéraires. L'ambition
 | Guidage vocal maison | Le plus gros morceau, pour un résultat moins bon que Waze ou Plans |
 | Détection de chute | Peu fiable, elle donnerait une fausse sécurité |
 | CarPlay | Demande l'accord d'Apple ; à faire ensuite, sans rien bloquer d'ici là |
-| Publication sur Android | Le code la permet ; à adapter et tester dans un second temps |
 | Messagerie, photos, profils publics, commentaires libres, abonnement | Hors de l'idée de départ, et à modérer |
 
 **Jamais :** de points, de défi ou de classement fondés sur la vitesse. La règle 1.4.5 d'Apple permet de refuser les applis dont les défis poussent à prendre des risques.
@@ -38,7 +37,7 @@ Liberty Rider fait déjà le partage de position et les itinéraires. L'ambition
 
 | Approche | Pour | Contre |
 |---|---|---|
-| **A. Expo (React Native), retenue [demandé]** | Aucun Mac nécessaire, Android possible avec le même code, logique testable automatiquement | Un peu moins direct pour CarPlay ; le suivi s'arrête si l'appli est complètement fermée |
+| **A. Expo (React Native), retenue [demandé]** | Aucun Mac nécessaire, iPhone et Android avec le même code, logique testable automatiquement | Un peu moins direct pour CarPlay ; le suivi s'arrête si l'appli est complètement fermée |
 | B. Swift, iPhone uniquement | Meilleure intégration à l'iPhone et à CarPlay | Mac obligatoire, et le porteur du projet n'en a pas ; exclut les potes sur Android |
 | C. Site web | Rien à installer | Perd la position dès que l'écran se verrouille |
 
@@ -165,7 +164,7 @@ Pas de défi à texte libre, qui servirait vite à parier sur la vitesse. **[pro
 
 Tous les seuils sont des réglages de départ **[proposé]**, regroupés à un seul endroit du code pour être ajustés après de vrais trajets.
 
-**Mesure.** Une position par seconde. Celles dont la précision est pire que 30 m sont ignorées pour la distance. On est à l'arrêt sous 3 km/h pendant plus de 60 s. Un arrêt figure au bilan à partir de 3 min. La moyenne en roulant exclut les arrêts.
+**Mesure.** Une position par seconde. Celles dont la précision est pire que 30 m sont ignorées pour la distance. On est à l'arrêt sous 3 km/h pendant plus de 60 s, et on en sort au-dessus de 10 km/h pendant 3 s : marcher jusqu'à la caisse de la station ne relance pas le trajet. Un arrêt figure au bilan à partir de 3 min. La moyenne en roulant exclut les arrêts.
 
 **Vitesse de pointe [demandé].** Vitesse mesurée par le GPS, pas déduite de l'écart entre deux points. Une pointe compte si elle est tenue sur trois mesures consécutives couvrant au moins 2 s, avec une précision de 15 m ou mieux, et si elle reste cohérente avec la distance parcourue à 20 % près. La valeur retenue est la plus basse des trois.
 
@@ -208,13 +207,13 @@ Tous les seuils sont des réglages de départ **[proposé]**, regroupés à un s
 
 ## Construction
 
-- **Appli :** Expo et TypeScript, dans un dossier autonome `viree/` de ce dépôt, indépendant des autres projets. Cartes d'Apple sur iPhone. Interface en français, textes regroupés pour pouvoir traduire.
+- **Appli :** Expo et TypeScript, dans un dossier autonome `viree/` de ce dépôt, indépendant des autres projets. Carte MapLibre avec les données d'OpenStreetMap, identique sur iPhone et Android, sans clé ni compte (la carte de Google en demande un sur Android). Interface en français, textes regroupés pour pouvoir traduire.
 - **Calculs** (distance, arrêts, pointe, points, arrêts habituels) : code pur, séparé des écrans, testé avec des trajets simulés.
 - **Téléphone :** base locale, chaque position écrite au fil de l'eau pour survivre à un plantage. Un trajet se fait entièrement sans réseau ; le résumé part au retour de la connexion.
 - **Serveur :** Supabase (comptes, base, temps réel). Chaque table et chaque canal en direct sont protégés pour que seuls les membres du groupe y accèdent.
 - **Direct :** une position toutes les 3 s jusqu'à 10 personnes dans le groupe qui roulent, 5 s au-delà, et toutes les 15 s à l'arrêt. L'offre gratuite de Supabase (2 millions de messages par mois, 100 par seconde) couvre ainsi environ 65 h par mois de sortie à 5, ou 16 h à 10.
 - **Itinéraires et recherche de lieux :** openrouteservice, 2 000 itinéraires gratuits par jour et 50 points par trajet. Appelé par le serveur, pour que la clé ne soit pas dans l'appli.
-- **Connexion :** « Se connecter avec Apple ». Aucun compte n'est demandé pour rouler seul.
+- **Connexion :** « Se connecter avec Apple » sur iPhone, compte Google sur Android. Aucun compte n'est demandé pour rouler seul.
 - **Dépôt public :** aucune clé, adresse ou trace réelle dans le code ou les tests.
 
 **Limites connues.** Fermer complètement l'appli arrête le suivi. Il faut accorder la localisation « Toujours ». Le projet Supabase gratuit se met en pause après une semaine sans activité et doit alors être relancé à la main ; la formule à 25 $ par mois l'évite.
@@ -229,15 +228,11 @@ Chaque lot a son propre plan et donne une appli utilisable.
 4. **Signalements :** virages, dangers, contrôles, annonces vocales.
 5. **Sorties et défis.**
 
-**À fournir par le porteur du projet :** un compte Expo (gratuit, 15 compilations iPhone comprises) et un compte développeur Apple (99 $ par an) pour installer le lot 1 sur un iPhone ; un projet Supabase et une clé openrouteservice à partir des lots 2 et 3.
+**À fournir par le porteur du projet :** un compte Expo (gratuit, 15 compilations iPhone comprises) ; un compte développeur Apple (99 $ par an) pour installer sur un iPhone ; rien de plus pour un téléphone Android ; un projet Supabase et une clé openrouteservice à partir des lots 2 et 3.
 
-**Installation chez les potes :** par TestFlight, l'outil de test d'Apple, avec un lien. Aucune publication publique n'est nécessaire à ce stade. Ouvrir l'appli à toute la communauté demandera de la publier sur l'App Store, une fois les cinq lots éprouvés entre potes. Les versions de test expirent au bout de 90 jours : il faut en renvoyer une avant.
+**Installation chez les potes :** sur iPhone, par TestFlight, l'outil de test d'Apple, avec un lien ; sur Android, par un fichier à installer. Aucune publication publique n'est nécessaire à ce stade. Ouvrir l'appli à toute la communauté demandera de la publier sur l'App Store, une fois les cinq lots éprouvés entre potes. Les versions TestFlight expirent au bout de 90 jours : il faut en renvoyer une avant.
 
 **Vérification.** Calculs : tests automatiques. Écrans : captures dans un navigateur. Suivi en poche, batterie, notifications et qualité du GPS : uniquement sur un vrai iPhone, en roulant. Un lot n'est annoncé « terminé » qu'après cet essai. Objectif batterie : moins de 10 % par heure, écran éteint.
-
-## Question ouverte
-
-**Y a-t-il des potes sur Android dans la bande ?** Par défaut, la première version est réservée à l'iPhone. Si oui, Android et une deuxième façon de se connecter entrent dans le lot 2. Le lot 1 est identique dans les deux cas. Pour une vraie communauté, Android deviendra de toute façon nécessaire.
 
 ## Laissé au constructeur
 
