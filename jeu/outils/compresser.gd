@@ -28,7 +28,7 @@ func _un(src: String, f: String) -> void:
 	else:
 		var q := p[1].split("x"); var w := int(q[0]); var h := int(q[q.size() - 1]); var hdr := f.ends_with("h"); var g := Image.create_from_data(w, h, false, Image.FORMAT_RGBAH if hdr else Image.FORMAT_RGBA8, d)
 		if hdr: g.convert(Image.FORMAT_RGBH)
-		im.append(_bc(g, nom != "ville"))
+		im.append(_bc(g, true))
 	var s := FileAccess.open_compressed("res://donnees/%s.dat" % nom, FileAccess.WRITE, FileAccess.COMPRESSION_ZSTD); s.store_var([type, im[0].get_width(), im[0].get_height(), im[0].has_mipmaps(), im[0].get_format(), im.size()])
 	for g in im: s.store_buffer(g.get_data())
 	s.close(); print("ok ", nom, " ", im[0].get_format())

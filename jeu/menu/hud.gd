@@ -15,10 +15,44 @@ func _touche(c: Control, q: Vector2, k: String, e: float, a: float) -> float:   
 static func large(t: String, n: float, police := "sansita-gras") -> float: return Platine.police(police).get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, int(n)).x
 func ecrit(q: Vector2, t: String, n: float, c: Color, centre := 0., police := "sansita-gras") -> void:   # centre : 0 a gauche, .5 au milieu, 1 a droite
 	var f := Platine.police(police); q.x -= large(t, n, police) * centre; q = q.round(); bulle.draw_string_outline(f, q + Vector2(0, n * .07), t, HORIZONTAL_ALIGNMENT_LEFT, -1, int(n), int(n * .30), Color(.04, .02, .015, .46 * c.a)); bulle.draw_string(f, q, t, HORIZONTAL_ALIGNMENT_LEFT, -1, int(n), c)
+# ------------------------------------------------------------------ la matiere de l'affichage : papier dechire, bande gravee, allumette, pinte
+const ENCRE := Color(.17, .09, .07); const ROUGE := Color(.66, .15, .10)
+static var _papier_t: Texture2D
+func bout(q: Vector2, l: float, h: float, a: float, graine := 0, incl := 0., teinte := Color(.97, .92, .81)) -> void:   # une bande de papier, dechiree a droite
+	if _papier_t == null: _papier_t = load("res://menu/ecrans/papier.png")
+	var p := PackedVector2Array([Vector2.ZERO, Vector2(l, 0)]); var n := 6; for i in range(1, n): p.append(Vector2(l + (((i * 7 + graine * 13) % 9) - 4.) * h * .022, h * i / n))
+	p.append(Vector2(l - h * .05, h)); p.append(Vector2(((graine % 5) - 2) * h * .012, h)); var om := PackedVector2Array(); for v in p: om.append(v + Vector2(h * .05, h * .09))
+	var uv := PackedVector2Array(); for v in p: uv.append(Vector2(.08 + (graine % 7) * .04, .10 + (graine % 5) * .11) + v / (h * 9.))
+	bulle.draw_set_transform(q, incl); bulle.draw_colored_polygon(om, Color(.02, .01, .005, .34 * a)); bulle.draw_polygon(p, PackedColorArray([Color(teinte, a)]), uv, _papier_t); bulle.draw_line(Vector2(0, h - 1), Vector2(l - h * .06, h - 1), Color(.55, .42, .28, .5 * a), 1.4, true); bulle.draw_set_transform(Vector2.ZERO)
+func encre(q: Vector2, t: String, n: float, c: Color, centre := 0., police := "sansita-gras") -> void: var f := Platine.police(police); q.x -= large(t, n, police) * centre; bulle.draw_string(f, q.round(), t, HORIZONTAL_ALIGNMENT_LEFT, -1, maxi(int(n), 1), c)
+func signe(q: Vector2, k: String, t: String, e: float, a: float) -> float:   # la touche, posee sur sa bande de papier ; rend la largeur
+	var lt := large_touche(k, e); var l := lt * .5 + large(t, 28 * e) + 36 * e; bout(q + Vector2(lt * .5, 3 * e), l, 42 * e, a, absi(t.hash()) % 97); encre(q + Vector2(lt + 13 * e, 33 * e), t, 28 * e, Color(ENCRE, a)); _touche(bulle, q.round(), k, e, a); return lt * .5 + l
+static func large_signe(k: String, t: String, e: float) -> float: return large_touche(k, e) + large(t, 28 * e) + 36 * e
 func _rangee(l: Array, q: Vector2, e: float, a: float) -> void:   # [[touche, texte], ...] cote a cote, centre sur q
-	var tot := 0.; for x: Array in l: tot += large_touche(x[0], e) + 13 * e + large(x[1], 30 * e) + 44 * e
-	q.x -= (tot - 44 * e) * .5; for x: Array in l: var w := _touche(bulle, q.round(), x[0], e, a); ecrit(q + Vector2(w + 13 * e, 33 * e), x[1], 30 * e, Color(CREME, a)); q.x += w + 13 * e + large(x[1], 30 * e) + 44 * e
-func _jauge(q: Vector2, l: float, h: float, k: float, c: Color) -> void: var s := StyleBoxFlat.new(); s.set_corner_radius_all(int(h * .5)); s.bg_color = Color(.03, .02, .015, .62); bulle.draw_style_box(s, Rect2(q, Vector2(l, h))); if k > .02: s.bg_color = c; bulle.draw_style_box(s, Rect2(q, Vector2(maxf(l * k, h), h)))
+	var tot := -18. * e; for x: Array in l: tot += large_signe(x[0], x[1], e) + 18 * e
+	if tot > bulle.size.x * .94: e *= bulle.size.x * .94 / tot; tot = bulle.size.x * .94
+	q.x -= tot * .5; for x: Array in l: signe(q, x[0], x[1], e, a); q.x += large_signe(x[0], x[1], e) + 18 * e
+func gravure(q: Vector2, t: String, n: float, a: float, c := Color(.12, .10, .11), vif := 0.) -> void:   # le nom, frappe sur une bande de plastique
+	if t == "": return
+	var l := large(t, n) + n * 1.1; var h := n * 1.42; var o := (q - Vector2(l * .5, h * .74)).round(); var s := StyleBoxFlat.new(); s.set_corner_radius_all(maxi(int(h * .10), 1)); s.bg_color = Color(c.lerp(AMBRE.darkened(.25), vif), .94 * a); s.shadow_color = Color(0, 0, 0, .30 * a); s.shadow_size = int(h * .16); s.border_width_top = maxi(int(h * .05), 1); s.border_color = Color(1, 1, 1, .20 * a); bulle.draw_style_box(s, Rect2(o, Vector2(l, h)))
+	var f := Platine.police("sansita-gras"); var b := o + Vector2(n * .55, h * .74); bulle.draw_string(f, b + Vector2(0, n * .06), t, HORIZONTAL_ALIGNMENT_LEFT, -1, maxi(int(n), 1), Color(0, 0, 0, .5 * a)); bulle.draw_string(f, b, t, HORIZONTAL_ALIGNMENT_LEFT, -1, maxi(int(n), 1), Color(.98, .96, .92, a))
+func allumette(q: Vector2, l: float, k: float, e: float, a := 1.) -> void:   # le temps qui reste : une allumette se consume de droite a gauche
+	k = clampf(k, 0., 1.); var x := l * k; var t := Time.get_ticks_msec() / 1000.; var ep := 7. * e; var cendre := PackedVector2Array(); for i in 9: var u := i / 8.; cendre.append(q + Vector2(lerpf(x, l, u), -sin(u * PI * .5) * (1. - k) * 26. * e + ep * .5))
+	if k < .995: bulle.draw_polyline(cendre, Color(.10, .08, .07, .9 * a), 3.6 * e, true)
+	bulle.draw_rect(Rect2(q + Vector2(2, 3) * e, Vector2(x, ep)), Color(0, 0, 0, .32 * a)); bulle.draw_rect(Rect2(q, Vector2(x, ep)), Color(.90, .73, .47, a)); bulle.draw_rect(Rect2(q + Vector2(0, ep * .6), Vector2(x, ep * .4)), Color(.68, .48, .27, a)); bulle.draw_rect(Rect2(q + Vector2(maxf(x - 26 * e, 0.), 0), Vector2(minf(26 * e, x), ep)), Color(.16, .09, .06, .75 * a))
+	if k <= .01: return
+	var h := (34. + 5. * sin(t * 13.) + 3. * sin(t * 29.)) * e * (1.25 if k < .27 else 1.); var o := q + Vector2(x, ep * .6); bulle.draw_circle(o - Vector2(0, h * .4), h * 1.3, Color(1., .55, .15, .10 * a), true, -1., true)
+	for d: Array in [[1., Color(.98, .42, .10, .92)], [.70, Color(1., .72, .22, .95)], [.38, Color(1., .95, .75, 1.)]]:
+		var g := PackedVector2Array(); for i in 15: var w := TAU * i / 15.; var y := -cos(w); var la: float = sin(w) * .30 * (1. - .55 * clampf(-y * .5 + .5, 0., 1.) if y < 0. else 1.); g.append(o + Vector2(la * h * d[0] + sin(t * 9. + y * 2.) * h * .05 * clampf(-y, 0., 1.), (y * .5 - .38) * h * d[0]))
+		bulle.draw_colored_polygon(g, Color(d[1], (d[1] as Color).a * a))
+func pinte(q: Vector2, h: float, k: float, a := 1., chaud := 0.) -> void:   # la force : une pinte qui se remplit ; q est le milieu du pied
+	var e := h / 100.; var v := func(x: float, y: float) -> Vector2: return q + Vector2(x * lerpf(.66, 1., y / 100.), -y) * e
+	var b := 6.; var n: float = lerpf(b, 82., clampf(k, 0., 1.)); var fond := PackedVector2Array([v.call(-31., 0.), v.call(31., 0.), v.call(31., 100.), v.call(-31., 100.)]); bulle.draw_colored_polygon(fond, Color(.06, .035, .02, .50 * a))
+	if k > .01:
+		var bi := Color(.93, .60, .12).lerp(Color(.92, .22, .10), chaud); bulle.draw_polygon(PackedVector2Array([v.call(-26., b), v.call(26., b), v.call(26.5, n), v.call(-26.5, n)]), PackedColorArray([Color(bi.darkened(.25), a), Color(bi.darkened(.25), a), Color(bi.lightened(.12), a), Color(bi.lightened(.12), a)])); var t := Time.get_ticks_msec() / 1000.
+		for i in 9: var y := fposmod(t * (14. + i * 3.) + i * 31., 100.); if y < n - 6. and y > b: bulle.draw_circle(v.call(-20. + (i * 17) % 40, y), (1.1 + (i % 3) * .5) * e, Color(1., .92, .65, .7 * a), true, -1., true)
+		for i in 5: bulle.draw_circle(v.call(-21. + i * 10.5, n + 2.), (7.4 + (i % 2) * 1.5) * e, Color(1., .97, .89, a), true, -1., true)
+	bulle.draw_polyline(PackedVector2Array([v.call(-31., 100.), v.call(-31., 0.), v.call(31., 0.), v.call(31., 100.)]), Color(1., .98, .92, .85 * a), 3.4 * e, true); bulle.draw_line(v.call(-22., 88.), v.call(-22., 18.), Color(1, 1, 1, .30 * a), 4. * e, true)
 
 func _dessine() -> void:
 	var e := _ech(); var w := bulle.size; if w.y < 200.: return
@@ -29,18 +63,21 @@ func _dessine() -> void:
 		if _pan > .01 and jeu.a_table == null: _score(e)
 		_micro(e)
 	var y := 64 * e
-	for d: Array in _dits: var a := clampf(d[2] * 5., 0., 1.) * clampf(d[1] * 2., 0., 1.); ecrit(Vector2(w.x * .5, y + (1. - a) * -14 * e), d[0], 29 * e, Color(CREME, a), .5); y += 42 * e * a
+	for d: Array in _dits: var a := clampf(d[2] * 5., 0., 1.) * clampf(d[1] * 2., 0., 1.); var g := absi(str(d[0]).hash()) % 97; var l := large(d[0], 28 * e) + 48 * e; var q := Vector2((w.x - l) * .5, y - 38 * e + (1. - a) * -26 * e); bout(q, l, 48 * e, a, g, (g % 5 - 2) * .004); encre(q + Vector2(24, 34) * e, d[0], 28 * e, Color(ENCRE, a)); y += 54 * e * a
 	if actif: _tricher(e)
 	_verdict(e); _gagner(e); _qr(e)
 func _tricher(e: float) -> void:
 	var T := jeu.triche; var w := bulle.size
-	if T.moi_t >= 0.: var q := Vector2(w.x * .5 - 150 * e, w.y * .70); _jauge(q, 300 * e, 11 * e, clampf(T.moi_t / Triche.DUREE, 0., 1.), Color(.86, .30, .20)); ecrit(q + Vector2(150, -14) * e, "Reste naturel…", 29 * e, CREME, .5)
+	if T.moi_t >= 0.: var q := Vector2(w.x * .5 - 150 * e, w.y * .70); allumette(q + Vector2(0, 26) * e, 300 * e, 1. - clampf(T.moi_t / Triche.DUREE, 0., 1.), e); var lr := large("Reste naturel…", 29 * e) + 44 * e; bout(q + Vector2(150 * e - lr * .5, -46 * e), lr, 48 * e, 1., 3); encre(q + Vector2(150, -12) * e, "Reste naturel…", 29 * e, ENCRE, .5)
 	elif T.ouvert and not T.vue.is_empty():
 		var l: Array = T.vue.l; var h := (96 + 58 * l.size()) * e; var la := 560. * e; for x: Array in l: la = maxf(la, large(x[1], 30 * e) + 230 * e)
-		var o := Vector2(w.x * .5 - la * .5, w.y * .62 - h * .5); var s := StyleBoxFlat.new(); s.bg_color = Color(.07, .035, .03, .90); s.set_corner_radius_all(int(10 * e)); s.shadow_color = Color(0, 0, 0, .35); s.shadow_size = int(16 * e); bulle.draw_style_box(s, Rect2(o, Vector2(la, h)))
-		for i in l.size(): var q := o + Vector2(26, 22 + 58 * i) * e; var p: int = l[i][2]; var c := Color(.55, .80, .45).lerp(Color(.95, .32, .20), clampf((65. - p) / 45., 0., 1.)); var k := _touche(bulle, q, Jeu.touche("choix%d" % (i + 1)), e, 1.); ecrit(q + Vector2(k + 14 * e, 33 * e), l[i][1], 30 * e, CREME); ecrit(Vector2(o.x + la - 26 * e, q.y + 34 * e), "%d %%" % p, 35 * e, c, 1.)
+		h += 44 * e; var o := Vector2(w.x * .5 - la * .5, w.y * .60 - h * .5); bulle.draw_set_transform(o, -.012); bulle.draw_rect(Rect2(Vector2(6, 11) * e, Vector2(la, h)), Color(0, 0, 0, .34)); bulle.draw_texture_rect(load("res://menu/ecrans/papier.png"), Rect2(Vector2.ZERO, Vector2(la, h)), false, Color(.96, .91, .80)); bulle.draw_set_transform(Vector2.ZERO)
+		encre(o + Vector2(28, 50) * e, "Entre nous…", 40 * e, ROUGE, 0., "main-pinceau")
+		for i in l.size():
+			var q := o + Vector2(26, 72 + 58 * i) * e; var p: int = l[i][2]; var c := Color(.13, .42, .20).lerp(Color(.76, .13, .07), clampf((65. - p) / 45., 0., 1.)); var k := _touche(bulle, q, Jeu.touche("choix%d" % (i + 1)), e, 1.); encre(q + Vector2(k + 14 * e, 33 * e), l[i][1], 29 * e, ENCRE); encre(Vector2(o.x + la - 34 * e, q.y + 37 * e), "%d %%" % p, 44 * e, c, 1., "main-pinceau")
+			if i < l.size() - 1: bulle.draw_dashed_line(q + Vector2(0, 52) * e, Vector2(o.x + la - 30 * e, q.y + 52 * e), Color(.5, .36, .24, .45), 1.6 * e, 7 * e)
 		var v: Array = T.vue.vus; var t := "Personne ne te regarde." if v.is_empty() else ", ".join(v.map(func(id: int) -> String: return Table.nom_de(id))) + (" te regarde." if v.size() == 1 else " te regardent."); if T.vue.calme: t = "Tout le monde regarde ailleurs, c'est le moment."
-		ecrit(o + Vector2(28 * e, h - 24 * e), t, 26 * e, AMBRE)
+		encre(o + Vector2(30 * e, h - 26 * e), t, 34 * e, Color(.10, .12, .28), 0., "main-stylo")
 func _verdict(e: float) -> void:   # un coup de tampon
 	var v: Dictionary = jeu.triche.verdict; if v.is_empty(): return
 	var t: float = v.t; var a := clampf((5. - t) * 2., 0., 1.); var u := 1. + .9 * exp(-t * 14.) * cos(t * 22.); var c := Color(.80, .13, .09, a) if v.g else Color(.16, .30, .62, a); var m := "Flagrant délit" if v.g else "Fausse accusation"; var f := "main-pinceau"; var l := large(m, 104 * e, f) + 90 * e; var h := 152. * e; var o := Vector2(bulle.size.x * .5, bulle.size.y * .64)
@@ -49,19 +86,21 @@ func _verdict(e: float) -> void:   # un coup de tampon
 	var qui := Table.nom_de(v.qui); var par := "la maison" if v.par == 0 else Table.nom_de(v.par); var n: int = v.n; var moi := Reseau.moi(); var d := "Tu trichais. Tu verses %d jetons à %s." % [n, par] if v.g and v.qui == moi and n > 0 else "%s trichait. %d jetons pour toi." % [qui, n] if v.g and v.par == moi and n > 0 else "Tu lui dois %d jetons." % n if not v.g and v.par == moi and n > 0 else "%s trichait. %d jetons pour %s." % [qui, n, par] if v.g and n > 0 else "%s trichait." % qui if v.g else "%s n'avait rien fait. %s lui doit %d jetons." % [qui, par, n] if n > 0 else "%s n'avait rien fait." % qui
 	ecrit(o + Vector2(0, h * .5 + 54 * e), d, 33 * e, Color(CREME, a), .5)
 func _offres(e: float) -> void:
-	var l := 0.; for x: Array in _l: l = maxf(l, large(x[1], 30 * e) + 58 * e)
-	for i in _l.size(): var q := (_q + Vector2(-l * .5, (i - (_l.size() - 1) * .5) * 56 * e - 23 * e)).round(); var k := _touche(bulle, q, _l[i][0], e, _a); ecrit(q + Vector2(k + 12 * e, 33 * e), _l[i][1], 30 * e, Color(CREME, _a))
+	var l := 0.; for x: Array in _l: l = maxf(l, large_signe(x[0], x[1], e))
+	for i in _l.size(): signe((_q + Vector2(-l * .5, (i - (_l.size() - 1) * .5) * 55 * e - 23 * e + (1. - _a) * 9 * e)).round(), _l[i][0], _l[i][1], e, _a)
+const BANDES: Array[Color] = [Color(.46, .10, .09), Color(.10, .22, .36), Color(.11, .30, .20), Color(.36, .20, .08), Color(.28, .12, .30), Color(.12, .11, .12)]
 func _noms(e: float) -> void:
 	var c := get_viewport().get_camera_3d(); if c == null or jeu.a_table != null: return
 	for id: int in jeu.invites:
 		var g: Invite = jeu.invites[id]; var o := g.p.monde(g.p.P[g.p.N.tete]) + Vector3(0, .42 * g.p.ech, 0); var d := o.distance_to(c.global_position); if c.is_position_behind(o): continue
 		var a := smoothstep(9., 5., d) * smoothstep(.6, 1.1, d) if Reglages.d.noms else 0.; if g.parle > .05: a = maxf(a, .85 * smoothstep(14., 9., d))
-		if a > .02: var q := c.unproject_position(o); var n := clampf(30. - d * 1.6, 19., 28.) * e; ecrit(q, g.nom, n, Color(CREME.lerp(AMBRE, clampf(g.parle * 1.4, 0., 1.)), a), .5)
+		if a > .02: var q := c.unproject_position(o); var n := clampf(30. - d * 1.6, 19., 28.) * e; gravure(q, g.nom, n, a, BANDES[absi(id) % 6], clampf(g.parle * 1.4, 0., 1.))
 func _mode(e: float) -> void:
 	var p := jeu.mode.panneau(); var w := bulle.size; var q := Vector2(w.x * .5, w.y * .87)
-	if p.get("force", 0.) > .0: _jauge(q + Vector2(-150, 34) * e, 300 * e, 11 * e, p.force, AMBRE.lerp(Color(1., .28, .14), p.force))
-	if jeu.mode is Flechettes: var f: Flechettes = jeu.mode; if f.serre > 0.: _jauge(q + Vector2(-150, 34) * e, 300 * e, 11 * e, f.serre, CREME)
-	ecrit(q, p.get("bas", ""), 28 * e, CREME, .5); _touche(bulle, Vector2(w.x - 200 * e, w.y - 76 * e), Jeu.touche("utiliser"), e, .9); ecrit(Vector2(w.x - 142 * e, w.y - 43 * e), "Lâcher", 28 * e, Color(CREME, .9))
+	if p.get("force", 0.) > .0: pinte(q + Vector2(0, -52) * e, 132 * e, p.force, 1., smoothstep(.7, 1., p.force))
+	if jeu.mode is Flechettes: var f: Flechettes = jeu.mode; if f.serre > 0.: pinte(q + Vector2(0, -52) * e, 132 * e, f.serre)
+	var b: String = p.get("bas", ""); if b != "": var lb := large(b, 28 * e) + 48 * e; bout(q - Vector2(lb * .5, 34 * e), lb, 48 * e, 1., 11); encre(q, b, 28 * e, ENCRE, .5)
+	var kl := Jeu.touche("utiliser"); signe(Vector2(w.x - 40 * e - large_signe(kl, "Lâcher", e), w.y - 80 * e), kl, "Lâcher", e, 1.)
 func _score(e: float) -> void:   # la feuille de score, posee en haut a gauche
 	var p := _panneau; var l: Array = p.get("lignes", []); var u := 1. - pow(1. - _pan, 3.); var s := "main-stylo"
 	if l.is_empty(): ecrit(Vector2(bulle.size.x * .5, bulle.size.y * .16), p.get("txt", ""), (38 if p.get("alerte", false) else 30) * e, Color(Color(1., .45, .25) if p.get("alerte", false) else CREME, u), .5); return
@@ -75,10 +114,10 @@ func _score(e: float) -> void:   # la feuille de score, posee en haut a gauche
 	bulle.draw_set_transform(Vector2.ZERO)
 func _table(t: Table, e: float) -> void:
 	var w := bulle.size; var c := get_viewport().get_camera_3d(); var v := t.vue; var bas := w.y - 92 * e
-	ecrit(Vector2(w.x - 40 * e, 62 * e), _nombre(int(_jetons)), 40 * e, AMBRE, 1.); _pion(Vector2(w.x - 62 * e - large(_nombre(int(_jetons)), 40 * e), 49 * e), 15 * e, 0., Color("a82a22"))
+	_bourse(e)
 	if v.is_empty():
-		var n := t.assises().size(); if not Reseau.seul() and n < 2 and t.name != "Blackjack": ecrit(Vector2(w.x * .5, bas - 26 * e), "Il manque quelqu'un à cette table", 30 * e, CREME, .5)
-		elif Reseau.seul(): ecrit(Vector2(w.x * .5, bas - 26 * e), "Seul, tu t'entraînes contre les habitués, sans jetons", 28 * e, Color(CREME, .85), .5)
+		var n := t.assises().size(); if not Reseau.seul() and n < 2 and t.name != "Blackjack": _note(Vector2(w.x * .5, bas - 34 * e), "Il manque quelqu'un à cette table", 28 * e)
+		elif Reseau.seul(): _note(Vector2(w.x * .5, bas - 34 * e), "Seul, tu t'entraînes contre les habitués, sans jetons", 27 * e)
 		var l := []; if Reseau.seul() or n > 1 or t.name == "Blackjack": for i in t.choix.size(): l.append([Jeu.touche("n%d" % (i + 1)), t.choix[i]])
 		l.append([Jeu.touche("tomber"), "Se lever"]); _rangee(l, Vector2(w.x * .5, bas), e, 1.); return
 	var m := Vector2(w.x * .5, w.y * .47)   # les messages sont poses sur le tapis, juste devant le milieu : les visages restent libres
@@ -86,11 +125,11 @@ func _table(t: Table, e: float) -> void:
 		if p.id == Reseau.moi() and c != null: var o := t.place(p.s, .12 if t.demi else -.12 if v.j == "Dés menteurs" else -.36); m = c.unproject_position(o).clamp(w * Vector2(.25, .12), w * Vector2(.75, .56)) if not c.is_position_behind(o) else m
 		if p.id == Reseau.moi() or c == null: continue
 		var o := t.place(p.s, 1.0) + Vector3(0, .11, 0); if c.is_position_behind(o): continue
-		var q := c.unproject_position(o); q = q.clamp(Vector2(90, 70) * e, w - Vector2(90, 260) * e); var a := .42 if p.dehors else 1.; ecrit(q, Table.nom_de(p.id), 27 * e, Color(AMBRE if p.tour else CREME, a), .5); if v.j in ["Poker", "Blackjack"]: ecrit(q + Vector2(0, 27 * e), _nombre(p.jetons), 21 * e, Color(CREME, .8 * a), .5)
-		if p.parle != "": ecrit(q + Vector2(0, -32 * e), p.parle, 31 * e, Color(1., .90, .70, a), .5)
-		if p.tour and t._reste > 0.: _jauge(q + Vector2(-46, 9 if not v.j in ["Poker", "Blackjack"] else 36) * e, 92 * e, 5 * e, clampf(t._reste / 30., 0., 1.), AMBRE)
-	m.y -= 20 * e; if v.txt != "": ecrit(m, Table.lire(v.txt), 38 * e, CREME, .5)
-	if v.pot > 0: ecrit(m + Vector2(0, 36 * e if v.txt != "" else -6 * e), "Pot : %s" % _nombre(v.pot), 29 * e, AMBRE, .5)
+		var q := c.unproject_position(o); q = q.clamp(Vector2(90, 70) * e, w - Vector2(90, 260) * e); var a := .42 if p.dehors else 1.; gravure(q, Table.nom_de(p.id), 24 * e, a, BANDES[absi(p.id) % 6], .8 if p.tour else 0.); if v.j in ["Poker", "Blackjack"]: _pion(q + Vector2(-large(_nombre(p.jetons), 22 * e) * .5 - 12 * e, 26 * e), 9 * e, 0., Color("a82a22")); ecrit(q + Vector2(5 * e, 34 * e), _nombre(p.jetons), 22 * e, Color(CREME, a), .5)
+		if p.parle != "": _note(q + Vector2(0, -36 * e), p.parle, 28 * e, a)
+		if p.tour and t._reste > 0.: allumette(q + Vector2(-46, 26 if not v.j in ["Poker", "Blackjack"] else 50) * e, 92 * e, clampf(t._reste / 30., 0., 1.), e * .55)
+	m.y -= 20 * e; if v.txt != "": ecrit(m, Table.lire(v.txt), 46 * e, CREME, .5, "main-pinceau")
+	if v.pot > 0: ecrit(m + Vector2(0, 36 * e if v.txt != "" else -6 * e), "Pot : %s" % _nombre(v.pot), 40 * e, AMBRE, .5, "main-pinceau")
 	var l := []; var h := bas - 24 * e
 	for a: Array in v.get("act", []):
 		var x: String = a[2]; if a[0] in ["relancer", "miser"]: x = "%s %d" % [a[2], t.montant]
@@ -102,13 +141,21 @@ func _table(t: Table, e: float) -> void:
 		elif v.has("pari"): plus = [[Jeu.paire("avancer", "reculer"), "combien"], [Jeu.paire("gauche", "droite"), "quelle face"]]
 		elif v.get("prendre", 0) > 0: plus = [["1 à 5" if not Manette.active else "@b13", "choisir une à trois cartes"]]
 		l = plus + l
-		_rangee(l, Vector2(w.x * .5, bas), e, 1.); if t._reste > 0.: _jauge(Vector2(w.x * .5 - 170 * e, w.y - 30 * e), 340 * e, 7 * e, clampf(t._reste / 30., 0., 1.), AMBRE if t._reste > 8. else Color(1., .35, .2))
-	elif v.ph != "": ecrit(Vector2(w.x * .5, bas + 34 * e), v.get("txt2", ""), 28 * e, Color(CREME, .85), .5)
-	if not l.is_empty() and v.has("txt2"): ecrit(Vector2(42 * e, w.y - 42 * e), v.txt2, 30 * e, Color(CREME, .95))
-	if v.has("dit") and v.dit[0] > 0 and v.ph == "annonces": ecrit(m + Vector2(0, (76 if v.pot > 0 else 40) * e), "Dernière annonce : %d × %d" % [v.dit[0], v.dit[1]], 34 * e, CREME, .5)
+		_rangee(l, Vector2(w.x * .5, bas), e, 1.); if t._reste > 0.: allumette(Vector2(w.x * .5 - 170 * e, w.y - 24 * e), 340 * e, clampf(t._reste / 30., 0., 1.), e * .9)
+	elif v.ph != "": _note(Vector2(w.x * .5, bas + 34 * e), v.get("txt2", ""), 27 * e)
+	if not l.is_empty() and v.has("txt2"): _note(Vector2(42 * e + large(v.txt2, 28 * e) * .5 + 22 * e, w.y - 42 * e), v.txt2, 28 * e)
+	if v.has("dit") and v.dit[0] > 0 and v.ph == "annonces": ecrit(m + Vector2(0, (76 if v.pot > 0 else 40) * e), "Dernière annonce : %d × %d" % [v.dit[0], v.dit[1]], 42 * e, CREME, .5, "main-pinceau")
 	if v.ph != "" and not jeu.triche.ouvert:
-		for i in 2: var y := w.y - (132 + 56 * i) * e; _touche(bulle, Vector2(w.x - 200 * e, y), Jeu.touche(["tricher", "accuser"][i]) if not Manette.active or i == 0 else Jeu.touche("roue"), e * .9, .8); ecrit(Vector2(w.x - 146 * e, y + 31 * e), ["Tricher", "J'accuse"][i], 25 * e, Color(CREME, .8))
-	_touche(bulle, Vector2(w.x - 200 * e, w.y - 76 * e), Jeu.touche("tomber"), e * .9, .8); ecrit(Vector2(w.x - 146 * e, w.y - 45 * e), "Se lever", 25 * e, Color(CREME, .8))
+		for i in 2: _coin(["Tricher", "J'accuse"][i], Jeu.touche(["tricher", "accuser"][i]) if not Manette.active or i == 0 else Jeu.touche("roue"), i + 1, e)
+	_coin("Se lever", Jeu.touche("tomber"), 0, e)
+func _coin(t: String, k: String, i: int, e: float) -> void: var f := e * .86; signe(Vector2(bulle.size.x - 36 * e - large_signe(k, t, f), bulle.size.y - (74 + 52 * i) * e), k, t, f, .95)
+func _note(q: Vector2, t: String, n: float, a := 1.) -> void:   # un mot sur un bout de papier, centre sur q
+	if t == "": return
+	var l := large(t, n) + n * 1.6; bout(q - Vector2(l * .5, n * 1.17), l, n * 1.68, a, absi(t.hash()) % 97); encre(q, t, n, Color(ENCRE, a), .5)
+func _bourse(e: float) -> void:   # mes jetons : une vraie pile, et le compte a cote
+	var t := _nombre(int(_jetons)); var l := large(t, 36 * e) + 74 * e; var q := Vector2(bulle.size.x - 36 * e - l, 26 * e); bout(q, l, 54 * e, 1., 5); encre(q + Vector2(l - 22 * e, 40 * e), t, 36 * e, ENCRE, 1.); var n := clampi(1 + int(log(maxf(_jetons, 1.)) / log(3.2)), 1, 8); var C := [Color("a82a22"), Color("1f3f7a"), Color("1d5a35"), Color("202024")]
+	for i in n: var o := q + Vector2(8, 44 - i * 6.5) * e; var c: Color = C[i % 4]; bulle.draw_set_transform(o, 0., Vector2(1., .36)); bulle.draw_circle(Vector2(0, 15) * e, 25 * e, c.darkened(.5), true, -1., true); bulle.draw_circle(Vector2.ZERO, 25 * e, c, true, -1., true); for k in 6: bulle.draw_arc(Vector2.ZERO, 21 * e, TAU * k / 6. - .22, TAU * k / 6. + .22, 5, Color(.95, .90, .78), 6 * e)
+	bulle.draw_set_transform(Vector2.ZERO)
 static func _nombre(n: int) -> String:
 	var s := str(absi(n)); var r := ""; for i in s.length(): r += s[i] + (" " if (s.length() - i) % 3 == 1 and i < s.length() - 1 else "")
 	return ("-" if n < 0 else "") + r

@@ -143,3 +143,13 @@ func _po_b() -> void: await _face(2, "po", -7.7, -12.8)
 func _bi_b() -> void: await _face(0, "bi", J.billard.position.x - 1.6, J.billard.position.z)
 
 func _mouille() -> void: await poser_a(-1., 3.9, PI); J.joueur.p.mouiller(); await att(.5); await photo("mo_1"); await att(4.5); await photo("mo_2"); await poser_a(-2., 1., .6); J.potes[1].vexe(J.joueur, "gifle"); J.emotion("rire", J.joueur.p.levres()); await att(1.); await photo("mo_3")
+const VUES := {"rebord": [Vector3(2.5, 1.35, 3.0), Vector3(1.8, .76, 2.2), 46.], "mur2": [Vector3(4.2, 1.6, 1.6), Vector3(2.2, 1.5, 5.), 60.],   # tour des matieres : ou se poser, ou regarder, ouverture
+	"brique": [Vector3(3.4, 1.55, 3.7), Vector3(3.4, 1.35, 5.), 60.], "sol": [Vector3(-2.6, 1.5, 3.9), Vector3(-2., 0., 2.6), 62.], "murvert": [Vector3(6.3, 1.5, -3.4), Vector3(8., 1.1, -3.9), 62.], "bar": [Vector3(-3.6, 1.6, 1.2), Vector3(-5.6, 1.0, .6), 60.],
+	"canape": [Vector3(5.2, 1.5, -.7), Vector3(7., .6, -2.2), 60.], "table": [Vector3(1., 1.65, 3.5), Vector3(1., .8, 1.8), 55.], "plafond": [Vector3(-1., 1.6, 2.), Vector3(1.4, 3.3, 0.), 70.], "terrasse": [Vector3(2., 1.6, -6.4), Vector3(3.2, 0., -8.6), 65.],
+	"facade": [Vector3(9.3, 1.6, -7.2), Vector3(9.3, 1.4, -5.2), 62.], "piscine": [Vector3(-4.2, 1.7, -7.4), Vector3(1.5, -.4, -12.), 65.], "rideau": [Vector3(-5.6, 1.6, -3.), Vector3(-7., 1.5, -4.7), 60.], "salon": [Vector3(-3.2, 1.75, 4.4), Vector3(4.2, 1., -3.), 68.],
+	"nuit": [Vector3(6.5, 1.8, -15.), Vector3(-2., 1.2, -5.), 68.], "comptoir": [Vector3(-4.4, 1.6, -.4), Vector3(-7.6, 1.5, -.9), 66.]}
+func _audit() -> void:
+	J.joueur.visible = false; P.hud.visible = false
+	for n: String in VUES: var c := _vue(VUES[n][0], VUES[n][1], VUES[n][2]); await att(.2); await photo("t_" + n); c.queue_free()
+
+func _fiesta() -> void: J.radios[0].demande.rpc_id(1, "station", "Fiesta"); await att(3.5); await poser_a(-1.6, 3.4, PI - .4, -.02); J.joueur.p.danser(3) if J.joueur.p.has_method("danser") else null; await att(1.3); await photo("fi_1"); J.joueur.visible = false; P.hud.visible = false; var c := _vue(Vector3(5.6, 1.7, 3.9), Vector3(-1., 1.5, -1.), 68.); await att(.4); await photo("fi_2"); c.queue_free()

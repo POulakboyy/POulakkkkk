@@ -4,5 +4,5 @@ uniform sampler3D so0 : filter_linear, repeat_disable; uniform sampler3D so1 : f
 uniform vec4 pal[28]; uniform float eclat = 1.0; uniform vec3 projecteur = vec3(0.); uniform vec3 projecteur_dir = vec3(.4, .5, .75);   // lumiere d'appoint des menus
 const vec3 LUMI = vec3(.2126, .7152, .0722);
 vec3 grille(vec3 p) { return vec3((p.x + 11.25) / 22.5, (p.z + 17.25) / 22.5, (clamp((p.y - .25) / .8, 0., 3.) + .5) / 4.); }
-vec3 irr(vec4 a, vec4 b, vec4 c, vec3 n) { vec4 k = vec4(1., n); vec3 e = max(vec3(dot(a, k), dot(b, k), dot(c, k)), vec3(a.x, b.x, c.x) * .12); float l = max(max(e.r, e.g), e.b); if (l > .55) e *= (.55 + .45 * (1. - exp(-(l - .55) / .6))) / l;   // pres d'une ampoule, le poil ne brule pas
+vec3 irr(vec4 a, vec4 b, vec4 c, vec3 n) { vec4 k = vec4(1., n); vec3 e = max(vec3(dot(a, k), dot(b, k), dot(c, k)), vec3(a.x, b.x, c.x) * .12); e = oeil_(e); float l = max(max(e.r, e.g), e.b); if (l > .55) e *= (.55 + .45 * (1. - exp(-(l - .55) / .6))) / l;   // pres d'une ampoule, le poil ne brule pas
 	return e * eclat + projecteur * max(dot(n, normalize(projecteur_dir)) * .7 + .3, 0.); }

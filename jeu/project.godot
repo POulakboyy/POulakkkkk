@@ -27,3 +27,14 @@ lights_and_shadows/positional_shadow/atlas_size=0
 environment/defaults/default_clear_color=Color(0.02, 0.016, 0.014, 1)
 anti_aliasing/quality/msaa_3d=1
 textures/default_filters/anisotropic_filtering_level=2
+
+[shader_globals]
+
+fete={
+"type": "vec4",
+"value": Vector4(0, 2.8, 0, 0)
+}
+fete_b={
+"type": "vec4",
+"value": Vector4(0, 0, 0, 0.3)
+}

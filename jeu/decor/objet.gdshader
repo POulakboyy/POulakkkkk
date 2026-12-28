@@ -6,5 +6,5 @@ void vertex() { cl = matiere(CUSTOM0.x); wp = (MODEL_MATRIX * vec4(VERTEX, 1.)).
 void fragment() {
 	vec3 N = normalize(FRONT_FACING ? wn : -wn);
 	float al; vec3 t = pow(COLOR.rgb, vec3(2.2)); vec3 c = eclairer(UV, t, l1.rgb, vec2(l1.a, l2), N, CAMERA_POSITION_WORLD, al);
-	ALBEDO = sortie(emis > .003 ? t * emis * 50. + c * .5 : c);
+	ALBEDO = sortie(emis > .003 ? t * emis * 50. * mix(1., .55 + .75 * fete_b.y, fete.w) + c * .5 : c);
 }
