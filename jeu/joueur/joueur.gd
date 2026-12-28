@@ -17,9 +17,19 @@ func _physics_process(dt: float) -> void:
 	_pousse = _pousse + dt if siege != null and v.length() > .5 else 0.
 	if _pousse > .22: lever_du_siege()
 	super(dt)
+var _lib := 0.; var _der := Vector2.ZERO
+func _poursuite(dt: float, b: Basis) -> void:   # la camera suit l'engin et revient derriere lui des qu'on lache la souris
+	var v := monture; var m := Vector2(lacet, tangage); _lib = 1.1 if m.distance_to(_der) > .0008 else _lib - dt; var va := v.vitesse.dot(v.vue.basis.z); var derriere := atan2(v.vue.basis.z.x, v.vue.basis.z.z) + PI
+	if _lib < 0. and v.vitesse.length() > 1.2: lacet = lerp_angle(lacet, derriere if va > -1. else derriere, 1. - exp(-dt * clampf(v.vitesse.length() * .35, .6, 3.2))); tangage = lerpf(tangage, -.17, 1. - exp(-dt * 1.5))
+	_der = Vector2(lacet, tangage); b = Basis(Vector3.UP, lacet) * Basis(Vector3.RIGHT, tangage); var but := v.vue.origin + Vector3(0, 1.25, 0); _c = but if _c == Vector3.INF or _c.distance_to(but) > 5. else Vector3(but.x, lerpf(_c.y, but.y, 1. - exp(-dt * 9.)), but.z)
+	var r := PhysicsShapeQueryParameters3D.new(); var sp := SphereShape3D.new(); sp.radius = .2; r.shape = sp; r.transform = Transform3D(Basis(), _c); var dir := b.z * float(v.T.cam) * recul / 2.9; r.motion = dir; r.collision_mask = 1; r.exclude = [v.get_rid()]; var k := maxf(get_world_3d().direct_space_state.cast_motion(r)[0], .14); _r = k if k < _r else lerpf(_r, k, 1. - exp(-dt * 4.)); var pos := _c + dir * _r; pos.y = maxf(pos.y, .12)
+	cam.global_transform = Transform3D(b, pos); cam.fov = lerpf(cam.fov, float(Reglages.CHAMPS[Reglages.d.champ]) + (13. * clampf(absf(va) / 18., 0., 1.) + (6. if v.turbo > 0. else 0.) if Reglages.d.secousse else 0.), 1. - exp(-dt * 4.)); secousse = maxf(secousse - dt * 1.6, 0.)
+	if Reglages.d.secousse and secousse > 0.: var s2 := secousse * secousse * .06; cam.rotate_object_local(Vector3.RIGHT, randf_range(-s2, s2)); cam.rotate_object_local(Vector3.BACK, randf_range(-s2, s2))
+	p.visible = true
 func _process(dt: float) -> void:
 	var s := Input.get_vector("vue_gauche", "vue_droite", "vue_haut", "vue_bas") if actif and not (Roue.ici != null and Roue.ici.ouverte) else Vector2.ZERO; s = Manette.courbe(s) * Reglages.d.stick / 5.; lacet -= s.x * dt * 3.4; tangage = clampf(tangage - s.y * dt * 2.3 * (-1. if Reglages.d.inverse else 1.), -1.15, .75)
 	var b := Basis(Vector3.UP, lacet) * Basis(Vector3.RIGHT, tangage); p.regard = p.global_position + Vector3(0, p.R[p.N.tete].y * p.ech + .12, 0) - b.z * 5.; super(dt)
+	if monture != null and p.chute == null: _poursuite(dt, b); return
 	if vise: return
 	var h: float = float(p.modele.infos.mesures.ty) * p.ech; var but := p.chute.centre() + Vector3(0, .35, 0) if p.chute != null else p.global_position + Vector3(0, h * (.98 if siege == null else .86) + p.P[0].y * .25 - p.R[0].y * .25, 0)
 	_c = but if _c == Vector3.INF or _c.distance_to(but) > 3. else Vector3(lerpf(_c.x, but.x, 1. - exp(-dt * 18.)), lerpf(_c.y, but.y, 1. - exp(-dt * 9.)), lerpf(_c.z, but.z, 1. - exp(-dt * 18.)))

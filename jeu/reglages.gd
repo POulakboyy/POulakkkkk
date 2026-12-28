@@ -1,7 +1,7 @@
 class_name Reglages
 ## Preferences du joueur, gardees sur le disque. Chacun a les siennes, rien n'est impose aux amis.
 const FICHIER := "user://reglages.cfg"; const QUALITES := ["légère", "équilibrée", "belle", "maximum"]; const LIMITES := [0, 30, 60, 90, 120, 144, 165, 240]; const CHAMPS := [50, 54, 58, 62, 66, 70, 75, 80, 90]; const TEXTES := [.86, 1., 1.18, 1.36]
-static var d := {"qualite": 2, "son": 8, "musique": 5, "souris": 5, "plein": 1, "auto": 1, "animal": "lapin", "tenue": {}, "prenom": "", "code": "", "champ": 2, "vsync": 1, "limite": 0, "effets": 8, "ambiance": 7, "voix": 9, "micro": 1, "inverse": 0, "courir_b": 0, "accroupi_b": 0, "epaule": 0, "secousse": 1, "textes": 1, "tabac": 1, "noms": 1, "coups": 1, "ralenti": 1, "vibre": 1, "stick": 5, "signes": 0, "boutons": {}, "touches": {}}
+static var d := {"qualite": 2, "son": 8, "musique": 5, "souris": 5, "plein": 1, "auto": 1, "animal": "lapin", "tenue": {}, "prenom": "", "code": "", "champ": 2, "monture": "voiture", "eclats": 1, "vsync": 1, "limite": 0, "effets": 8, "ambiance": 7, "voix": 9, "micro": 1, "inverse": 0, "courir_b": 0, "accroupi_b": 0, "epaule": 0, "secousse": 1, "textes": 1, "tabac": 1, "noms": 1, "coups": 1, "ralenti": 1, "vibre": 1, "stick": 5, "signes": 0, "boutons": {}, "touches": {}}
 static func lire() -> void:
 	var c := ConfigFile.new()
 	if c.load(FICHIER) != OK: return

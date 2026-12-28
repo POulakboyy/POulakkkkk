@@ -1,6 +1,7 @@
 #include "couleur.gdshaderinc"
 // Outils de lumiere partages : reflets de la piece, ombres douces des personnages, relief.
 uniform samplerCube cube_salon : filter_linear_mipmap; uniform samplerCube cube_bar : filter_linear_mipmap; uniform samplerCube cube_dehors : filter_linear_mipmap;
+uniform samplerCube cube_rue : filter_linear_mipmap;
 uniform vec4 cap_a[24]; uniform vec4 cap_b[24]; uniform int nb_gr = 0; uniform vec4 gr_c[11]; uniform ivec2 gr_n[11];   // xyz + rayon : corps et jambes de chaque joueur
 const vec3 LUM = vec3(.2126, .7152, .0722);
 vec3 boite(vec3 p, vec3 r, vec3 a, vec3 b, vec3 c) {   // le reflet part du bon endroit de la piece
@@ -8,6 +9,7 @@ vec3 boite(vec3 p, vec3 r, vec3 a, vec3 b, vec3 c) {   // le reflet part du bon 
 }
 vec3 reflet(vec3 p, vec3 r, float rug) {
 	float l = rug * 6.; r += vec3(1e-4);
+	if (p.z > 5.12 || abs(p.x) > 11.2 || (abs(p.x) > 8.12 && p.z > -5.1)) return textureLod(cube_rue, boite(clamp(p, vec3(-60., -.12, 5.), vec3(60., 9., 32.)), r, vec3(-62., -.2, 4.6), vec3(62., 40., 33.), vec3(4., 1.6, 17.5)), l).rgb;
 	if (p.z < -5.1) return textureLod(cube_dehors, boite(p, r, vec3(-11.5, -.2, -40.), vec3(11.5, 60., -5.), vec3(0., 1.6, -7.4)), l).rgb;
 	float w = smoothstep(-2.2, .2, p.x); vec3 s = vec3(0.);
 	if (w > 0.) s = textureLod(cube_salon, boite(p, r, vec3(-8., 0., -5.), vec3(8., 3.5, 5.), vec3(2.9, 1.45, -.6)), l).rgb * w;

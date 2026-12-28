@@ -4,6 +4,7 @@ const TRAITS := {"ours": {"marche": 1.40, "course": 3.9, "saut": .55, "masse": 2
 const EAU := -.12
 var p: Perso; var t: Dictionary; var envie := Vector3.ZERO; var courir := false; var veut_sauter := 0.0; var maintient := false; var accroupir := false
 var _sol_t := 0.0; var _vy := 0.0; var dans_eau := false; var siege: Variant = null; var cap := 0.0; var _releve := 0.0; var forme := CollisionShape3D.new(); var large := .3; var epais := .25; var taille := 1.; var _heurt := 0.0
+var monture: Vehicule = null; var place := 0
 signal plouf(ou: Vector3, force: float)
 signal pas(ou: Vector3, force: float)
 signal heurt(ou: Vector3, force: float)
@@ -23,6 +24,7 @@ func aller(tr: Transform3D) -> void: global_position = tr.origin; cap = tr.basis
 
 func _physics_process(dt: float) -> void:
 	if p.chute != null: _au_tapis(dt); return
+	if monture != null: _en_selle(); return
 	if siege != null: _assis(); return
 	var au_sol := is_on_floor(); _sol_t = .12 if au_sol else _sol_t - dt; veut_sauter -= dt; var bassin := absf(global_position.x) < 5.0 and global_position.z < -9.0 and global_position.z > -13.8; var h := (forme.shape as CapsuleShape3D).height; var etait := dans_eau; dans_eau = bassin and global_position.y < EAU - h * .30
 	if dans_eau: p._humide = 1.
@@ -103,6 +105,20 @@ func _au_tapis(_dt: float) -> void:
 	global_position = p.chute.centre() - Vector3(0, .3, 0); forme.disabled = true; velocity = Vector3.ZERO
 	if (p.chute.calme > .5 and p.chute.duree > 1.2) or p.chute.duree > 5.: p.relever(); _releve = 1.15; p.accroupi = 1.; global_position = p.global_position + Vector3(0, .02, 0); cap = p.rotation.y; forme.disabled = false; reset_physics_interpolation()
 
+func monter(v: Vehicule, k: int) -> void:
+	if siege != null: lever_si_assis()
+	if monture == null: Son.bruit("portiere" if v.genre == "voiture" else "tissu", v.siege(k).origin, .7)
+	monture = v; place = k; forme.disabled = true; collision_layer = 0; dans_eau = false; p.ecarte = v.T.ecarte; p.pente = Callable(); velocity = Vector3.ZERO; p._rendre()
+func demonter(ejecte := false) -> void:   # du cote de sa place d'abord, puis la ou il y a de l'espace
+	var v := monture; if v == null: return
+	var k := place; monture = null; place = 0; p.assise = null; p.ecarte = 0.; p.incline = 0.; p.pente = sol_sous; collision_layer = 2; p._rendre(); forme.disabled = false; var b := v.vue.basis; cap = atan2(b.z.x, b.z.z); var s := v.siege(k).origin; p.global_rotation = Vector3(0, cap, 0)
+	if ejecte: global_position = s + Vector3(0, .3, 0); p.global_position = global_position; reset_physics_interpolation(); return
+	var c := 1. if (v.T.places[k] as Vector3).x >= 0. else -1.; var l: float = (v.T.demi as Vector3).x + large + .16; var ou := s + Vector3(0, .9, 0); var esp := get_world_3d().direct_space_state
+	for d: Vector3 in [b.x * c * l, b.x * -c * l, b.z * -2.6, b.z * 2.8]:
+		var q := v.vue.origin + b.z * (v.T.places[k] as Vector3).z * (1. if absf(d.dot(b.x)) > .1 else 0.) + d; var r := PhysicsRayQueryParameters3D.create(q + Vector3(0, 1.3, 0), q - Vector3(0, 2., 0), 1); r.exclude = [v.get_rid()]; var h := esp.intersect_ray(r); if h.is_empty(): continue
+		var f := PhysicsShapeQueryParameters3D.new(); f.shape = forme.shape; f.transform = Transform3D(Basis(), (h.position as Vector3) + Vector3(0, .06, 0) + forme.position); f.collision_mask = 1; f.exclude = [get_rid(), v.get_rid()]; if esp.intersect_shape(f, 1).is_empty(): ou = (h.position as Vector3) + Vector3(0, .03, 0); break
+	global_position = ou; velocity = v.vitesse * .8; Son.bruit("portiere" if v.genre == "voiture" else "tissu", s, .6); reset_physics_interpolation(); if v.vitesse.length() > 4.5: p.tomber(v.vitesse + Vector3(0, 1.4, 0), v.vitesse.cross(Vector3.UP) * -.6)
+func _en_selle() -> void: velocity = Vector3.ZERO; global_position = monture.siege(place).origin; p.vitesse = Vector3.ZERO; p.au_sol = true
 func _assis() -> void: velocity = Vector3.ZERO; p.vitesse = Vector3.ZERO; p.au_sol = true
 func asseoir(s: Transform3D) -> void: siege = s; p.assise = s; cap = s.basis.get_euler().y; forme.disabled = true; global_position = Vector3(s.origin.x, 0.0, s.origin.z)
 func lever_si_assis() -> void: if siege != null: lever_du_siege()
@@ -114,6 +130,8 @@ func lever_du_siege() -> void:   # se releve du cote libre : devant un canape, a
 	global_position = ou; reset_physics_interpolation()
 
 func _process(dt: float) -> void:
+	if monture != null and p.chute == null:
+		var v := monture; p.global_transform = v.pieds(place, self).orthonormalized(); p.assise = v.assise_de(self, place); cap = atan2(v.vue.basis.z.x, v.vue.basis.z.z); v.tenir(p, place); p.animer(minf(dt, .05)); return
 	if p.chute == null: p.global_position = get_global_transform_interpolated().origin if siege == null else Vector3(siege.origin.x, 0, siege.origin.z); p.global_rotation = Vector3(0, lerp_angle(p.global_rotation.y, cap, 1. - exp(-dt * 24.)), 0)
 	var a := [p.pieds.G.pose, p.pieds.D.pose]; p.animer(minf(dt, .05)); var i := 0
 	for c: String in ["G", "D"]:

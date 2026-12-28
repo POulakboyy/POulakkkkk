@@ -12,7 +12,7 @@ static func decrire(j: Jeu) -> PackedByteArray:
 
 func _init(i: int, d: Dictionary) -> void: super(d.animal, d.pieces, d.teintes); id = i; nom = d.nom; physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 func recevoir(b: PackedByteArray) -> void:
-	var o := Vector3(b.decode_float(4), b.decode_float(8), b.decode_float(12)); var v := Vector3(b.decode_half(18), b.decode_half(20), b.decode_half(22)); if not o.is_finite() or not v.is_finite() or o.length() > 60.: return
+	var o := Vector3(b.decode_float(4), b.decode_float(8), b.decode_float(12)); var v := Vector3(b.decode_half(18), b.decode_half(20), b.decode_half(22)); if not o.is_finite() or not v.is_finite() or o.length() > Quartier.BORD: return
 	var t := float(b.decode_u32(0)); var ici_ := float(Time.get_ticks_msec()); _base = ici_ - t if _base == INF or absf(ici_ - t - _base) > 1500. else minf(_base + .15, ici_ - t); if not _e.is_empty() and t <= _e[-1].t: return
 	_e.append({"t": t, "o": o, "v": v, "cap": b.decode_half(16), "l": b.decode_half(24), "k": b.decode_half(26), "f": b.decode_u16(28), "s": b.decode_s8(30), "n": b.decode_u8(31) / 200., "g": b.decode_u8(32), "p": b.decode_u8(33), "b": b.slice(34, 41)}); if _e.size() > 30: _e.pop_front()
 
@@ -35,6 +35,8 @@ func _process(dt: float) -> void:
 		var h: RigidBody3D = p.chute.corps.hanches; var e := o - h.global_position; if bit.call(4) and e.length() > .15: h.linear_velocity += e.limit_length(1.) * dt * 9.
 		_ecart = global_position - o; super(dt); return
 	var s: int = b.s; var jeu := Reseau.ici.jeu
+	if monture != null:   # en voiture, c'est l'engin qui dit ou il est
+		_ecart = Vector3.ZERO; p.parole = parle; p.regard = p.global_position + Vector3(0, p.R[p.N.tete].y * p.ech + .12, 0) - (Basis(Vector3.UP, l) * Basis(Vector3.RIGHT, k)).z * 5.; _mains(b, bit); super(dt); return
 	if s >= 0 and s < jeu.sieges.size():
 		if siege == null or siege != jeu.sieges[s]: asseoir(jeu.sieges[s])
 	elif siege != null: siege = null; p.assise = null; forme.disabled = false; _ecart = global_position - o

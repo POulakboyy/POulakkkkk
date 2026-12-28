@@ -38,3 +38,35 @@ fete_b={
 "type": "vec4",
 "value": Vector4(0, 0, 0, 0.3)
 }
+ph0={
+"type": "vec4",
+"value": Vector4(0, 0, 0, 0)
+}
+pd0={
+"type": "vec4",
+"value": Vector4(0, 0, 0, 0)
+}
+ph1={
+"type": "vec4",
+"value": Vector4(0, 0, 0, 0)
+}
+pd1={
+"type": "vec4",
+"value": Vector4(0, 0, 0, 0)
+}
+ph2={
+"type": "vec4",
+"value": Vector4(0, 0, 0, 0)
+}
+pd2={
+"type": "vec4",
+"value": Vector4(0, 0, 0, 0)
+}
+ph3={
+"type": "vec4",
+"value": Vector4(0, 0, 0, 0)
+}
+pd3={
+"type": "vec4",
+"value": Vector4(0, 0, 0, 0)
+}

@@ -24,7 +24,7 @@ func _un(src: String, f: String) -> void:
 		for i in n: im.append(Image.create_from_data(n, n, false, Image.FORMAT_RGBAH, d.slice(i * n * n * 8, (i + 1) * n * n * 8)))
 	elif f.begins_with("sonde"):
 		type = "3d"
-		for i in 4: im.append(Image.create_from_data(45, 45, false, Image.FORMAT_RGBAH, d.slice(i * 45 * 45 * 8, (i + 1) * 45 * 45 * 8)))
+		for i in d.size() / (45 * 45 * 8): im.append(Image.create_from_data(45, 45, false, Image.FORMAT_RGBAH, d.slice(i * 45 * 45 * 8, (i + 1) * 45 * 45 * 8)))
 	else:
 		var q := p[1].split("x"); var w := int(q[0]); var h := int(q[q.size() - 1]); var hdr := f.ends_with("h"); var g := Image.create_from_data(w, h, false, Image.FORMAT_RGBAH if hdr else Image.FORMAT_RGBA8, d)
 		if hdr: g.convert(Image.FORMAT_RGBH)

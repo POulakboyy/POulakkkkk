@@ -4,8 +4,9 @@ import sys, os, time, math, numpy as np
 OUT = os.environ["OUT"]; quoi = sys.argv[1]; t0 = time.time(); RES = 2048
 if quoi == "prep":
     sys.argv = ["villa", "rien"]
-    from villa import *
-    POIDS = {"sol": 1.5, "brique": 1.3, "murvert": .8, "plafond": .35, "poutre": .4, "poutrex": .5, "poutrez": .6, "terrasse": 1.0, "bassin": .45, "facade": .7, "margelle": .8, "feutre": 1.8, "feutrebleu": 1.8, "zinc": 1.5, "barfacade": .8, "lambris": .7, "lambrisx": .8, "lambrisy": .7, "dallebar": .7}
+    SCENE = os.environ.get("SCENE", "villa"); exec("from %s import *" % SCENE); t0 = time.time()
+    GX, GY = (np.linspace(-85, 85, 45), np.linspace(-82, 20, 45)) if SCENE == "quartier" else (np.arange(-11, 11.01, .5), np.arange(-5, 17.01, .5))   # grille des sondes
+    POIDS = globals().get("POIDS") or {"sol": 1.5, "brique": 1.3, "murvert": .8, "plafond": .35, "poutre": .4, "poutrex": .5, "poutrez": .6, "terrasse": 1.0, "bassin": .45, "facade": .7, "margelle": .8, "feutre": 1.8, "feutrebleu": 1.8, "zinc": 1.5, "barfacade": .8, "lambris": .7, "lambrisx": .8, "lambrisy": .7, "dallebar": .7}
     def joindre(l, nom):
         bpy.ops.object.select_all(action='DESELECT'); [o.select_set(True) for o in l]; bpy.context.view_layer.objects.active = l[0]; bpy.ops.object.join(); l[0].name = nom; return l[0]
     # on enleve ce que personne ne peut voir : dessus du toit, dessous des dalles, interieurs
@@ -14,7 +15,7 @@ if quoi == "prep":
     V, F = [], []
     for o in STATIC+PROPS: k = len(V); V += [v.co.copy() for v in o.data.vertices]; F += [[i+k for i in p.vertices] for p in o.data.polygons]
     bvh = BVHTree.FromPolygons(V, F); av = ap = 0; DEUX = ("feuille", "carte", "carterouge", "veloursrouge")
-    for o in STATIC+PROPS:
+    for o in (STATIC+PROPS if SCENE == "villa" else []):   # le quartier est modelise sans faces perdues
         me = o.data; kill = []; ms = [m.name for m in me.materials]
         for p in me.polygons:
             av += 1
@@ -44,8 +45,8 @@ if quoi == "prep":
     # sondes : a chaque point de la grille, six petites faces regardent les six directions
     V, F = [], []; e = .004
     for z in (.25, 1.0, 1.75, 2.7):
-        for y in np.arange(-5, 17.01, .5):
-            for x in np.arange(-11, 11.01, .5):
+        for y in GY:
+            for x in GX:
                 for a in range(3):
                     for s in (1, -1):
                         d = np.zeros(3); d[a] = s; u = np.roll(d, 1); w = np.cross(d, u); c = np.array((x, y, z))+d*e; k = len(V); V += [tuple(c+u*e*i+w*e*j) for i, j in ((-1, -1), (1, -1), (1, 1), (-1, 1))]; F.append((k, k+1, k+2, k+3))
@@ -89,6 +90,6 @@ if quoi[:3] == "obj" or quoi == "sonde":
 if quoi == "cube":
     R = 256; scn.render.resolution_x = scn.render.resolution_y = R; scn.cycles.use_denoising = True; scn.render.image_settings.file_format = 'OPEN_EXR'; scn.render.image_settings.color_depth = '16'; c = D.cameras.new("c"); c.sensor_width = 36; c.lens = 18; c.clip_start = .02; o = D.objects.new("c", c); scn.collection.objects.link(o); scn.camera = o
     g2b = lambda v: Vector((v[0], -v[2], v[1])); FA = [((1, 0, 0), (0, 1, 0)), ((-1, 0, 0), (0, 1, 0)), ((0, 1, 0), (0, 0, -1)), ((0, -1, 0), (0, 0, 1)), ((0, 0, 1), (0, 1, 0)), ((0, 0, -1), (0, 1, 0))]
-    for nm, p in (("salon", (2.9, .6, 1.45)), ("bar", (-3.7, -1.2, 1.5)), ("dehors", (0, 7.4, 1.6))):
+    for nm, p in (("rue", (4., -17.5, 1.6)),) if os.environ.get("SCENE") == "quartier" else (("salon", (2.9, .6, 1.45)), ("bar", (-3.7, -1.2, 1.5)), ("dehors", (0, 7.4, 1.6))):
         for i, (f, u) in enumerate(FA): f, u = g2b(f), g2b(u); r = f.cross(u); o.matrix_world = Matrix.Translation(p) @ Matrix((r, u, -f)).transposed().to_4x4(); scn.render.filepath = f"{OUT}/cube_{nm}_{i}.exr"; bpy.ops.render.render(write_still=True)
 print("fini", quoi, time.time()-t0)

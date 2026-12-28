@@ -21,6 +21,6 @@ void fragment() {
 	} else if (motif_type == 5) {   // jeton : six touches creme sur la tranche, un filet sur le dessus
 		float an = abs(fract(atan(lp.z, lp.x) / TAU * 6.) - .5), rr = length(lp.xz), w = fwidth(rr) + .0002; float t = smoothstep(.16, .13, an) * smoothstep(.0162 - w, .0162 + w, rr); t = max(t, smoothstep(w, 0., abs(rr - .0118) - .0004)); al = mix(al, vec3(.80, .74, .60), t);
 	}
-	float nv = max(dot(N, V), 1e-3); vec3 e = irr(la, lb, lc, N) * mix(.55, 1., N.y * .5 + .5); vec3 f0 = mix(vec3(.045), al, metal); vec2 f = brdf(ro, nv);
+	float nv = max(dot(N, V), 1e-3); vec3 e = irr(la, lb, lc, N) * mix(.55, 1., N.y * .5 + .5) + phares(wp, N) * .8; vec3 f0 = mix(vec3(.045), al, metal); vec2 f = brdf(ro, nv);
 	ALBEDO = sortie(al * (1. - metal) * e + reflet(wp, reflect(-V, N), ro) * eclat * (f0 * f.x + f.y) + al * emission);
 }

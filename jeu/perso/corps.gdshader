@@ -31,7 +31,7 @@ void fragment() {
 		else if (s == 18) { al *= .93 + .12 * g2; gl = .25; }
 	}
 	float nv = max(dot(n, V), 1e-3); float a2 = mix(ao * ao, ao, .5); vec3 e = irr(la, lb, lc, n) * a2; vec3 ew = irr(la, lb, lc, normalize(n + V * .35)) * a2;
-	if (fete.w > .01) { vec3 bf = facettes(wp, n) * eclat; e = e * tamise() + bf; ew = ew * tamise() + bf; } vec3 f0 = mix(vec3(.04 + .02 * gl), al, me); vec2 f = brdf(ro, nv); vec3 R = reflect(-V, n); vec3 s = (reflet(wp, R, ro) * eclat + projecteur * pow(max(dot(R, normalize(projecteur_dir)), 0.), mix(240., 6., ro)) * mix(6., .4, ro)) * (f0 * f.x + f.y) * mix(.35, 1., ao) * (duvet > 0. ? .45 : 1.);
+	e += phares(wp, n) * .8; if (fete.w > .01) { vec3 bf = facettes(wp, n) * eclat; e = e * tamise() + bf; ew = ew * tamise() + bf; } vec3 f0 = mix(vec3(.04 + .02 * gl), al, me); vec2 f = brdf(ro, nv); vec3 R = reflect(-V, n); vec3 s = (reflet(wp, R, ro) * eclat + projecteur * pow(max(dot(R, normalize(projecteur_dir)), 0.), mix(240., 6., ro)) * mix(6., .4, ro)) * (f0 * f.x + f.y) * mix(.35, 1., ao) * (duvet > 0. ? .45 : 1.);
 	vec3 bord = al * ew * duvet * pow(1. - nv, 2.5) * 1.6; vec3 c = al * (1. - me) * mix(e, ew, duvet * .4) + s + bord;
 	if (sl.x == 6) { vec3 h = normalize((INV_VIEW_MATRIX * vec4(-.38, .62, .68, 0.)).xyz); vec3 h2 = normalize((INV_VIEW_MATRIX * vec4(.35, -.35, .87, 0.)).xyz); float ec = dot(irr(la, lb, lc, h), LUMI); c += ec * (smoothstep(.955, .972, dot(n, h)) * 1.6 + smoothstep(.975, .99, dot(n, h2)) * .22); }
 	ALBEDO = sortie(c);

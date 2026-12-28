@@ -28,6 +28,24 @@ if quoi == "geo":
     def lire_maillage(o, lm):
         me = o.data; me.calc_loop_triangles(); L = len(me.loops); T = len(me.loop_triangles); g = lambda c, a, n, t='f': (lambda b: (c.foreach_get(a, b), b)[1])(np.empty(n, t)); vi = g(me.loops, "vertex_index", L, 'i'); co = g(me.vertices, "co", len(me.vertices)*3).reshape(-1, 3)[vi]; no = g(me.corner_normals, "vector", L*3).reshape(-1, 3); uv = g(me.uv_layers["uv"].data, "uv", L*2).reshape(-1, 2); tri = g(me.loop_triangles, "loops", T*3, 'i').reshape(-1, 3); mt = g(me.loop_triangles, "material_index", T, 'i'); u2 = g(me.uv_layers["lm"].data, "uv", L*2).reshape(-1, 2) if lm else None
         return me, vi, co, no, uv, u2, tri, mt
+    def percer(d, noms, lo, hi):   # retire d'un mur tout ce qui tombe dans la boite, en recoupant les faces : la porte d'entree, l'ouverture du garde-corps
+        me, vi, co, no, uv, u2, tri, mt = d; ids = [i for i, m in enumerate(me.materials) if m.name.split(".")[0] in noms]; X = np.c_[co, no, uv, u2] if u2 is not None else np.c_[co, no, uv]; lo, hi = np.array(lo, 'f4'), np.array(hi, 'f4'); a, b = co[tri].min(1), co[tri].max(1); m = np.isin(mt, ids) & (b > lo).all(1) & (a < hi).all(1); neufs, mats = [], []
+        for t, k in zip(tri[m], mt[m]):
+            P = X[t]
+            for ax in range(3):
+                for sg, lim in ((-1, lo[ax]), (1, hi[ax])):
+                    f = (P[:, ax]-lim)*sg; dehors, reste = [], []
+                    for i in range(len(P)):
+                        j = (i+1) % len(P); (dehors if f[i] > 0 else reste).append(P[i])
+                        if (f[i] > 0) != (f[j] > 0): q = P[i]+(P[j]-P[i])*(f[i]/(f[i]-f[j])); dehors.append(q); reste.append(q)
+                    if len(dehors) > 2: [(neufs.append([dehors[0], dehors[i], dehors[i+1]]), mats.append(k)) for i in range(1, len(dehors)-1)]
+                    P = np.array(reste) if len(reste) > 2 else np.zeros((0, X.shape[1]))
+                    if not len(P): break
+                if not len(P): break
+        print("perce", noms, m.sum(), "->", len(neufs)); n = np.array(neufs, 'f4').reshape(-1, X.shape[1]); L = len(vi); tri = np.concatenate([tri[~m], L+np.arange(len(n)).reshape(-1, 3)]); mt = np.concatenate([mt[~m], np.array(mats, 'i')]); vi = np.concatenate([vi, vi.max()+1+np.arange(len(n))]).astype('i'); X = np.concatenate([X, n]).astype('f4'); return me, vi, X[:, :3], X[:, 3:6], X[:, 6:8], X[:, 8:10] if u2 is not None else None, tri, mt
+    def oter(d, garde):   # retire des objets entiers
+        me, vi, co, no, uv, u2, tri, mt = d; c = co[tri].mean(1); N_ = np.array([m.name.split(".")[0] for m in me.materials])[mt]; m = garde(c, N_); print("retire", m.sum()); return me, vi, co, no, uv, u2, tri[~m], mt[~m]
+    VILLA = os.environ.get("SCENE", "villa") == "villa"
     def tangentes(co, no, uv, tri):
         e1, e2 = co[tri[:, 1]]-co[tri[:, 0]], co[tri[:, 2]]-co[tri[:, 0]]; d1, d2 = uv[tri[:, 1]]-uv[tri[:, 0]], uv[tri[:, 2]]-uv[tri[:, 0]]; r = d1[:, 0]*d2[:, 1]-d2[:, 0]*d1[:, 1]; sg = np.sign(r); sg[sg == 0] = 1; t = (e1*d2[:, 1:2]-e2*d1[:, 1:2])*sg[:, None]; t /= np.maximum(np.linalg.norm(t, axis=1), 1e-12)[:, None]; T = np.zeros_like(co)
         for k in range(3): np.add.at(T, tri[:, k], t)
@@ -45,10 +63,18 @@ if quoi == "geo":
         t = tri[sel_tri]; u = np.unique(t); X = np.concatenate([np.round(c[u]*s).astype('i8') if s else c[u].view('i4').astype('i8') for c, s in cols], 1); _, first, inv = np.unique(X, axis=0, return_index=True, return_inverse=True); inv = inv.ravel(); mp = np.full(len(tri)*3+int(tri.max())+1, -1, 'i8'); mp[u] = inv; ix = mp[t][:, [0, 2, 1]].astype('<i4'); H[nom] = {"o": len(bin_), "nv": len(first), "ni": ix.size}; s = u[first]
         for c, _ in cols: bin_ += np.ascontiguousarray(c[s]).tobytes()
         bin_ += ix.tobytes(); print(nom, "sommets", len(first), "tris", len(ix))
-    me, vi, co, no, uv, u2, tri, mt = lire_maillage(D.objects["surfaces"], True); at, kd = attributs(me, mt, tri, len(vi)); tg = tangentes(co, no, uv, tri); tg3 = np.c_[g2(tg[:, :3]), tg[:, 3]].astype('<f4')
+    d = lire_maillage(D.objects["surfaces"], True)
+    if VILLA: d = percer(d, ("brique", "lambrisx"), (-1.66, -5.1, -.01), (-.54, -4.9, 2.16)); d = percer(d, ("lambrisy", "metalnoir"), (10.9, 4.9, .02), (11.1, 16.94, 1.2))
+    me, vi, co, no, uv, u2, tri, mt = d
+    if not VILLA:   # la bordure interieure de la rue regarde la chaussee
+        c = co[tri].mean(1); w = np.maximum(np.abs(c[:, 0])-48, 0), np.maximum(np.abs(c[:, 1]+38.5)-6, 0); e = np.hypot(*w)+np.minimum(np.maximum(np.abs(c[:, 0])-48, np.abs(c[:, 1]+38.5)-6), 0)-14; ext = np.stack([np.sign(c[:, 0])*w[0], np.sign(c[:, 1]+38.5)*w[1]], 1)
+        m = (np.abs(e+3.5) < .1) & (c[:, 2] > -.1) & (c[:, 2] < .004) & (np.abs(no[tri[:, 0], 2]) < .1) & ((no[tri[:, 0], :2]*ext).sum(1) < 0); print("bordure retournee", m.sum()); no = no.copy(); no[np.unique(tri[m])] *= -1; tri = tri.copy(); tri[m] = tri[m][:, ::-1]
+    at, kd = attributs(me, mt, tri, len(vi)); tg = tangentes(co, no, uv, tri); tg3 = np.c_[g2(tg[:, :3]), tg[:, 3]].astype('<f4')
     c8 = np.c_[at[:, :4]*255+.5].astype('u1'); k8 = np.c_[at[:, 4], at[:, 5:]*255+.5].astype('u1'); uv_ = uv*[1, -1]; u2_ = u2*[1, -1]+[0, 1]
     P = lambda *a: list(a); sortir("surf", np.ones(len(tri), bool), tri, P((g2(co).astype('<f4'), 2000), (g2(no).astype('<f4'), 200), (tg3, 50), (uv_.astype('<f4'), 4000), (u2_.astype('<f4'), 20000), (c8, 1), (k8, 1)))
-    me, vi, co, no, uv, _, tri, mt = lire_maillage(D.objects["objets"], False); at, kd = attributs(me, mt, tri, len(vi)); tg = tangentes(co, no, uv, tri); tg3 = np.c_[g2(tg[:, :3]), tg[:, 3]].astype('<f4')
+    d = lire_maillage(D.objects["objets"], False)
+    if VILLA: d = oter(d, lambda c, n: (n == "metalnoir") & (c[:, 0] > 10.85) & (c[:, 1] > 5.05) & (c[:, 1] < 16.9) & (c[:, 2] < 1.) | np.isin(n, ("tronc", "feuille", "pot", "planter_box_02", "potted_plant_02_leaves")) & (c[:, 0] > 7.2) & (c[:, 1] > 5.3) & (c[:, 1] < 11.2) | np.char.startswith(n, "outdoor_table_chair") & (np.hypot(c[:, 0]-7.8, c[:, 1]-11.4) < 1.8))
+    me, vi, co, no, uv, _, tri, mt = d; at, kd = attributs(me, mt, tri, len(vi)); tg = tangentes(co, no, uv, tri); tg3 = np.c_[g2(tg[:, :3]), tg[:, 3]].astype('<f4')
     E = [lire(OUT+f"/obj{i}.npy") for i in range(3)]; E = [E[0] if e is None else e for e in E]
     key = np.c_[vi, np.round(no*4).astype(int)]; _, inv = np.unique(key, axis=0, return_inverse=True); inv = inv.ravel(); n = inv.max()+1; cnt = np.bincount(inv, minlength=n); mo = lambda a: np.stack([np.bincount(inv, a[:, k], n)/cnt for k in range(a.shape[1])], 1); E = [mo(e) for e in E]; nn = mo(no)
     ed = np.concatenate([inv[tri[:, [0, 1]]], inv[tri[:, [1, 2]]], inv[tri[:, [2, 0]]]]); ed = np.concatenate([ed, ed[:, ::-1]]); ok = (nn[ed[:, 0]]*nn[ed[:, 1]]).sum(1) > .75; ed = ed[ok]
@@ -56,10 +82,16 @@ if quoi == "geo":
         noir = lum(E[0]) < 2e-4; w = np.where(noir[ed[:, 1]], 0, 1.); s = np.bincount(ed[:, 0], w, n); 
         for i in range(3): m = np.stack([np.bincount(ed[:, 0], w*E[i][ed[:, 1], k], n) for k in range(3)], 1)/np.maximum(s, 1e-9)[:, None]; a = np.where(noir, 1., .35 if it < 2 else 0.)*(s > 0); E[i] = E[i]*(1-a)[:, None]+m*a[:, None]
     l0 = np.maximum(lum(E[0]), 1e-4); gt, gb = [np.clip((lum(E[i])/l0-1)/K, -1.6, 1.6) for i in (1, 2)]; l1 = np.c_[E[0], gt][inv].astype('<f2'); l2 = np.c_[gb, gb*0][inv].astype('<f2'); c8 = np.c_[at[:, :4]*255+.5].astype('u1'); k8 = np.c_[at[:, 4], at[:, 5:]*255+.5].astype('u1'); uv_ = uv*[1, -1]; cols = P((g2(co).astype('<f4'), 1000), (g2(no).astype('<f4'), 12), (tg3, 2), (uv_.astype('<f4'), 500), (c8, 1), (k8, 1), (l1, 20), (l2, 5))
-    sortir("obj_mat", kd == 0, tri, cols); sortir("obj_mod", kd == 1, tri, cols); h = json.dumps(H).encode(); h += b' '*(-len(h) % 4); open(DST+"/villa.bin", "wb").write(np.array([len(h)], '<i4').tobytes()+h+bin_); J = json.load(open(OUT+"/villa.json")); json.dump(J, open(DST+"/villa.json", "w"))
+    if VILLA: sortir("obj_mat", kd == 0, tri, cols); sortir("obj_mod", kd == 1, tri, cols)
+    else:   # le quartier en morceaux : la carte graphique n'en recoit que ce qui est devant la camera
+        c = co[tri].mean(1); ce = np.clip(((c[:, 0]+90)/30).astype(int), 0, 5)*4+np.clip(((c[:, 1]+88)/27).astype(int), 0, 3)
+        for z in np.unique(ce):
+            for j, nm in ((0, "obj_mat"), (1, "obj_mod")):
+                if ((ce == z) & (kd == j)).any(): sortir(f"{nm}{z}", (ce == z) & (kd == j), tri, cols)
+    h = json.dumps(H).encode(); h += b' '*(-len(h) % 4); open(DST+"/villa.bin", "wb").write(np.array([len(h)], '<i4').tobytes()+h+bin_); J = json.load(open(OUT+"/villa.json")); json.dump(J, open(DST+"/villa.json", "w"))
 if quoi == "geo":   # empaquete : matiere en 24 bits dans un flottant, lumiere en paires de demi-flottants (meme poids, lisible partout)
     r = open(DST+"/villa.bin", "rb").read(); n = np.frombuffer(r, '<i4', 1)[0]; h = json.loads(r[4:4+n]); out = b''; H2 = {}
-    for k in ("surf", "obj_mat", "obj_mod"):
+    for k in h:
         nv, ni = h[k]["nv"], h[k]["ni"]; o = 4+n+h[k]["o"]; f = 12+12+16+8+(8 if k == "surf" else 0)+4; q = np.frombuffer(r, 'u1', nv*4, o+f*nv).reshape(-1, 4).astype('i8'); p = ((q[:, 0] << 19)+((q[:, 1]*127+127)//255 << 12)+((q[:, 2]*31+127)//255 << 7)+(q[:, 3]*127+127)//255).astype('<f4'); H2[k] = {"o": len(out), "nv": nv, "ni": ni}; e = o+(f+4)*nv; out += r[o:o+f*nv]
         if k == "surf": out += p.tobytes()
         else:
@@ -91,7 +123,7 @@ if quoi == "cube":
     def dirs(R): u = (np.arange(R)+.5)/R*2-1; X, Y = np.meshgrid(u, u); return np.stack([np.array(f, 'f4')+X[..., None]*np.array(r, 'f4')+Y[..., None]*np.array(b, 'f4') for (f, r), b in zip(F, BAS_)])
     def lire_cube(C, d):   # direction -> texel (bilineaire simple)
         a = np.abs(d); ax = a.argmax(-1); s = np.take_along_axis(d, ax[..., None], -1)[..., 0]; f = ax*2+(s < 0); m = np.abs(s); R = C.shape[1]; r = np.array([x[1] for x in F], 'f4')[f]; b = np.array(BAS_, 'f4')[f]; x = np.clip((((d*r).sum(-1)/m+1)*R/2-.5), 0, R-1.001); y = np.clip((((d*b).sum(-1)/m+1)*R/2-.5), 0, R-1.001); i, j = x.astype(int), y.astype(int); u, v = (x-i)[..., None], (y-j)[..., None]; return (C[f, j, i]*(1-u)+C[f, j, i+1]*u)*(1-v)+(C[f, j+1, i]*(1-u)+C[f, j+1, i+1]*u)*v
-    for nm in ("salon", "bar", "dehors"):
+    for nm in [x for x in ("salon", "bar", "dehors", "rue") if os.path.exists(f"{OUT}/cube_{x}_0.exr")]:
         C = np.stack([exr(f"{OUT}/cube_{nm}_{i}.exr") for i in range(6)]); C = np.minimum(C, 40.)
         # les rendus sont faits droite = f x haut : on remet chaque face dans la convention du cube
         up = [(0, 1, 0), (0, 1, 0), (0, 0, -1), (0, 0, 1), (0, 1, 0), (0, 1, 0)]; G = []

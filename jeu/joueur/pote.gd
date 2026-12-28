@@ -29,7 +29,7 @@ func _rendre_la_gifle(J: Jeu, d: Vector3) -> void:
 	p.gesticuler(19); rancune = 0.; await get_tree().create_timer(.22).timeout; if is_inside_tree() and p.chute == null: J.armes.frappe_de(-J.potes.find(self) - 1, "gifle", Reseau.moi(), d.normalized())
 func emouvoir(genre: String, ou: Vector3) -> void:   # quelque chose vient de se passer dans la piece
 	if p.chute != null or ou.distance_to(global_position) > 9.: return
-	_surpris = randf_range(1.8, 3.); _source = ou; get_tree().create_timer(randf_range(.15, .9)).timeout.connect(func() -> void: if is_inside_tree() and p.chute == null and p.geste == 0 and randf() < .75: p.gesticuler({"rire": [13, 13, 2, 5], "bravo": [2, 2, 16, 10], "honte": [13, 5, 12, 11, 15]}[genre].pick_random()))
+	_surpris = randf_range(1.8, 3.); _source = ou; get_tree().create_timer(randf_range(.15, .9)).timeout.connect(func() -> void: if is_inside_tree() and p.chute == null and p.geste == 0 and randf() < .75: p.gesticuler({"rire": [13, 13, 2, 5], "bravo": [2, 2, 16, 10], "honte": [13, 5, 12, 11, 15], "peur": [12, 15, 13]}[genre].pick_random()))
 var _surpris := 0.0; var _source := Vector3.ZERO; var rancune := 0.0
 func vexe(_qui: Marcheur, g: String) -> void: rancune = 7.; _venge = 2.4 if randf() < .6 else -1.; _surpris = 3.; _source = _qui.p.levres(); get_tree().create_timer(.7 if g == "gifle" else 1.2).timeout.connect(func() -> void: if is_inside_tree() and p.chute == null: p.gesticuler([4, 8, 9, 14, 18].pick_random()))
 var poste: Variant = null; var _au_poste := 0.   # un endroit ou rester debout, tourne comme il faut

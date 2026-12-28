@@ -15,7 +15,7 @@ vec3 eclairer(vec2 uv, vec3 teinte, vec3 e0, vec2 g, vec3 N, vec3 oeil, out floa
 		vec2 q = wp.xz + wp.y * N.xz * .8; vec2 z = clamp(vec2((q.x + 5.) / 10., (q.y + 13.8) / 4.8), .01, .99); vec2 h = vec2(.0117, .0242); float la = textureLod(ondes, z + vec2(h.x, 0.), 0.).r + textureLod(ondes, z - vec2(h.x, 0.), 0.).r + textureLod(ondes, z + vec2(0., h.y), 0.).r + textureLod(ondes, z - vec2(0., h.y), 0.).r - 4. * textureLod(ondes, z, 0.).r;
 		vec3 c1 = texture(caust, q / 2.4 + TIME * vec2(.021, .013)).rgb, c2 = texture(caust, q.yx / 1.9 - TIME * vec2(.017, -.024)).rgb; vec3 ca = min(c1 * c1, c2 * c2) * 4.5; e *= .55 + ca * 1.35 + clamp(-la * 14., -.4, 2.2);
 	}
-	e = oeil_(e * (wp.z > -5.2 ? tamise() : 1.)); if (fete.w > .01 && wp.z > -9.) e += facettes(wp, n) * o; vec3 V = normalize(oeil - wp); float nv = max(dot(n, V), 1e-3), ro = max(clamp(b.b * cl.y, .05, 1.), cl.x < 21. && cl.z < .5 ? .2 : .05), me = cl.z > .995 ? b.a : cl.z;
+	bool de = dedans(wp); e = oeil_(e * (de ? tamise() : 1.) + phares(wp, n) * mix(1., o, .6)); if (fete.w > .01 && wp.z > -9. && wp.z < 5.2 && abs(wp.x) < 11.) e += facettes(wp, n) * o; vec3 V = normalize(oeil - wp); float nv = max(dot(n, V), 1e-3), ro = max(clamp(b.b * cl.y, .05, 1.), cl.x < 21. && cl.z < .5 ? .2 : .05), me = cl.z > .995 ? b.a : cl.z;
 	vec3 f0 = mix(vec3(.04), al, me); vec2 f = brdf(ro, nv); vec3 R = reflect(-V, normalize(mix(N, n, .45))); float so = clamp(dot(e, LUM) * 5. + .3, 0., 1.);
 	vec3 s = oeil_c(reflet(wp, R, ro)) * (f0 * f.x + f.y) * mix(so, 1., .25) * mix(1., o, .5);
 	return al * (1. - me) * e + s;

@@ -14,6 +14,8 @@ var N := {}; var R: Array[Vector3] = []; var pere: Array[int] = []; var Q: Array
 var lc := 0.0; var lt := 0.0; var la := 0.0; var lb := 0.0; var ecart := .2; var haut_cheville := .08; var avant := Vector3.ZERO
 # --- ce que le jeu demande
 var vitesse := Vector3.ZERO; var au_sol := true; var accroupi := 0.0; var nage := 0.0; var regard: Variant = null; var parole := 0.0; var humeur := 0.0
+var incline := 0.                   # buste penche en avant, pour atteindre un guidon
+var ecarte := 0.                    # a califourchon : genoux ouverts
 var assise: Variant = null          # Transform3D du siege (monde), ou null
 var buts := {"G": null, "D": null}  # prise : {pos, doigts, pouce, w, serre} dans le monde
 var pente := Callable()             # hauteur du sol sous un point du monde
@@ -110,6 +112,7 @@ func _gestes(dt: float) -> void:
 		if _g > DUREES[geste] or geste >= 24 and vitesse.length() > .9: geste = 0; _rendre()
 		elif geste >= 24: _danser(geste - 24, mesure)
 		else: _geste()
+	if assise != null: _vx[TP] += incline * .5; _vx[BP] += incline
 	var k := 1. - exp(-dt * (26. if geste >= 24 or geste in [19, 20, 21] else 12.))
 	for i in _ex.size(): _ex[i] = lerpf(_ex[i], _vx[i], k)
 	for c: String in _lv: if tenu[c] and leve_tenu[c] != Vector3.ZERO: leve[c] = leve_tenu[c]
@@ -332,7 +335,7 @@ func _jambes(_L: float) -> void:
 			var w := maxf(_air, nage); a = a.lerp(b, w); qp = qp.slerp(qa, w)
 			if w > .6: f.pt = monde(a - Vector3(0, haut_cheville, -avant.z)); f.p = f.pt; f.cap = global_rotation.y; f.pose = true; f.p.y = _sol(f.p)
 		if _ass > 0.:
-			var e := smoothstep(0., 1., _ass); var g := h + Vector3(s * .05, .0, lc * .96); var b := Vector3(g.x, maxf(h.y - lt * .96, haut_cheville + (vers_local(Vector3(global_position.x, _sol(global_position), global_position.z))).y), g.z + .03); a = a.lerp(b, e); qp = qp.slerp(Quaternion(Vector3.UP, s * .12) * Quaternion(Vector3.RIGHT, .12), e); f.pt = monde(a - Vector3(0, haut_cheville, -avant.z)); f.p = f.pt; f.pose = true; f.cap = global_rotation.y
+			var e := smoothstep(0., 1., _ass); var g := h + Vector3(s * (.05 + ecarte), .0, lc * .96); var b := Vector3(g.x, maxf(h.y - lt * .96, haut_cheville + (vers_local(Vector3(global_position.x, _sol(global_position), global_position.z))).y), g.z + .03); a = a.lerp(b, e); qp = qp.slerp(Quaternion(Vector3.UP, s * .12) * Quaternion(Vector3.RIGHT, .12), e); f.pt = monde(a - Vector3(0, haut_cheville, -avant.z)); f.p = f.pt; f.pose = true; f.cap = global_rotation.y
 		var pole := Quaternion(Vector3.UP, _tour + wrapf(cap - _tour, -PI, PI) * .6 + s * .10) * Vector3(0, .15, 1); var g2 := _pli(h, a, lc, lt, pole); P[i] = h
 		var r0 := _repere((R[N["tibia" + c]] - R[i]).normalized(), Vector3.BACK); var r1 := _repere((R[N["pied" + c]] - R[N["tibia" + c]]).normalized(), Vector3.BACK); var pl := (g2 - (h + a) * .5); pl = pl if pl.length() > .004 else pole
 		if not f.pose and _air < .1 and _ass <= 0.:   # en l'air, la cheville ne plie pas plus que la vraie : le talon ne rentre pas dans le mollet

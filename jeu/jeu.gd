@@ -2,7 +2,7 @@ class_name Jeu extends Node3D
 ## La soiree : assemble la villa, l'eau, les potes, les objets, et ce qu'on peut y faire.
 const POTES := {"ours": {"role": "bar", "ou": Vector3(-6.55, 0, .9), "cap": PI / 2}, "cochon": {"role": "canape", "siege": 8, "fume": "cigare"}, "chat": {"role": "poker", "siege": 1, "fume": "cigarette", "verre": true}, "lapin": {"role": "balade", "ou": Vector3(-1.6, 0, 1.2), "cap": 2.4, "chemin": [Vector3(-2.3, 0, 3.7), Vector3(-1.2, 0, 3.6), Vector3(2.6, 0, -4.4), Vector3(3.2, 0, -.6), Vector3(-2.6, 0, .4)]}, "canard": {"role": "nage", "ou": Vector3(2.4, -.4, -11.2), "cap": 0., "chemin": [Vector3(3.6, 0, -10.2), Vector3(3.4, 0, -12.6), Vector3(-1., 0, -12.8), Vector3(-3.4, 0, -11.6), Vector3(-.6, 0, -10.1)]}}
 var decor: Decor; var eau: Eau; var fumee: Fumee; var billard: Billard; var joueur: Joueur; var mains: Mains; var boule: Boule; var potes: Array[Pote] = []; var gens: Array[Marcheur] = []; var sieges: Array[Transform3D] = []; var ballons: Array[RigidBody3D] = []; var queue: Node3D
-var invites := {}; var tables: Array[Table] = []; var stands: Array[Stand] = []; var radios: Array[Radio] = []; var mode: Stand = null; var a_table: Table = null; var souris := Vector2.ZERO; var porte := 0; var armes: Armes; var triche: Triche
+var quartier: Quartier; var garage: Garage; var invites := {}; var tables: Array[Table] = []; var stands: Array[Stand] = []; var radios: Array[Radio] = []; var mode: Stand = null; var a_table: Table = null; var souris := Vector2.ZERO; var porte := 0; var armes: Armes; var triche: Triche
 var invite := ""; var invite_ou := Vector3.INF; var tir := 0.0; var au_billard := false; var angle := 0.0; var recharge := 0.0; var son: Node = null; var ligne: MeshInstance3D; var _sillage := 0.0; var ombre_max := 24
 
 static func touches() -> void:
@@ -41,6 +41,7 @@ func monter() -> void:   # le lourd, une seule fois
 	armes = Armes.new(self); add_child(armes); triche = Triche.new(self); add_child(triche)
 	queue = Objets.queue(); add_child(queue); queue.visible = false; ligne = Objets.piece(BoxMesh.new(), Objets.matiere("vivant", {"teinte": Color("fff6df"), "emission": .8})); ligne.visible = false; add_child(ligne)
 	for d: Array in [[Vector3(-3.4, .3, -7.2), .21, .16, true], [Vector3(4.6, .3, -6.6), .125, .43, false], [Vector3(-1.5, .1, -11.6), .21, .16, true]]: var b := Objets.ballon(d[1], d[2], d[3]); b.position = d[0]; add_child(b); ballons.append(b); b.body_entered.connect(func(_x: Node) -> void: if son != null and b.linear_velocity.length() > 1.: son.jouer("ballon", b.global_position, clampf(b.linear_velocity.length() / 6., .1, 1.))); b.contact_monitor = true; b.max_contacts_reported = 2
+	quartier = Quartier.new(self); add_child(quartier); garage = Garage.new(self); add_child(garage)
 	eau.actif = true; billard.choc.connect(func(o: Vector3, f: float) -> void: if son != null and f > .02: son.jouer("bille", o, f))
 
 func _tableaux() -> void:   # aux murs du salon : les habitues, et le plongeon de l'annee derniere
@@ -75,7 +76,8 @@ func _brancher(g: Marcheur) -> void:
 	g.plouf.connect(func(o: Vector3, f: float) -> void: eau.eclabousser(o, f); Son.bruit("plouf", o, clampf(f, .3, 1.)))
 	g.heurt.connect(func(o: Vector3, f: float) -> void: Son.bruit("bousculade", o, f * .7))
 	g.pas.connect(func(o: Vector3, f: float) -> void: Son.bruit(sol(o), o, f))
-static func sol(o: Vector3) -> String:   # sur quoi on marche
+func sol(o: Vector3) -> String:   # sur quoi on marche
+	if quartier != null and (o.z > 5.1 or absf(o.x) > 11.): return {"route": "pas_dehors", "gravier": "pas_gravier", "herbe": "pas_herbe"}[quartier.zone(o)]
 	if o.z < -5.: return "pas_herbe" if absf(o.x) > 8. or o.z < -14.6 or absf(o.x) > 6.6 and o.z < -9. else "pas_dehors"
 	return "pas_tapis" if o.x > 3. and o.z < -.2 and o.z > -4. else "pas"
 
@@ -91,24 +93,25 @@ func partir(id: int, silencieux := false) -> void:
 func table_partie(id: int) -> void:
 	for s in stands: s.sortie(id)
 	for r in radios: r.lacher(id)
-	armes.lacher(id)
+	armes.lacher(id); garage.parti(id)
 	for i in _balle_a.size(): if _balle_a[i] == id: prend_balle.rpc(i)
 func etat_complet() -> Dictionary:
 	var m := {"balles": ballons.map(func(b: RigidBody3D) -> Vector3: return b.global_position)}
 	for s in stands: m[s.name] = s.e.duplicate(true)
 	for r in radios: m[r.name] = r.e.duplicate(true)
-	m["Armes"] = armes.e.duplicate(true)
+	m["Armes"] = armes.e.duplicate(true); m["Garage"] = garage.etat()
 	return m
 func recevoir_etat(m: Dictionary) -> void:
 	for s in stands: if m.get(str(s.name)) is Dictionary: s.etat(m[str(s.name)])
 	for r in radios: if m.get(str(r.name)) is Dictionary: r.etat(m[str(r.name)])
 	if m.get("Armes") is Dictionary: armes.etat(m["Armes"])
+	if m.get("Garage") is Array: garage.recevoir_etat(m["Garage"])
 	for i in mini(ballons.size(), (m.get("balles", []) as Array).size()): ballons[i].global_position = m.balles[i]; ballons[i].linear_velocity = Vector3.ZERO
 func repris(id: int) -> void: Reseau.ici.dit.emit("%s t'a bousculé." % Reseau.nom(id))
 func remettre() -> void:   # la soiree en ligne est finie : on repart de zero
 	for t in tables: t.partie = null; t.montre({})
 	for x: Dictionary in armes.e.l: x.port = 0
-	armes._poser_tout()
+	armes._poser_tout(); garage.vider()
 	for s in stands: if s.actif: s.quitter()
 	for s in stands: s.e.l = []; s.e.txt = ""; s.neuf(); s.recu(s.e)
 	for i in _balle_a.size(): _balle_a[i] = 1
@@ -129,7 +132,7 @@ func _touche(b: RigidBody3D) -> void: var i := ballons.find(b); if i >= 0 and _b
 @rpc("any_peer", "call_local", "reliable") func prend_balle(i: int) -> void:
 	if i >= 0 and i < ballons.size(): var q := multiplayer.get_remote_sender_id(); _balle_a[i] = q if q != 0 else Reseau.moi()
 @rpc("any_peer", "call_remote", "unreliable_ordered", 4) func balle(i: int, o: Vector3, v: Vector3) -> void:
-	if i < 0 or i >= ballons.size() or multiplayer.get_remote_sender_id() != _balle_a[i] or not o.is_finite() or not v.is_finite() or o.length() > 60.: return
+	if i < 0 or i >= ballons.size() or multiplayer.get_remote_sender_id() != _balle_a[i] or not o.is_finite() or not v.is_finite() or o.length() > Quartier.BORD: return
 	var b := ballons[i]; var e := o - b.global_position; b.sleeping = false
 	if e.length() > 1.4: b.global_position = o; b.linear_velocity = v
 	else: b.linear_velocity = v + e * 7.
@@ -185,6 +188,16 @@ func _choisir(dt: float) -> void:
 		ligne.visible = false; return
 	if Roue.ici != null and Roue.ici.ouverte: ligne.visible = false; return
 	if triche.occupe(): return
+	if j.monture != null:
+		if mode != null: mode.quitter()
+		offres = garage.conduire(j); invite = offres[0][1]; invite_ou = Vector3.INF
+		for o: Array in offres: if Input.is_action_just_pressed(o[0]): (o[2] as Callable).call(); break
+		_communes(true)
+		if Input.is_action_just_pressed("agir") and not Manette.active:
+			if mains.verre != null and mains.niveau > .05: mains.boire()
+			elif mains.fume != null: mains.tirer()
+		if Input.is_action_just_pressed("tomber"): garage.demander("descendre", j.monture.n)
+		return
 	if mode != null: souris += Input.get_vector("vue_gauche", "vue_droite", "vue_haut", "vue_bas") * dt * 520.; mode.jouer(dt); _communes(true); return
 	if a_table != null: _communes(false); return
 	var q := j.global_position; var av := j.p.global_basis.orthonormalized().z; var l: Array = []
@@ -199,6 +212,7 @@ func _choisir(dt: float) -> void:
 		for s in stands: var o := s.offres(q); if not o.is_empty(): l.append(o)
 		for r in radios: var o := r.offres(q); if not o.is_empty(): l.append(o)
 		var oa := armes.offres(q); if not oa.is_empty(): l.append(oa)
+		var og := garage.offres(q); if not og.is_empty(): l.append(og)
 		for i in ballons.size(): var o := ballons[i]; var e := o.global_position.distance_to(q + Vector3(0, .2, 0)); if e < 1.0: l.append([e, o.global_position + Vector3(0, .45, 0), [["utiliser", "Lancer le ballon", func() -> void: _touche(o); j.p.gesticuler(6); o.linear_velocity = av * 5.2 + Vector3.UP * 4.4; o.angular_velocity = j.p.global_basis.x * 6.]]])
 		if mains.verre != null and mains.niveau > .8: for id: int in invites: var g: Invite = invites[id]; if g.mains.verre == null and g.global_position.distance_to(q) < 1.3: l.append([.3, g.global_position + Vector3(0, g.taille * .7, 0), [["utiliser", "Donner ton verre à %s" % g.nom, func() -> void: donne.rpc_id(id, Boisson.coder(mains.bois)); mains.poser(); j.p.gesticuler(6)]]])
 	var ob := Bar.ici.service(q); if not ob.is_empty(): l.append(ob)

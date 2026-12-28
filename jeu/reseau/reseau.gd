@@ -1,6 +1,6 @@
 class_name Reseau extends Node
 ## La soiree a plusieurs. Celui qui invite heberge ; les autres entrent avec un code de huit lettres. Tout passe par ce noeud, on pourra changer de transport (Steam) sans toucher au reste.
-const PORT := 24545; const PORT_LOCAL := 24555; const VERSION := 5; const PLACES := 8; const LETTRES := "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"
+const PORT := 24545; const PORT_LOCAL := 24555; const VERSION := 6; const PLACES := 8; const LETTRES := "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"
 static var ici: Reseau = null
 signal arrivee(id: int)
 signal depart(id: int, nom: String)
@@ -21,7 +21,7 @@ func bourse() -> void: if en_ligne: ma_bourse.rpc(int(Carnet.d.jetons))
 @rpc("any_peer", "call_local", "reliable") func ma_bourse(n: int) -> void: var id := multiplayer.get_remote_sender_id(); if membres.has(id): membres[id].jetons = clampi(n, 0, 99999999)
 static func nom(id: int) -> String: return ici.membres[id].nom if ici != null and ici.membres.has(id) else propre(Reglages.d.prenom, Reglages.d.animal) if id == moi() else "?"
 static func horloge() -> int: return Time.get_ticks_msec() + (ici._avance if ici != null else 0)   # la meme heure pour tous, celle de l'hote
-func profil() -> Dictionary: var e: String = jeu.joueur.p.espece if jeu.joueur != null else Reglages.d.animal; var t: Variant = Reglages.d.tenue.get(e); return {"nom": propre(Reglages.d.prenom, e), "animal": e, "pieces": (t[0] if t != null else Perso.TENUES[e][0]), "teintes": (t[1] if t != null else Perso.TENUES[e][1]), "jetons": Carnet.d.jetons}
+func profil() -> Dictionary: var e: String = jeu.joueur.p.espece if jeu.joueur != null else Reglages.d.animal; var t: Variant = Reglages.d.tenue.get(e); return {"monture": Reglages.d.monture, "nom": propre(Reglages.d.prenom, e), "animal": e, "pieces": (t[0] if t != null else Perso.TENUES[e][0]), "teintes": (t[1] if t != null else Perso.TENUES[e][1]), "jetons": Carnet.d.jetons}
 static func propre(n: String, e := "lapin") -> String:
 	var r := ""
 	for c in n.strip_edges(): if c.unicode_at(0) >= 32 and r.length() < 14: r += c
@@ -30,7 +30,7 @@ static func verifier(p: Dictionary) -> Dictionary:   # ce que dit un invite n'es
 	var e: String = str(p.get("animal", "lapin")); e = e if Marcheur.TRAITS.has(e) else "lapin"; var l := []; var c := {}
 	for x: Variant in (p.get("pieces", []) if p.get("pieces") is Array else []): if (ModelePerso.lire(e).infos.pieces.has(str(x)) or Coffre.LISTE.has(str(x))) and l.size() < 14: l.append(str(x))
 	if p.get("teintes") is Dictionary: for k: Variant in p.teintes: if Perso.COULEURS.has(str(k)) and Color.html_is_valid(str(p.teintes[k])): c[str(k)] = str(p.teintes[k])
-	return {"nom": propre(str(p.get("nom", "")), e), "animal": e, "pieces": l if not l.is_empty() else Perso.TENUES[e][0], "teintes": c, "jetons": clampi(int(p.get("jetons", 0)), 0, 99999999)}
+	return {"monture": "moto" if str(p.get("monture", "")) == "moto" else "voiture", "nom": propre(str(p.get("nom", "")), e), "animal": e, "pieces": l if not l.is_empty() else Perso.TENUES[e][0], "teintes": c, "jetons": clampi(int(p.get("jetons", 0)), 0, 99999999)}
 
 # ------------------------------------------------------------------ code d'invitation : adresse et porte, avec une cle de controle contre les fautes de frappe
 static func _cle(v: int) -> int:   # une lettre fausse ou deux lettres inversees changent toujours le reste
@@ -113,14 +113,14 @@ func _exit_tree() -> void: quitter(); if _upnp != null: _upnp.wait_to_finish()
 	if membres.has(id): return
 	membres[id] = verifier(p); bienvenue.rpc_id(id, membres, jeu.etat_complet(), horloge())
 	for x: int in membres: if x != id and x != 1: arrive.rpc_id(x, id, membres[id])
-	_accueille(id)
+	_accueille(id); jeu.garage.faire_venir(id, membres[id].monture)
 @rpc("authority", "reliable") func refus(raison: String) -> void: _echec(raison)
 @rpc("authority", "reliable") func bienvenue(l: Dictionary, monde: Dictionary, h: int) -> void:
 	_avance = h - Time.get_ticks_msec(); membres = l; jeu.renvoyer_les_habitues()
 	for id: int in l: if id != moi(): jeu.accueillir(id, l[id]); arrivee.emit(id)
 	jeu.recevoir_etat(monde); entre.emit()
 @rpc("authority", "reliable") func arrive(id: int, p: Dictionary) -> void: membres[id] = p; _accueille(id)
-func _accueille(id: int) -> void: jeu.renvoyer_les_habitues(); jeu.accueillir(id, membres[id]); arrivee.emit(id); dit.emit("%s arrive." % membres[id].nom); Son.bruit("sonnette", Vector3(-8.4, 1.4, -5.2), 1.)
+func _accueille(id: int) -> void: jeu.renvoyer_les_habitues(); jeu.accueillir(id, membres[id]); arrivee.emit(id); dit.emit("%s est en route." % membres[id].nom)
 func _parti(id: int) -> void:
 	if not membres.has(id): return
 	var n: String = membres[id].nom; membres.erase(id); jeu.partir(id); depart.emit(id, n); dit.emit("%s s'en va." % n)
