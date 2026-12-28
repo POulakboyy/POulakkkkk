@@ -52,4 +52,13 @@ npm run lint
 - `src/ui`, `src/app` : les écrans. Les textes sont dans `src/i18n/fr.ts`.
 - Les fichiers `.web` ne servent qu'à l'aperçu.
 
+## Le dessin
+
+L'idée : une route de nuit en pose longue. Le rouge des feux arrière s'éclaircit jusqu'au blanc des phares, et ce dégradé sert partout : tracé, grands nombres, tour des boutons.
+
+- **Virée Trace** (titres, boutons) et **Virée Phares** (chiffres à trois lignes) sont dessinées pour l'appli par `design/police.py`. Relancer le script après une retouche : il écrit les `.ttf` dans `assets`.
+- En roulant, le compteur prend des chiffres pleins : ils se lisent plus vite que les chiffres à trois lignes.
+- Le verre (`src/ui/Glass.tsx`) est le Liquid Glass d'Apple à partir d'iOS 26. Ailleurs, c'est un verre fumé sans flou.
+- L'icône vient de `design/icone.svg`.
+
 La carte utilise OpenFreeMap et OpenStreetMap, dont la mention doit rester visible.

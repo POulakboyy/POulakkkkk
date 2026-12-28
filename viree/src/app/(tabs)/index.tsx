@@ -1,38 +1,40 @@
 import { useFocusEffect, router } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { Linking, Pressable, StyleSheet, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
-import { capital, day, km } from '../../domain/format';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { capital, day, kmValue } from '../../domain/format';
+import type { Trace } from '../../domain/trace';
 import type { Vehicle } from '../../domain/types';
 import { fr } from '../../i18n/fr';
 import { askNotifications, rides, store } from '../../services';
-import type { SavedRide } from '../../storage/store';
+import type { RideRow } from '../../storage/store';
 import { LocationDenied, LocationOff } from '../../tracking/controller';
-import { Choice, PlainButton, SignButton } from '../../ui/controls';
+import { Choice, LightButton, PlainButton } from '../../ui/controls';
+import { Glass } from '../../ui/Glass';
 import { LiveScreen } from '../../ui/LiveScreen';
-import { RoadRibbon } from '../../ui/RoadRibbon';
-import { T } from '../../ui/text';
-import { space, useColors } from '../../ui/theme';
+import { Night } from '../../ui/Night';
+import { T, TrailNumber } from '../../ui/text';
+import { space, tabSpace } from '../../ui/theme';
+import { Trail } from '../../ui/Trail';
 import { useLive } from '../../ui/useLive';
 
 const vehicles = (['moto', 'voiture'] as const).map((value) => ({ value, label: fr.vehicle[value] }));
 type Notice = { title?: string; body: string; settings?: boolean };
 
+/** Une route de montagne, tant qu'aucun trajet n'a été fait. */
+const FIRST: Trace = [[0.1, 1], [0.16, 0.86], [0.42, 0.8], [0.74, 0.76], [0.8, 0.66], [0.6, 0.58], [0.3, 0.55], [0.2, 0.46], [0.36, 0.37], [0.66, 0.34], [0.78, 0.25], [0.66, 0.15], [0.62, 0]];
+
 export default function RideScreen() {
-  const c = useColors();
+  const insets = useSafeAreaInsets();
   const live = useLive();
   const [vehicle, setVehicle] = useState<Vehicle>(() => (store.getPref('vehicle') === 'voiture' ? 'voiture' : 'moto'));
-  const [last, setLast] = useState<SavedRide | null>(null);
+  const [last, setLast] = useState<RideRow | null>(null);
   const [notice, setNotice] = useState<Notice | null>(null);
   const [starting, setStarting] = useState(false);
+  const [stage, setStage] = useState({ width: 0, height: 0 });
   const running = live !== null;
 
-  useFocusEffect(
-    useCallback(() => {
-      const row = running ? undefined : store.listRides()[0];
-      setLast(row ? store.getRide(row.id) : null);
-    }, [running]),
-  );
+  useFocusEffect(useCallback(() => setLast(running ? null : (store.listRides()[0] ?? null)), [running]));
 
   const start = async () => {
     setNotice(null);
@@ -58,58 +60,64 @@ export default function RideScreen() {
   if (live) return <LiveScreen live={live} onFinish={finish} />;
 
   return (
-    <SafeAreaView edges={['top']} style={styles.page}>
-      <View style={styles.top}>
-        <T size="title">{fr.app}</T>
-        <Choice
-          label={fr.tabs.ride}
-          value={vehicle}
-          options={vehicles}
-          onChange={(v) => {
-            setVehicle(v);
-            store.setPref('vehicle', v);
-          }}
-        />
-      </View>
+    <View style={{ flex: 1 }}>
+      <Night />
+      <View style={[styles.page, { paddingTop: insets.top + 10, paddingBottom: tabSpace(insets.bottom) + 4 }]}>
+        <View style={styles.top}>
+          <T size="title" style={styles.name}>{fr.app}</T>
+          <View style={styles.vehicles}>
+            <Choice
+              label={fr.tabs.ride}
+              value={vehicle}
+              options={vehicles}
+              onChange={(v) => {
+                setVehicle(v);
+                store.setPref('vehicle', v);
+              }}
+            />
+          </View>
+        </View>
 
-      <View style={styles.middle}>
+        <View style={styles.stage} onLayout={(e) => setStage(e.nativeEvent.layout)}>
+          <Trail glow trace={last?.trace ?? FIRST} width={stage.width} height={stage.height} line={5} pad={44} />
+        </View>
+
         {notice ? (
-          <View accessibilityLiveRegion="polite" style={[styles.panel, { backgroundColor: c.panel }]}>
-            {notice.title && <T strong>{notice.title}</T>}
+          <Glass strong style={styles.notice} accessibilityLiveRegion="polite">
+            {notice.title && <T size="label">{notice.title}</T>}
             <T>{notice.body}</T>
             <View style={styles.row}>
               {notice.settings && <PlainButton label={fr.denied.settings} onPress={() => void Linking.openSettings()} />}
               <PlainButton label={fr.close} onPress={() => setNotice(null)} />
             </View>
-          </View>
+          </Glass>
         ) : last ? (
           <Pressable
             accessibilityRole="button"
             onPress={() => router.push({ pathname: '/trajet/[id]', params: { id: last.id } })}
-            style={[styles.panel, { backgroundColor: c.panel }]}
+            style={({ pressed }) => [styles.last, pressed && { opacity: 0.7 }]}
           >
-            <T size="small" soft>{fr.ride.lastTrip}</T>
-            <View style={styles.between}>
-              <T strong style={{ flexShrink: 1 }}>{capital(day(last.summary.startedAt))}</T>
-              <T strong>{km(last.summary.distanceM)}</T>
-            </View>
-            <RoadRibbon ride={last.summary} />
+            <T soft>{fr.ride.lastTrip}</T>
+            <T size="label">{capital(day(last.startedAt))}</T>
+            <View style={{ marginTop: 12 }}><TrailNumber value={kmValue(last.distanceM)} unit="km" max={120} /></View>
           </Pressable>
         ) : (
-          <T soft>{fr.ride.empty}</T>
+          <T style={styles.last}>{fr.ride.empty}</T>
         )}
-      </View>
 
-      <SignButton big busy={starting} label={starting ? fr.ride.starting : fr.ride.start} onPress={start} />
-    </SafeAreaView>
+        <LightButton big busy={starting} label={starting ? fr.ride.starting : fr.ride.start} onPress={start} />
+      </View>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
-  page: { flex: 1, paddingHorizontal: space.page, paddingBottom: space.page },
-  top: { paddingTop: 12, gap: space.gap },
-  middle: { flex: 1, justifyContent: 'center' },
-  panel: { borderRadius: 14, padding: 18, gap: 6 },
+  page: { flex: 1, paddingHorizontal: space.page },
+  top: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 16 },
+  name: { fontSize: 38, lineHeight: 46 },
+  vehicles: { width: 204 },
+  stage: { flex: 1, marginHorizontal: -space.page, marginVertical: -8 },
+  notice: { padding: 20, paddingBottom: 8, gap: 6, marginBottom: 20 },
+  last: { marginBottom: 22 },
   row: { flexDirection: 'row', gap: 24 },
-  between: { flexDirection: 'row', justifyContent: 'space-between', gap: 12 },
 });

@@ -17,7 +17,7 @@
     "android": {
       "package": "app.viree.mobile",
       "adaptiveIcon": {
-        "backgroundColor": "#0A4FA3",
+        "backgroundColor": "#090A0D",
         "foregroundImage": "./assets/android-icon-foreground.png",
         "monochromeImage": "./assets/android-icon-monochrome.png"
       },
@@ -40,7 +40,7 @@
         {
           "image": "./assets/splash-icon.png",
           "imageWidth": 160,
-          "backgroundColor": "#0A4FA3"
+          "backgroundColor": "#090A0D"
         }
       ],
       [
@@ -58,7 +58,7 @@
       [
         "expo-notifications",
         {
-          "color": "#0A4FA3"
+          "color": "#E8420C"
         }
       ],
       "@maplibre/maplibre-react-native"

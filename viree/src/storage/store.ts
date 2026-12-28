@@ -1,5 +1,6 @@
 import type { Fix, RideSummary, Vehicle } from '../domain/types';
 import type { RideTotals } from '../domain/stats';
+import type { Trace } from '../domain/trace';
 
 export interface ActiveRide {
   id: number;
@@ -11,6 +12,8 @@ export interface ActiveRide {
 export interface RideRow extends RideTotals {
   id: number;
   endedAt: number;
+  /** Forme du trajet, pour le dessiner en petit sans charger tout le tracé. */
+  trace: Trace;
 }
 
 export interface SavedRide {

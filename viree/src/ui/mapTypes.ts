@@ -4,6 +4,8 @@ export interface RouteMapProps {
   path: PathPoint[];
   /** Suit cette position. Sinon, tout le tracé est cadré. */
   follow?: { lat: number; lon: number } | null;
+  /** Bords cachés par des boutons ou un panneau, en points. */
+  covered?: { top: number; bottom: number };
   marks?: { lat: number; lon: number; kind: 'stop' | 'top' }[];
 }
 

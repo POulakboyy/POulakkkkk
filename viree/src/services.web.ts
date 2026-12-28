@@ -30,11 +30,12 @@ function demo(daysAgo: number, vehicle: 'moto' | 'voiture', ride: (s: Sim) => Si
   store.finishRide(id, r.summary, r.cells);
 }
 
-demo(9, 'voiture', (s) => s.straight(50, 4_000).straight(118, 46_000).still(500).straight(70, 9_000));
-demo(4, 'moto', (s) => winding(s.straight(80, 6_000), 60, 62).still(900).straight(88, 12_000));
+demo(9, 'voiture', (s) => s.straight(50, 3_000).arc(70, 900, 70).straight(118, 21_000).arc(118, -9_000, 60).straight(118, 12_000).still(500).arc(70, 1_500, 80).straight(70, 7_000));
+demo(4, 'moto', (s) => winding(winding(s.straight(80, 4_000), 26, 62).arc(80, 1_800, 130), 34, 62).still(900).arc(88, -2_600, 95).straight(88, 6_000));
 demo(1, 'moto', (s) => {
-  winding(s.straight(50, 3_000).straight(90, 14_000), 90, 66).still(420);
-  return winding(s.straight(90, 9_000).straight(112, 1_200).straight(84, 7_000), 70, 70);
+  winding(s.straight(50, 2_000).arc(90, 3_200, 100).straight(90, 3_000), 40, 66).arc(80, -2_200, 150).still(420);
+  winding(s.straight(112, 1_200), 44, 70).arc(84, 2_600, 165).straight(84, 4_000);
+  return winding(s, 40, 70).arc(84, -3_000, 110).straight(84, 2_500);
 });
 
 const SPEEDUP = 20;

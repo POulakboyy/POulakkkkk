@@ -205,7 +205,10 @@ describe('fin de trajet', () => {
 
   it("n'ajoute pas les km d'une série de fausses positions", () => {
     const sim = new Sim().drive(90, 300);
-    for (let i = 0; i < 6; i++) sim.t += 1000, sim.emit(25, { lat: sim.pos.lat + 0.05 });
+    for (let i = 0; i < 6; i++) {
+      sim.t += 1000;
+      sim.emit(25, { lat: sim.pos.lat + 0.05 });
+    }
     sim.drive(90, 300);
     expect(run(sim).state.distanceM / 1000).toBeCloseTo(15, 0);
   });

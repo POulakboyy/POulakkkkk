@@ -1,3 +1,4 @@
+import { traceOf } from '../domain/trace';
 import type { Fix } from '../domain/types';
 import type { ActiveRide, RideStore, SavedRide } from './store';
 
@@ -15,6 +16,7 @@ export function createMemoryStore(): RideStore {
       .map(({ id, vehicle, summary: s }) => ({
         id, vehicle, startedAt: s.startedAt, endedAt: s.endedAt,
         distanceM: s.distanceM, movingMs: s.movingMs, points: s.points.total,
+        trace: traceOf(s.path),
       }))
       .sort((a, b) => b.startedAt - a.startedAt);
 

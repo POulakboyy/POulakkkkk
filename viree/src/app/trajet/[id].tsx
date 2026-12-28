@@ -2,14 +2,17 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useMemo, type ReactNode } from 'react';
 import { Alert, Platform, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import Svg, { Path } from 'react-native-svg';
 import { capital, day, duration, integer, km, kmh, kmhValue, kmValue, time } from '../../domain/format';
 import { fr } from '../../i18n/fr';
 import { store } from '../../services';
-import { PlainButton } from '../../ui/controls';
+import { PlainButton, RoundButton } from '../../ui/controls';
+import { Glass } from '../../ui/Glass';
+import { Night } from '../../ui/Night';
 import { distanceAt, RoadRibbon } from '../../ui/RoadRibbon';
 import { RouteMap } from '../../ui/RouteMap';
-import { T } from '../../ui/text';
-import { font, space, useColors } from '../../ui/theme';
+import { T, TrailNumber } from '../../ui/text';
+import { space, useColors } from '../../ui/theme';
 
 const back = () => (router.canGoBack() ? router.back() : router.replace('/trajets'));
 
@@ -56,36 +59,31 @@ export default function TripScreen() {
 
   return (
     <View style={{ flex: 1 }}>
-      <View style={[styles.bar, { paddingTop: insets.top, backgroundColor: c.panel, borderBottomColor: c.line }]}>
-        <PlainButton label={`‹ ${fr.trip.back}`} onPress={back} />
-      </View>
+      <Night />
       <ScrollView contentContainerStyle={{ paddingBottom: insets.bottom + 24 }}>
-        <View style={styles.map}><RouteMap path={s.path} marks={marks} /></View>
+        <View style={{ height: 380 + insets.top }}><RouteMap path={s.path} marks={marks} covered={{ top: insets.top + 20, bottom: 34 }} />
+          <View pointerEvents="none" style={[styles.fade, { experimental_backgroundImage: `linear-gradient(${c.ground}00, ${c.ground})` }]} />
+        </View>
         <View style={styles.body}>
           <View>
             <T size="title">{capital(day(s.startedAt))}</T>
-            <T soft>{fr.vehicle[ride.vehicle]}, de {time(s.startedAt)} à {time(s.endedAt)}</T>
+            <T soft style={{ marginBottom: 14 }}>{fr.vehicle[ride.vehicle]}, de {time(s.startedAt)} à {time(s.endedAt)}</T>
+            <TrailNumber value={kmValue(s.distanceM)} unit="km" />
           </View>
 
-          <View style={[styles.panel, { backgroundColor: c.panel }]}>
-            <RoadRibbon ride={s} />
-          </View>
+          <Glass style={styles.panel}><RoadRibbon ride={s} /></Glass>
 
           <View>
-            <Line label={fr.trip.distance} value={km(s.distanceM)} />
             <Line label={fr.trip.average} value={kmh(s.avgMps)} />
             <Line label={fr.trip.moving} value={duration(s.movingMs)} />
             <Line label={fr.trip.total} value={duration(s.totalMs)} last />
           </View>
 
           <View>
-            <T strong>{fr.trip.top}</T>
+            <T size="title">{fr.trip.top}</T>
             {s.top ? (
               <>
-                <View style={styles.top}>
-                  <T style={styles.topValue} maxFontSizeMultiplier={1.2}>{kmhValue(s.top.mps)}</T>
-                  <T size="title" soft style={{ marginBottom: 8 }}>km/h</T>
-                </View>
+                <View style={{ marginVertical: 8 }}><TrailNumber value={kmhValue(s.top.mps)} unit="km/h" max={104} /></View>
                 <T soft>{fr.trip.topAt(kmValue(distanceAt(s, s.top.t)), time(s.top.t))}</T>
               </>
             ) : (
@@ -96,7 +94,7 @@ export default function TripScreen() {
           <View>
             <View style={styles.between}>
               <T size="title">{fr.trip.points}</T>
-              <T size="title" color={c.fresh}>+{integer(s.points.total)}</T>
+              <T size="title" color={c.light}>+{integer(s.points.total)}</T>
             </View>
             <Line label={fr.trip.pointsKm} value={`+${integer(s.points.km)}`} />
             <Line label={fr.trip.pointsNew} value={`+${integer(s.points.newRoad)}`} />
@@ -120,6 +118,11 @@ export default function TripScreen() {
           <PlainButton danger label={fr.trip.remove} onPress={confirmRemove} />
         </View>
       </ScrollView>
+      <View style={[styles.back, { top: insets.top + 8 }]}>
+        <RoundButton label={fr.trip.back} onPress={back}>
+          <Svg width={24} height={24}><Path d="M15 4L7 12l8 8" stroke={c.ink} strokeWidth={3} fill="none" /></Svg>
+        </RoundButton>
+      </View>
     </View>
   );
 }
@@ -129,18 +132,16 @@ function Line({ label, value, last }: { label: ReactNode; value: string; last?: 
   return (
     <View accessible style={[styles.line, !last && { borderBottomWidth: 1, borderBottomColor: c.line }]}>
       <T style={{ flex: 1 }}>{label}</T>
-      <T strong>{value}</T>
+      <T size="label">{value}</T>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  bar: { paddingHorizontal: space.page, borderBottomWidth: 1 },
-  map: { height: 280 },
-  body: { padding: space.page, gap: 28 },
-  panel: { borderRadius: 14, padding: 14, marginHorizontal: -6 },
+  fade: { position: 'absolute', left: 0, right: 0, bottom: 0, height: 90 },
+  back: { position: 'absolute', left: 16 },
+  body: { padding: space.page, gap: 32 },
+  panel: { padding: 18, marginHorizontal: -4 },
   line: { flexDirection: 'row', gap: 16, paddingVertical: 11 },
   between: { flexDirection: 'row', justifyContent: 'space-between' },
-  top: { flexDirection: 'row', alignItems: 'flex-end', gap: 8 },
-  topValue: { fontFamily: font.heavy, fontSize: 64, lineHeight: 72 },
 });

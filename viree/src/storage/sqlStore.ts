@@ -1,5 +1,6 @@
+import { traceOf, type Trace } from '../domain/trace';
 import type { Fix, RideSummary, Vehicle } from '../domain/types';
-import type { RideStore } from './store';
+import type { RideRow, RideStore } from './store';
 
 type Value = string | number | null;
 
@@ -22,6 +23,7 @@ CREATE TABLE IF NOT EXISTS rides (
   distance_m REAL,
   moving_ms INTEGER,
   points INTEGER,
+  trace TEXT,
   summary TEXT
 );
 CREATE TABLE IF NOT EXISTS fixes (
@@ -86,11 +88,11 @@ export function createSqlStore(db: SqlDb): RideStore {
     finishRide(id, summary, cells) {
       db.transaction(() => {
         db.run(
-          `UPDATE rides SET started_at = ?, ended_at = ?, distance_m = ?, moving_ms = ?, points = ?, summary = ?
+          `UPDATE rides SET started_at = ?, ended_at = ?, distance_m = ?, moving_ms = ?, points = ?, trace = ?, summary = ?
            WHERE id = ?`,
           [
             summary.startedAt, summary.endedAt, summary.distanceM, summary.movingMs,
-            summary.points.total, JSON.stringify(summary), id,
+            summary.points.total, JSON.stringify(traceOf(summary.path)), JSON.stringify(summary), id,
           ],
         );
         for (const part of chunks(cells, 200)) {
@@ -111,12 +113,14 @@ export function createSqlStore(db: SqlDb): RideStore {
     },
 
     listRides: () =>
-      db.all(
-        `SELECT id, vehicle, started_at AS startedAt, ended_at AS endedAt, distance_m AS distanceM,
-           moving_ms AS movingMs, points
-         FROM rides WHERE ended_at IS NOT NULL ORDER BY started_at DESC`,
-        [],
-      ),
+      db
+        .all<Omit<RideRow, 'trace'> & { trace: string }>(
+          `SELECT id, vehicle, started_at AS startedAt, ended_at AS endedAt, distance_m AS distanceM,
+             moving_ms AS movingMs, points, trace
+           FROM rides WHERE ended_at IS NOT NULL ORDER BY started_at DESC`,
+          [],
+        )
+        .map((r) => ({ ...r, trace: JSON.parse(r.trace) as Trace })),
 
     getRide(id) {
       const row = one<{ vehicle: Vehicle; summary: string }>(

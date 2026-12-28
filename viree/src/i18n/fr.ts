@@ -8,13 +8,14 @@ export const fr = {
     start: 'Démarrer',
     starting: 'Recherche du GPS',
     lastTrip: 'Dernier trajet',
-    empty: 'Aucun trajet pour l’instant. Démarre, range ton téléphone et roule : il s’occupe du reste.',
+    empty: 'Ta première route s’écrira ici. Démarre, range ton téléphone et roule.',
     tooShort: 'Trajet de moins de 200 m : il n’a pas été enregistré.',
   },
 
   live: {
     waiting: 'Prêt. Le compteur part quand tu roules.',
     stopped: 'À l’arrêt',
+    lost: (since: string) => `Signal GPS perdu depuis ${since}. Les km repartent dès qu’il revient.`,
     paused: 'En pause. Le trajet reprend quand tu repars.',
     duration: 'Durée',
     average: 'Moyenne',
@@ -48,12 +49,12 @@ export const fr = {
     moving: 'de roulage',
     average: 'de moyenne',
     longest: 'au plus long',
+    backup: 'Tes trajets sont gardés dans ce téléphone, et nulle part ailleurs. Si tu le perds, ils sont perdus aussi.',
   },
 
   trip: {
     missing: 'Ce trajet n’existe plus.',
     back: 'Trajets',
-    distance: 'Distance',
     moving: 'Temps de roulage',
     total: 'Durée totale',
     average: 'Moyenne en roulant',

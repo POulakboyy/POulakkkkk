@@ -6,7 +6,6 @@ import { LocationDenied, LocationOff, type FixSource, type RawFix } from './cont
 
 const TASK = 'viree-trajet';
 
-
 const toFix = ({ timestamp, coords: c }: Location.LocationObject): RawFix => ({
   t: Math.round(timestamp),
   lat: c.latitude,
@@ -49,7 +48,7 @@ export const phoneSource: FixSource = {
       foregroundService: {
         notificationTitle: fr.tracking.title,
         notificationBody: fr.tracking.body,
-        notificationColor: theme.light.sign,
+        notificationColor: theme.light.trail[1],
       },
     });
   },
