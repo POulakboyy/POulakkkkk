@@ -1,11 +1,12 @@
 class_name Billard extends Node3D
 ## Billard : 16 billes, chocs, bandes, poches, roulement. Calcul a pas fixe pour que tout le monde voie la meme chose.
 const R := .0286; const FROT := .32; const COULEURS := ["f2ead8", "e8b820", "1f4fb0", "c8281e", "5a2a86", "e07a1c", "1d7a3e", "7a1f22", "141414"]
-var a := 1.12; var b := .56; var p: Array[Vector2] = []; var v: Array[Vector2] = []; var rot: Array[Basis] = []; var dedans: Array[bool] = []; var mm := MultiMesh.new(); var bouge := false; var reste := 0.0; var chute := PackedFloat32Array(); var poches: Array[Vector2] = []
+var a := 1.12; var b := .56; var p: Array[Vector2] = []; var v: Array[Vector2] = []; var rot: Array[Basis] = []; var dedans: Array[bool] = []; var mm := MultiMesh.new(); var ombres := MultiMesh.new(); var bouge := false; var reste := 0.0; var chute := PackedFloat32Array(); var poches: Array[Vector2] = []
 signal choc(ou: Vector3, force: float)
 signal empochee(n: int)
 func _init(d: Array) -> void:
 	position = Vector3(d[0], d[2] + R, -float(d[1])); a = d[3]; b = d[4]; poches = [Vector2(-a, -b), Vector2(0, -b - .012), Vector2(a, -b), Vector2(-a, b), Vector2(0, b + .012), Vector2(a, b)]; mm.transform_format = MultiMesh.TRANSFORM_3D; mm.use_colors = true; mm.use_custom_data = true; var s := SphereMesh.new(); s.radius = R; s.height = 2 * R; s.radial_segments = 28; s.rings = 14; mm.mesh = s; mm.instance_count = 16; var mi := MultiMeshInstance3D.new(); mi.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF; mi.multimesh = mm; mi.material_override = Objets.matiere("vivant", {"motif_type": 1, "rug": .09, "chiffres": Textures.lire("chiffres")}); mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; add_child(mi)
+	ombres.transform_format = MultiMesh.TRANSFORM_3D; var q := PlaneMesh.new(); q.size = Vector2(R * 4.6, R * 4.6); ombres.mesh = q; ombres.instance_count = 16; var oi := MultiMeshInstance3D.new(); oi.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF; oi.multimesh = ombres; var om := ShaderMaterial.new(); om.shader = load("res://objets/ombre_bille.gdshader"); oi.material_override = om; oi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; add_child(oi)
 	for i in 16: mm.set_instance_color(i, Color(COULEURS[i if i <= 8 else i - 8])); mm.set_instance_custom_data(i, Color(i, 0, 0, 0))
 	placer()
 func placer() -> void:
@@ -48,6 +49,7 @@ func _pas(h: float) -> void:
 	if not bouge and not dedans[0]: dedans[0] = true; p[0] = Vector2(-a * .5, 0)
 func _montrer() -> void:
 	for i in 16: mm.set_instance_transform(i, Transform3D(rot[i] if chute[i] < 1. or dedans[i] else Basis().scaled(Vector3.ZERO), Vector3(p[i].x, 0. if dedans[i] else -.14 * chute[i] * chute[i], p[i].y)))
+	for i in 16: ombres.set_instance_transform(i, Transform3D(Basis() if dedans[i] else Basis().scaled(Vector3.ZERO), Vector3(p[i].x, .0012 - R, p[i].y)))
 func viser(d: Vector2) -> Array:   # premiere bille touchee, ou la bande : [longueur, numero]
 	var m := 3.; var q := -1
 	for i in range(1, 16):

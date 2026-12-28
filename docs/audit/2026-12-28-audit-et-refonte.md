@@ -19,7 +19,7 @@ Point de départ : le premier essai (`spike/`). Résultat : `jeu/`.
 ## Vérifié ici
 
 - Une partie complète jouée par des touches simulées : `outils/partie.tscn`.
-- Le paquet exporté pour Windows se lance hors du projet, sous Linux.
+- Les données du paquet Windows, lancées hors du projet avec le Godot de Linux, vont jusqu’en pleine partie.
 
 ## Pas encore vérifié
 

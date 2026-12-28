@@ -114,7 +114,7 @@ func _au_billard() -> void:
 func quitter_billard() -> void: au_billard = false; joueur.vise = false; joueur.set_physics_process(true); queue.visible = false; ligne.visible = false; joueur.p.buts = {"G": null, "D": null}; joueur.p.accroupi = 0.; joueur.lacet = joueur.cam.global_rotation.y; joueur.reset_physics_interpolation()
 
 func _jouer_billard(dt: float) -> void:
-	var j := joueur; invite = "Maintiens le clic, relâche pour tirer"; var pret := not billard.bouge; var b := Vector3(billard.p[0].x, 0, billard.p[0].y) + billard.position; j.p.regard = b
+	var j := joueur; var pret := not billard.bouge; invite = "Maintiens le clic, relâche pour tirer" if pret else ""; var b := Vector3(billard.p[0].x, 0, billard.p[0].y) + billard.position; j.p.regard = b
 	if Input.mouse_mode == Input.MOUSE_MODE_CAPTURED: angle += Input.get_last_mouse_velocity().x * dt * .0011
 	angle += Input.get_axis("gauche", "droite") * dt * .8; var d := Vector3(cos(angle), 0, sin(angle)); var g := d.cross(Vector3.UP) * -1.
 	if pret:
