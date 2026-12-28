@@ -51,7 +51,7 @@ t = np.clip(el/70, 0, 1)**.5; S = mix((.095, .062, .115), (.0055, .010, .034), t
 from PIL import Image
 def bruit(sx, sy, seed):
     g = np.random.default_rng(seed); n = np.zeros((H, W))
-    for o in range(6): k = g.normal(size=(sy*2**o, sx*2**o)); k = np.concatenate([k, k[:, :2]], 1); n += np.asarray(Image.fromarray(k.astype('f4')).resize((int(W*(k.shape[1]/(k.shape[1]-2))), H), Image.BICUBIC))[:, :W]*.55**o
+    for o in range(6): k = g.normal(size=(sy*2**o, sx*2**o)); n += np.asarray(Image.fromarray(np.concatenate([k, k, k], 1).astype('f4')).resize((3*W, H), Image.BICUBIC))[:, W:2*W]*.55**o   # trois tours cote a cote : aucune couture
     return n
 n = bruit(9, 22, 2); cl = np.clip(n*.55+.18-np.abs(el-19)/38, 0, 1)**1.3; ecl = np.exp(-((el-8)/16)**2)
 lune = (62., 33.); dl = np.degrees(np.arccos(np.clip(np.sin(np.radians(el))*np.sin(np.radians(lune[1]))+np.cos(np.radians(el))*np.cos(np.radians(lune[1]))*np.cos(np.radians(az-lune[0])), -1, 1)))

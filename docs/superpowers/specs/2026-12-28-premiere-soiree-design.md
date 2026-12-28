@@ -151,15 +151,15 @@ Verres, bouteilles, coussins et ballon peuvent être pris, posés et lancés. On
 
 ### Performance
 
-- Objectif demandé : 250 images par seconde sur le petit portable. **[choisi]** Soit 4 ms par image.
+- **La qualité graphique passe d'abord.** Le jeu reste très optimisé et fluide, même sur une très petite configuration. Les 250 images par seconde ne sont plus l'objectif. **[choisi, remplace l'objectif précédent]**
 - La scène test n'a pas encore été mesurée sur ce portable, dont le modèle exact est à confirmer. **C'est l'étape zéro** : le résultat fixe la jauge de meubles, le niveau de détail et le réalisme de l'objectif.
 - Règles gardées de la scène test : lumière calculée à l'avance, un seul maillage par personnage, pas d'effet plein écran, matériaux partagés.
-- Si l'objectif et la beauté s'opposent **[proposé]** : un mode « Rapide » vise 250 en moyenne en tant qu'invité, et un mode « Équilibré » ne descend jamais sous 60, même en hébergeant 8 joueurs. Si « Rapide » n'atteint pas 250, on réduit d'abord les détails des personnages, puis la jauge de meubles, et on en reparle avant de toucher à l'ambiance.
+- Quatre niveaux de qualité **[proposé]** : légère, équilibrée, belle, maximum. Sous 54 images par seconde, le jeu baisse seul la définition de la 3D, puis le niveau. L'interface reste nette.
 
 ### Images et sons **[proposé]**
 
 - Décors, meubles et personnages fabriqués par script, comme dans la scène test. Aucun achat prévu, pas de date limite.
-- L'ambiance de la scène test est le niveau visuel minimum attendu.
+- Le niveau visuel minimum est celui de `jeu/` (voir `docs/audit/2026-12-28-audit-et-refonte.md`) : menus, déplacements, physique, lumière, eau, objets et animations tenus aux critères d'un grand jeu. Rien qui ait l'air généré : pas de dessin vectoriel plat ni de police passe-partout. **[choisi]**
 - **L'eau de la piscine est refaite** : turquoise, claire, éclairée par des lampes sous l'eau, avec le carrelage visible au fond et des reflets calmes. Plus de filet blanc à la surface. **[choisi]** Référence : `spike/essai-rond/3-piscine.jpg`.
 - Musiques et bruitages : uniquement libres de droits pour un usage commercial, ou créés pour le jeu. Le jukebox joue la même chose pour tout le monde.
 - Pour la première version jouable, environ 25 meubles et les cosmétiques existants suffisent. Les 60 et 80 sont la cible de fin d'étape.

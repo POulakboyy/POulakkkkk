@@ -14,7 +14,8 @@
 
 - Windows 10 ou 11, 64 bits. Le développement et les tests automatiques tournent aussi sous Linux.
 - 8 joueurs maximum, hôte compris.
-- Objectif : 250 images par seconde en « Rapide » en tant qu'invité ; jamais sous 60 en « Équilibré », même en hébergeant 8 joueurs.
+- La qualité graphique d'abord, et un jeu fluide même sur une très petite configuration : 60 images par seconde visées en « Équilibrée », même en hébergeant 8 joueurs. L'ancien objectif de 250 est abandonné.
+- Le code de départ est `jeu/`, qui remplace la scène test.
 - Lumière calculée à l'avance, un seul maillage et un seul matériau par personnage, aucun effet plein écran.
 - Personnage habillé : 12 000 triangles au plus de près, 3 000 au plus à partir de 8 m.
 - La partie hôte doit pouvoir tourner sans affichage (`--headless`).
@@ -374,9 +375,9 @@ fn geometrie_abimee()                     // triangle plat, NaN, indice hors lim
 
 | Résultat | Suite |
 |---|---|
-| Au moins 250 dans les trois vues | Objectif gardé |
-| Entre 60 et 250 | Alléger les personnages d'abord, puis fixer la jauge de meubles, et lui en parler avant de toucher à l'ambiance |
-| L'eau coûte plus de 1 ms | Version simplifiée de l'eau en « Rapide » |
+| Au moins 60 dans les trois vues | Réglages gardés |
+| Moins de 60 | Alléger les personnages d'abord, puis fixer la jauge de meubles, et lui en parler avant de toucher à l'ambiance |
+| L'eau coûte plus de 1 ms | Version simplifiée de l’eau en « Légère » |
 | Lumière en 10 s ou moins | Gardée telle quelle |
 | Entre 10 et 30 s | Gardée, avec un vrai écran d'attente |
 | Plus de 30 s, ou ombres tachées | Plan B de la conception |

@@ -24,7 +24,7 @@ Les plans 2 à 6 s'écrivent chacun au moment de commencer le palier. Les écrir
 - Un logement plein à 100 % de la jauge respecte encore les objectifs de performance.
 - Une sauvegarde coupée en pleine écriture n'efface pas la précédente.
 - Première livraison : 25 meubles. Fin de palier : environ 60, dont cendrier, billard, cible et table à dés.
-- Les modes « Rapide » et « Équilibré », réglés d'après les mesures du palier 1.
+- Les quatre niveaux de qualité, réglés d'après les mesures du palier 1.
 - Neuf espèces (grenouille, chien et pigeon s'ajoutent), environ 80 cosmétiques.
 
 ### 3. Inviter

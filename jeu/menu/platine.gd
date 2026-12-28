@@ -44,6 +44,9 @@ func sous(cam: Camera3D, souris: Vector2) -> int:   # quelle ligne est sous le c
 	if absf(r.z) < 1e-4: return -1
 	var p := o - r * ((o.z - .006) / r.z); var y := haut * .5 - HT - p.y; return int(y / RO) if absf(p.x) < W * .5 and y > 0. and y < RO * lignes.size() else -1
 
+func ambiance(a: float) -> void: for m: ShaderMaterial in _et + [((get_child(0).get_node("face") as MeshInstance3D).material_override as ShaderMaterial)]: m.set_shader_parameter("ambiance", a)
+func eclairer(q: Vector3) -> void: lampe = q; for m: ShaderMaterial in _et + [((get_child(0).get_node("face") as MeshInstance3D).material_override as ShaderMaterial)]: m.set_shader_parameter("lampe", q)
+
 func _process(dt: float) -> void:
 	for i in lignes.size():
 		_al[i] = lerpf(_al[i], 1. if i == survol else 0., 1. - exp(-dt * 14.)); _enf[i] = maxf(_enf[i] - dt * 4.5, 0.); _et[i].set_shader_parameter("allume", _al[i] * (1. if _enf[i] <= 0. else .55 + .45 * signf(sin(_enf[i] * 34.)))); var b := _bt[i]
