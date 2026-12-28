@@ -1,0 +1,58 @@
+class_name Decor extends Node3D
+## La villa : trois maillages, leurs matieres, les collisions, le ciel. Tout l'eclairage est deja calcule.
+const DOS := "res://donnees/"
+var materiaux: Array[ShaderMaterial] = []; var infos := {}; var env := Environment.new()
+
+func _init() -> void:
+	var b := FileAccess.get_file_as_bytes(DOS + "villa.bin"); var n := b.decode_s32(0); var h: Dictionary = JSON.parse_string(b.slice(4, 4 + n).get_string_from_utf8())
+	infos = JSON.parse_string(FileAccess.get_file_as_string(DOS + "villa.json"))
+	for k: String in ["surf", "obj_mat", "obj_mod"]:
+		var mi := MeshInstance3D.new(); mi.name = k; mi.mesh = _maille(b, 4 + n + int(h[k].o), int(h[k].nv), int(h[k].ni), k == "surf"); mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		var m := ShaderMaterial.new(); m.shader = load("res://decor/mur.gdshader" if k == "surf" else "res://decor/objet.gdshader"); var t := "mod" if k == "obj_mod" else "mat"
+		m.set_shader_parameter("ta", Textures.lire(t + "_a")); m.set_shader_parameter("tb", Textures.lire(t + "_b"))
+		if k == "surf": m.set_shader_parameter("lum", Textures.lire("lum")); m.set_shader_parameter("dir", Textures.lire("dir"))
+		reflets(m); mi.material_override = m; add_child(mi); materiaux.append(m)
+	_collisions(); _ciel()
+
+static func reflets(m: ShaderMaterial) -> void:
+	m.set_shader_parameter("lut", Textures.lire("lut"))
+	for c: String in ["salon", "bar", "dehors"]: m.set_shader_parameter("cube_" + c, Textures.lire("cube_" + c))
+
+func _maille(b: PackedByteArray, o: int, nv: int, ni: int, surf: bool) -> ArrayMesh:
+	var a := []; a.resize(Mesh.ARRAY_MAX)
+	var p := [o]; var prendre := func(t: int) -> PackedByteArray: var r := b.slice(p[0], p[0] + nv * t); p[0] += nv * t; return r
+	a[Mesh.ARRAY_VERTEX] = prendre.call(12).to_vector3_array(); a[Mesh.ARRAY_NORMAL] = prendre.call(12).to_vector3_array(); a[Mesh.ARRAY_TANGENT] = prendre.call(16).to_float32_array(); a[Mesh.ARRAY_TEX_UV] = prendre.call(8).to_vector2_array()
+	if surf: a[Mesh.ARRAY_TEX_UV2] = prendre.call(8).to_vector2_array()
+	var c: PackedByteArray = prendre.call(4); var col := PackedColorArray(); col.resize(nv)
+	for i in nv: col[i] = Color8(c[i * 4], c[i * 4 + 1], c[i * 4 + 2], c[i * 4 + 3])
+	a[Mesh.ARRAY_COLOR] = col; a[Mesh.ARRAY_CUSTOM0] = prendre.call(4 if surf else 16).to_float32_array(); var f := (Mesh.ARRAY_CUSTOM_R_FLOAT if surf else Mesh.ARRAY_CUSTOM_RGBA_FLOAT) << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT
+	a[Mesh.ARRAY_INDEX] = b.slice(p[0], p[0] + ni * 4).to_int32_array(); var m := ArrayMesh.new(); m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a, [], {}, f); return m
+
+func _collisions() -> void:
+	var s := StaticBody3D.new(); s.name = "solide"; add_child(s)
+	for c: Array in infos.col:
+		var f := CollisionShape3D.new(); var x := BoxShape3D.new(); x.size = Vector3(c[1][0], c[1][2], c[1][1]) * 2.0; f.shape = x; f.position = Vector3(c[0][0], c[0][2], -c[0][1]); f.rotation.y = c[2]
+		if absf(c[0][0]) < .1 and absf(c[0][1] - 11.4) < .1: continue   # le bassin : on peut s'y baigner
+		s.add_child(f)
+	for d: Array in [[Vector3(0, -.5, 0), Vector3(16, 1, 10)], [Vector3(0, -.5, -7), Vector3(22, 1, 4)], [Vector3(-8, -.5, -11.4), Vector3(6, 1, 4.8)], [Vector3(8, -.5, -11.4), Vector3(6, 1, 4.8)], [Vector3(0, -.5, -15.4), Vector3(22, 1, 3.2)], [Vector3(0, -2., -11.4), Vector3(10, 1, 4.8)], [Vector3(0, -.75, -9.0), Vector3(10, 1.5, .1)], [Vector3(0, -.75, -13.8), Vector3(10, 1.5, .1)]]:
+		var f := CollisionShape3D.new(); var x := BoxShape3D.new(); x.size = d[1]; f.shape = x; f.position = d[0]; s.add_child(f)
+
+func _ciel() -> void:
+	var m := ShaderMaterial.new(); m.shader = load("res://decor/ciel.gdshader"); m.set_shader_parameter("lut", Textures.lire("lut")); m.set_shader_parameter("ciel", Textures.lire("ciel")); m.set_shader_parameter("ville", Textures.lire("ville")); var i: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(DOS + "ciel.json"))
+	m.set_shader_parameter("haut", i.haut); m.set_shader_parameter("bas", i.bas); var s := Sky.new(); s.sky_material = m; s.radiance_size = Sky.RADIANCE_SIZE_32; s.process_mode = Sky.PROCESS_MODE_QUALITY
+	env.background_mode = Environment.BG_SKY; env.sky = s; env.ambient_light_source = Environment.AMBIENT_SOURCE_DISABLED; env.reflected_light_source = Environment.REFLECTION_SOURCE_DISABLED
+	env.glow_enabled = true; env.glow_intensity = .8; env.glow_bloom = 0.; env.glow_hdr_threshold = 1.0; env.glow_blend_mode = Environment.GLOW_BLEND_MODE_SCREEN
+	var w := WorldEnvironment.new(); w.environment = env; add_child(w)
+
+func ombres(a: PackedVector4Array, b: PackedVector4Array, tailles: PackedInt32Array) -> void:
+	var gc := PackedVector4Array(); var gn: Array[Vector2i] = []; var i := 0; var vue := get_viewport().get_camera_3d()
+	for n in tailles:   # une sphere d'influence par personnage ou ballon ; hors du champ, on l'oublie
+		var c := Vector3.ZERO; var r := 0.
+		for x in range(i, i + n): c += (Vector3(a[x].x, a[x].y, a[x].z) + Vector3(b[x].x, b[x].y, b[x].z)) / (2. * n)
+		for x in range(i, i + n): r = maxf(r, a[x].w)
+		var R := .9 + r * 3.2 if n > 1 else r * 5.; var dedans := true
+		if vue != null:
+			for pl in vue.get_frustum(): if pl.distance_to(c) > R: dedans = false
+		if dedans and gn.size() < 11: gc.append(Vector4(c.x, c.y, c.z, R * R)); gn.append(Vector2i(i, i + n))
+		i += n
+	for m in materiaux: m.set_shader_parameter("nb_gr", gn.size()); m.set_shader_parameter("gr_c", gc); m.set_shader_parameter("gr_n", gn); m.set_shader_parameter("cap_a", a); m.set_shader_parameter("cap_b", b)

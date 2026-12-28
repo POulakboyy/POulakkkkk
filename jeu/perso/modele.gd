@@ -1,0 +1,41 @@
+class_name ModelePerso
+## Lit un personnage fabrique (perso .bin) et assemble le corps et la fourrure pour une tenue donnee.
+const FOURRURE := ["tete", "mains", "avantbras", "mollets", "queue", "m_guidon"]
+static var _lus := {}
+var infos: Dictionary; var _b: PackedByteArray; var _o: int; var _mailles := {}
+
+static func lire(espece: String) -> ModelePerso:
+	if not _lus.has(espece):
+		var m := ModelePerso.new(); m._b = FileAccess.get_file_as_bytes("res://donnees/%s.bin" % espece); var n := m._b.decode_s32(0)
+		m.infos = JSON.parse_string(m._b.slice(4, 4 + n).get_string_from_utf8()); m._o = 4 + n; _lus[espece] = m
+	return _lus[espece]
+
+func corps(pieces: Array) -> ArrayMesh: return _assembler(pieces.filter(func(p: String) -> bool: return infos.pieces.has(p)), [0.0])
+
+func poils(pieces: Array, couches: int) -> ArrayMesh:
+	var h: Array[float] = []
+	for i in couches: h.append((i + 1.0) / (couches + .5))
+	var l := []
+	for p: String in FOURRURE:
+		if p in pieces and infos.pieces.has("f_" + p): l.append("f_" + p)
+	return _assembler(l, h)
+
+func _assembler(pieces: Array, hauteurs: Array) -> ArrayMesh:
+	var cle := str(pieces) + str(hauteurs.size())
+	if _mailles.has(cle): return _mailles[cle]
+	var v := PackedVector3Array(); var n := PackedVector3Array(); var c := PackedFloat32Array(); var s := PackedFloat32Array(); var os := PackedInt32Array(); var pd := PackedFloat32Array(); var ix := PackedInt32Array()
+	for h: float in hauteurs:
+		for p: String in pieces:
+			var d: Array = infos.pieces[p]; var o := _o + int(d[0]); var nv := int(d[1]); var base := v.size()
+			v.append_array(_b.slice(o, o + nv * 12).to_vector3_array()); o += nv * 12; n.append_array(_b.slice(o, o + nv * 12).to_vector3_array()); o += nv * 12
+			var q := _b.slice(o, o + nv * 16).to_float32_array(); o += nv * 16
+			if h > 0.0:
+				for i in nv: q[i * 4 + 3] = floorf(q[i * 4 + 3] * 1e4) + minf(h, .99)
+			c.append_array(q); s.append_array(_b.slice(o, o + nv * 4).to_float32_array()); o += nv * 4; os.append_array(_b.slice(o, o + nv * 16).to_int32_array()); o += nv * 16; pd.append_array(_b.slice(o, o + nv * 16).to_float32_array()); o += nv * 16
+			var t := _b.slice(o, o + int(d[2]) * 4).to_int32_array()
+			for i in t.size(): t[i] += base
+			ix.append_array(t)
+	var m := ArrayMesh.new(); _mailles[cle] = m
+	if v.is_empty(): return m
+	var a := []; a.resize(Mesh.ARRAY_MAX); a[Mesh.ARRAY_VERTEX] = v; a[Mesh.ARRAY_NORMAL] = n; a[Mesh.ARRAY_CUSTOM0] = c; a[Mesh.ARRAY_CUSTOM1] = s; a[Mesh.ARRAY_BONES] = os; a[Mesh.ARRAY_WEIGHTS] = pd; a[Mesh.ARRAY_INDEX] = ix
+	m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a, [], {}, Mesh.ARRAY_CUSTOM_RGBA_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT | Mesh.ARRAY_CUSTOM_R_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM1_SHIFT); return m
