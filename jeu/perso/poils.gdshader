@@ -6,7 +6,7 @@ varying flat ivec2 sl; varying vec2 mo; varying vec3 rp; varying float h; varyin
 void vertex() {   // chaque couche decoupe la meme touffe un peu plus haut ; les poils retombent
 	int k = int(CUSTOM1.x); sl = ivec2(k >> 19, (k >> 14) & 31); mo = vec2(float((k >> 7) & 127), float(k & 127)) / 127.; rp = CUSTOM0.xyz; h = fract(CUSTOM0.w); float l = floor(CUSTOM0.w) * 1e-4;
 	wn = normalize(mat3(MODEL_MATRIX) * NORMAL); vec3 pe = vec3(0., -1., -.25) + souffle; pe -= NORMAL * dot(NORMAL, pe); VERTEX += (NORMAL * h * (1. - .38 * h) + pe * h * h * couche) * l * 1.35; wp = (MODEL_MATRIX * vec4(VERTEX, 1.)).xyz;
-	vec3 g = grille(wp); la = textureLod(so0, g, 0.); lb = textureLod(so1, g, 0.); lc = textureLod(so2, g, 0.); if (l < .0008) VERTEX -= NORMAL * .012;
+	vec3 g = grille(wp); la = textureLod(so0, g, 0.); lb = textureLod(so1, g, 0.); lc = textureLod(so2, g, 0.); if (l < .0008) VERTEX -= NORMAL * .012; else VERTEX += NORMAL * .0008;   // le maillage de la fourrure est plus grossier que la peau : sans cette marge il plonge dessous et laisse des plaques nues
 }
 void fragment() {
 	float px = length(fwidth(rp)) * finesse, f = smoothstep(.02, .10, px);   // au loin, les brins se fondent au lieu de scintiller

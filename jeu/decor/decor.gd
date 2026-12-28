@@ -16,7 +16,7 @@ func _init() -> void:
 		m.set_shader_parameter("nuance", NUANCES); reflets(m); materiaux.append(m); murs.append(m)
 		for c: String in h:
 			if c.begins_with(k + "_"): var mi := Objets.piece(maille(b, 4 + n + int(h[c].o), int(h[c].nv), int(h[c].ni), k == "surf", true, Allege.niveaux("villa", c)), m); mi.name = c; add_child(mi)
-	_collisions(); _ciel(); vallee = Vallee.new(); add_child(vallee)
+	_jonc(); _collisions(); _ciel(); vallee = Vallee.new(); add_child(vallee)
 
 static func reflets(m: ShaderMaterial) -> void:
 	m.set_shader_parameter("lut", Textures.lire("lut"))
@@ -53,6 +53,13 @@ func _debarrasser(v: PackedVector3Array, ix: PackedInt32Array, mt: PackedFloat32
 	for i in range(0, ix.size(), 3):
 		if pose[ix[i]] + pose[ix[i + 1]] + pose[ix[i + 2]] < 3: r[n] = ix[i]; r[n + 1] = ix[i + 1]; r[n + 2] = ix[i + 2]; n += 3
 	r.resize(n); return r
+
+func _jonc() -> void:   # filet de laiton incruste dans le feutre du poker, a la place du sillon qui se lisait en pointilles
+	var s := SurfaceTool.new(); s.begin(Mesh.PRIMITIVE_TRIANGLE_STRIP)
+	for i in 193:
+		var a := TAU * i / 192.; var d := Vector2(cos(a), sin(a))
+		for e: float in [-.011, .011]: s.set_normal(Vector3(d.x * signf(e) * .5, 1, d.y * signf(e) * .5).normalized()); s.add_vertex(Vector3(d.x * (1.21 + e), 0, d.y * (.61 + e)))
+	var r := Objets.piece(s.commit(), Objets.matiere("vivant", {"teinte": Color("c79a4a"), "rug": .34, "metal": 1.})); r.position = Vector3(1., .7682, 1.7); add_child(r)
 
 func _collisions() -> void:
 	var s := StaticBody3D.new(); s.name = "solide"; add_child(s)

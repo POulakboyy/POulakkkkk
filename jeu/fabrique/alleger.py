@@ -14,6 +14,16 @@ def niveaux(v, at, w, ix, errs):
         d = np.zeros_like(ix); n = mo.simplify_with_attributes(d, ix, v, at, np.array(w, 'f4'), target_index_count=0, target_error=e, options=4)
         if 0 < n < der*.80: r.append((e, d[:n].astype('<i4'))); der = n
     return r
+def pose(h, v, os_, pd):   # la peau pliee : tete baissee, levee, tournee, penchee, membres flechis. Un triangle trop grand y couperait a travers le corps.
+    out = []; B = [(o[0], o[1], np.array(o[2])) for o in h["os"]]
+    for ax, a in ((0, .55), (0, -.45), (1, .8), (2, .4)):
+        c, s = np.cos(a), np.sin(a); R = {0: [[1, 0, 0], [0, c, -s], [0, s, c]], 1: [[c, 0, s], [0, 1, 0], [-s, 0, c]], 2: [[c, -s, 0], [s, c, 0], [0, 0, 1]]}[ax]; R = np.array(R); M = []
+        for nom, pe, q in B:
+            L = R if nom in ("tete", "dos", "avantG", "avantD", "tibiaG", "tibiaD", "mainG", "mainD", "piedG", "piedD") else np.eye(3); Rp, tp = M[pe] if pe >= 0 else (np.eye(3), np.zeros(3)); Rn = Rp@L; M.append((Rn, Rp@q+tp-Rn@q))
+        p = np.zeros_like(v, 'f8')
+        for k in range(4): RR = np.array([m[0] for m in M])[os_[:, k]]; TT = np.array([m[1] for m in M])[os_[:, k]]; p += pd[:, k:k+1]*(np.einsum('nij,nj->ni', RR, v)+TT)
+        out.append(p)
+    return np.hstack(out)
 def un(nom):
     b = open(f"{D}/{nom}.bin", "rb").read(); h, o0 = entete(b); f4 = lambda o, n, c: np.frombuffer(b, '<f4', n*c, o0+o).reshape(n, c); H = {}; out = b''; av = ap = 0
     def poser(k, l, ix):
@@ -23,7 +33,8 @@ def un(nom):
     if "pieces" in h:
         for k, d in h["pieces"].items():
             o, nv, ni = d[0], d[1], d[2]; v = f4(o, nv, 3); n = f4(o+nv*12, nv, 3); m = f4(o+nv*40, nv, 1); ix = np.frombuffer(b, '<i4', ni, o0+o+nv*(44+32)); mt = np.floor(m/16384.)   # la matiere compte comme un relief : la frontiere entre deux tissus ne bouge pas
-            poser(k, niveaux(v, np.c_[n, mt], [.012]*3+[.2], ix, (.0012, .004, .011)), ix)
+            os_ = np.frombuffer(b, '<i4', nv*4, o0+o+nv*44).reshape(nv, 4); pd = f4(o+nv*60, nv, 4)
+            poser(k, niveaux(v, np.c_[n, mt, pose(h, v, os_, pd)], [.012]*3+[.2]+[.7]*12, ix, (.0012, .004, .011)), ix)
     elif "m" in h:
         for k, d in h["m"].items():
             o, nv, ni = d["o"], d["nv"], d["ni"]; v = f4(o, nv, 3); n = f4(o+nv*12, nv, 3); c = np.frombuffer(b, 'u1', nv*4, o0+o+nv*24).reshape(nv, 4)/255.; ix = np.frombuffer(b, '<i4', ni, o0+o+nv*44); poser(k, niveaux(v, np.c_[n, c], [.008]*3+[.03]*4, ix, (.0015, .006, .02)), ix)
