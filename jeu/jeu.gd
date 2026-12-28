@@ -42,6 +42,7 @@ func monter() -> void:   # le lourd, une seule fois
 	queue = Objets.queue(); add_child(queue); queue.visible = false; ligne = Objets.piece(BoxMesh.new(), Objets.matiere("vivant", {"teinte": Color("fff6df"), "emission": .8})); ligne.visible = false; add_child(ligne)
 	for d: Array in [[Vector3(-3.4, .3, -7.2), .21, .16, true], [Vector3(4.6, .3, -6.6), .125, .43, false], [Vector3(-1.5, .1, -11.6), .21, .16, true]]: var b := Objets.ballon(d[1], d[2], d[3]); b.position = d[0]; add_child(b); ballons.append(b); b.body_entered.connect(func(_x: Node) -> void: if son != null and b.linear_velocity.length() > 1.: son.jouer("ballon", b.global_position, clampf(b.linear_velocity.length() / 6., .1, 1.))); b.contact_monitor = true; b.max_contacts_reported = 2
 	quartier = Quartier.new(self); add_child(quartier); garage = Garage.new(self); add_child(garage)
+	var ls := CylinderMesh.new(); ls.top_radius = 1.; ls.bottom_radius = 1.; ls.height = .006; ls.radial_segments = 96; var li := Objets.piece(ls, Objets.matiere("vivant", {"teinte": Color("2b160d"), "rug": .8})); li.position = Vector3(1., .7595, 1.7); li.scale = Vector3(1.365, 1., .745); add_child(li)   # sous le bourrelet du poker : un lisere continu, jamais de jour
 	_ardoise(); eau.actif = true; billard.choc.connect(func(o: Vector3, f: float) -> void: if son != null and f > .02: son.jouer("bille", o, f))
 
 func _tableaux() -> void:   # aux murs du salon : les habitues, et le plongeon de l'annee derniere

@@ -5,7 +5,7 @@ var P: Node3D; var J: Jeu; var L: Joueur; var o := {}; const FPS := 30.
 var noir := ColorRect.new()
 func _ready() -> void:
 	for a in OS.get_cmdline_user_args(): var i := a.find("="); if i > 0: o[a.substr(2, i - 2)] = a.substr(i + 1)
-	seed(5); var plans := [ecran, porte, vestiaire, terrasse, plongeon, bousculade, comptoir, billard, canape, fin, seau, des, flechettes, gobelets, danse, gain]; var de := int(o.get("de", "0")); var fin_ := int(o.get("a", str(plans.size() - 1))); RenderingServer.render_loop_enabled = de == 0
+	seed(5); var plans := [ecran, porte, vestiaire, terrasse, plongeon, bousculade, comptoir, billard, canape, fin, seau, des, flechettes, gobelets, danse, gain, arrivee, dans_la_piscine, boutique, chez_soi, flagrant, gifle, photo, melange]; var de := int(o.get("de", "0")); var fin_ := int(o.get("a", str(plans.size() - 1))); RenderingServer.render_loop_enabled = de == 0
 	if de == 0: await ecran()
 	P = load("res://principal.tscn").instantiate(); add_child(P); RenderingServer.render_loop_enabled = false; var cl := CanvasLayer.new(); cl.layer = 50; add_child(cl); noir.color = Color.BLACK; noir.set_anchors_preset(Control.PRESET_FULL_RECT); noir.mouse_filter = Control.MOUSE_FILTER_IGNORE; cl.add_child(noir)
 	if not P.pret: await P.charge
@@ -15,6 +15,7 @@ func _ready() -> void:
 	print("FINI ", Engine.get_process_frames()); get_tree().quit()
 var _n := 0; var _vu := false   # --essai=1 : pas de film, une photo toutes les 0,8 s
 func att(s: float) -> void: for i in int(s * FPS): await pas_()
+func _process(_dt: float) -> void: if Reseau.ici != null: Reseau.ici._avance = int(Engine.get_process_frames() * 1000. / FPS) - Time.get_ticks_msec()   # le film a son heure a lui : une image, un trentieme de seconde
 func pas_() -> void:
 	await get_tree().process_frame
 	if not o.has("essai") or not _vu: return
@@ -98,3 +99,48 @@ func viser_gobelet(s: Pong, c: float) -> Vector3:   # cherche un lancer qui rent
 		for i in 400: if Pong.pas(m, [s.e.v[0], s.e.v[1]], 1. / 240.) == "dans" or m.o.y < .2: break
 		if m.in >= 0 and m.in / 6 == (1 if c < 0. else 0): return v
 	return Vector3(0, 1.6, -c * 3.)
+func _cam(o_: Vector3, v: Vector3, champ := 48.) -> Camera3D: var c := Camera3D.new(); c.fov = champ; c.far = 900.; c.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF; add_child(c); c.look_at_from_position(o_, v); c.make_current(); return c
+func _finir(c: Camera3D) -> void: c.queue_free(); L.cam.make_current()
+func _volant(v: Vehicule, but: Vector3, vmax: float, rayon: float, max_ := 12.) -> void:   # conduit avec les memes touches qu'un joueur
+	for i in int(max_ * FPS):
+		await pas_(); var l := v.global_transform.affine_inverse() * but; if Vector2(l.x, l.z).length() < rayon: return
+		var a := atan2(l.x, l.z); var va := v.linear_velocity.dot(v.global_basis.z); _gaz(clampf(a * 2.4, -1., 1.), clampf((vmax * (1. - .6 * minf(absf(a), 1.)) - va) * .6, -1., 1.))
+func _gaz(x: float, y: float) -> void:
+	for q: Array in [["gauche", x], ["droite", -x], ["avancer", y], ["reculer", -y]]:
+		if q[1] > .02: Input.action_press(q[0], q[1])
+		else: Input.action_release(q[0])
+func arrivee() -> void:
+	var v: Vehicule = J.garage.engins[0]; v.placer(Transform3D(Basis(Vector3.UP, -PI / 2), Vector3(40, .1, 18.4))); J.garage.demander("monter", 0, 0); await att(1.0); v.linear_velocity = Vector3(-9, 0, 0); await _volant(v, Vector3(33, 0, 18.4), 13., 3., 2.); voir(); await _volant(v, Vector3(24, 0, 18.4), 14., 4.); touche(KEY_H); await _volant(v, Vector3(16.5, 0, 17.6), 8., 4.); await _volant(v, Vector3(14., 0, 10), 7., 3.); await _volant(v, Vector3(13.9, 0, -2), 7., 4.); _gaz(0, -.6); await att(.7); _gaz(0, 0); await att(.3)
+	J.garage.demander("descendre", 0, 0); J.garage.demander("depanneuse", 0, 0); await att(.5)
+func dans_la_piscine() -> void:
+	var v: Vehicule = J.garage.engins[0]; v.placer(Transform3D(Basis(Vector3.UP, -PI / 2), Vector3(10.4, .3, -11.4))); J.garage.demander("monter", 0, 0); await att(.8); P.hud.visible = false; var c := _cam(Vector3(4.6, 1.9, -5.4), Vector3(4., .4, -11.4), 60.); voir(); _gaz(0, 1); v.linear_velocity = Vector3(-6, 0, 0); touche(KEY_H)
+	for i in int(3.4 * FPS): c.look_at(v.vue.origin.lerp(Vector3(1.5, .3, -11.2), .35) + Vector3(0, .3, 0)); await pas_()
+	_gaz(0, 0); _finir(c); P.hud.visible = true; J.garage.demander("descendre", 0, 0); J.garage.demander("depanneuse", 0, 0); await att(.6)
+func boutique() -> void:
+	Carnet.d.jetons = 2400; ici(-23.4, 41.9, PI / 2, -PI / 2, -.1); await att(.9); var b: Boutique = J.stands[6]; b.ouvrir(); await att(.8); voir(); await att(.8); for k in 3: b.ligne += 1; b._montrer(); await att(.75)
+	b.onglet = 1; b.ligne = 6; b._montrer(); await att(1.4); b.quitter()
+func chez_soi() -> void:
+	Carnet.d.jetons = 6400; ici(-3.4, -5.6, PI, 0., -.12); L.cap = PI; await att(.8); var m := J.maison; m.ouvrir(); await att(.5); voir()
+	for x: Array in [["flamant", 3], ["nain", 4]]: m.ligne = x[1]; m._montrer(x[0]); await att(.8); m._poser(); await att(.5); L.lacet += .35
+	couper(); m.quitter(); ici(7., -15., PI, 0.); P.hud.visible = false; var c := _cam(Vector3(-2.6, 1.9, 2.6), Vector3(5.2, .9, -2.2), 72.); await att(.4); voir()
+	for q: Dictionary in [{}, {"murs": 1, "feutre": 2, "cuir": 1, "velours": 3, "tapis": 1}, {"murs": 5, "feutre": 5, "cuir": 4, "velours": 1, "tapis": 5}]: m.colorer(q); await att(.75)
+	m.colorer({}); await att(.5); _finir(c); P.hud.visible = true
+func flagrant() -> void:   # il triche, on le voit, on le denonce
+	var t := J.tables[0]; L.asseoir(J.sieges[0]); await att(.8); t.demande.rpc_id(1, "lancer", 2); await attendre(func() -> bool: return not t.vue.get("act", []).is_empty()); J.triche._bots = 999.; var b := 0
+	for q: Dictionary in t.vue.p: if q.id < 0 and not q.dehors: b = q.id
+	if b == 0: return
+	var d := J.qui(b).global_position + Vector3(0, .8, 0) - L.cam.global_position; L.lacet = atan2(-d.x, -d.z); await att(.5); voir(); await att(.5); J.triche.tenter(b, 0); J.triche.en[b].ok = false; await att(2.1); await touche(KEY_J); J.triche.accuser(1, b); await att(3.2)
+func gifle() -> void:
+	var b: Pote = null
+	for g in J.potes: if g.p.espece == "ours": b = g
+	if L.siege != null: L.lever_du_siege()
+	if b.siege != null: b.lever_du_siege()
+	b.aller(Transform3D(Basis(Vector3.UP, PI), Vector3(-1.2, .02, -5.6))); ici(-1.2, -7.0, 0., PI + .5, -.1); L.cap = 0.; await att(.8); var c := _cam(Vector3(1.5, 1.35, -7.9), Vector3(-1.1, 1.1, -6.1), 48.); voir(); await att(.5); await touche(KEY_C); await att(3.4); _finir(c)
+func photo() -> void:
+	J.renvoyer_les_habitues(); var a := ["ours", "canard", "chat", "cochon"]; ici(.2, -8., PI, 0., -.1); L.cap = 0.; L.aller(Transform3D(Basis(Vector3.UP, 0.), Vector3(.15, .02, -8.1)))
+	for i in 4:
+		var b := Pote.new(a[i], [["h_hoodie", "h_tshirt", "h_chemise"][i % 3], "b_jean", "pieds" if a[i] == "canard" else "chaussures", Coffre.LISTE.keys()[i]] + (["avantbras"] if i % 3 else []), {"haut": ["8e3b2e", "2f5d62", "d9a441", "44527a"][i]}); J.add_child(b); b.p.qualite(2); b.aller(Transform3D(Basis(Vector3.UP, 0.), Vector3([-1.5, -.7, .95, 1.75][i], .02, -8.1 - .25 * (i % 2)))); b.regarde = null; b.p.gesticuler([8, 9, 10, 1][i])
+	var c := _cam(Souvenirs.OEIL + Vector3(0, 0, .3), Souvenirs.VERS, 50.); await att(.5); J.souvenirs.prete(Reseau.horloge() + 2100); L.p.gesticuler(8); voir(); await att(2.6)
+	J.souvenirs.resultat([["Le plus gros tricheur", "Simone", "pris 3 fois"], ["Le plus giflé", "Marcel", "14 coups reçus"], ["Meilleur créneau", "Jojo", "1 fois dans la piscine"], ["Le plus riche", "Nadia", "+2 350 jetons ce soir"]]); await att(3.6); _finir(c)
+func melange() -> void:
+	pass

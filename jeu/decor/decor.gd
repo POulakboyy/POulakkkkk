@@ -40,6 +40,7 @@ func maille(b: PackedByteArray, o: int, nv: int, ni: int, surf: bool, cartes := 
 func _debarrasser(v: PackedVector3Array, ix: PackedInt32Array, mt: PackedFloat32Array) -> PackedInt32Array:   # cartes et jetons figes sur les tapis : les vrais les remplacent
 	var pose := PackedByteArray(); pose.resize(v.size())
 	for i in v.size():
+		if int(mt[i * 4]) >> 19 in [10, 18] and v[i].y > .745 and v[i].y < .770: var w := Vector2((v[i].x - 1.) / 1.235, (v[i].z - 1.7) / .635).length(); pose[i] = 1 if w > 1.0 and w < 1.09 else 0   # le jonc de laiton et le chant du feutre, noyes sous le cuir : ils affleuraient en tirets noirs
 		if int(mt[i * 4]) >> 19 != 21: continue   # les matieres a photo (cuir, bois, laiton) restent
 		var q := v[i]
 		if q.y > .7645 and q.y < .90: var x := (q.x - 1.) / 1.235; var z := (q.z - 1.7) / .635; pose[i] = 1 if x * x + z * z < 1. else 0
