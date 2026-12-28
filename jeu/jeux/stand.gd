@@ -21,7 +21,10 @@ func recu(_avant: Dictionary) -> void: pass
 func inscrit(id := Reseau.moi()) -> bool: return id in e.l
 func a_moi() -> bool: return not e.l.is_empty() and not e.fini and e.l[e.t % e.l.size()] == Reseau.moi()
 func libre() -> bool: return true   # peut-on encore s'inscrire
-func demander(a: String, v: Variant = null) -> void: demande.rpc_id(1, a, v)
+var veut := 0   # date limite : je viens de demander a jouer, je prends place des que c'est mon tour
+func demander(a: String, v: Variant = null) -> void:
+	veut = Time.get_ticks_msec() + 900 if a in ["entrer", "encore"] else 0; demande.rpc_id(1, a, v)
+func pret() -> bool: return veut > Time.get_ticks_msec() and not actif and a_moi() and not e.get("fini", false)
 @rpc("any_peer", "call_local", "reliable") func demande(a: String, v: Variant) -> void:
 	if not Reseau.maitre(): return
 	var id := multiplayer.get_remote_sender_id(); id = 1 if id == 0 else id

@@ -179,6 +179,7 @@ func _choisir(dt: float) -> void:
 			var pris := gens.any(func(g: Marcheur) -> bool: return g != j and g.siege != null and (g.siege as Transform3D).origin.distance_to(sieges[i].origin) < maxf((g.large + j.large) * .82, .1))
 			if not pris: d = e.length(); k = i
 		if k >= 0: var s := sieges[k]; l.append([d, s.origin + Vector3(0, .32, 0), [["utiliser", "S'asseoir", func() -> void: j.asseoir(s)]]])
+		for s in stands: if s.pret(): s.veut = 0; s.prendre(); return
 		for s in stands: var o := s.offres(q); if not o.is_empty(): l.append(o)
 		for r in radios: var o := r.offres(q); if not o.is_empty(): l.append(o)
 		for i in ballons.size(): var o := ballons[i]; var e := o.global_position.distance_to(q + Vector3(0, .2, 0)); if e < 1.0: l.append([e, o.global_position + Vector3(0, .45, 0), [["utiliser", "Lancer le ballon", func() -> void: _touche(o); j.p.gesticuler(6); o.linear_velocity = av * 5.2 + Vector3.UP * 4.4; o.angular_velocity = j.p.global_basis.x * 6.]]])

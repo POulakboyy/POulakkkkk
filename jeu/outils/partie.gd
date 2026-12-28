@@ -5,7 +5,7 @@ func _ready() -> void:
 	for a in OS.get_cmdline_user_args(): var i := a.find("="); if i > 0: o[a.substr(2, i - 2)] = a.substr(i + 1)
 	RenderingServer.render_loop_enabled = false; P = load("res://principal.tscn").instantiate(); add_child(P)
 	if not P.pret: await P.charge
-	J = P.jeu; Reglages.d.qualite = 0; get_viewport().msaa_3d = Viewport.MSAA_DISABLED; await att(1.); P.menu.porte.survol = 0; await touche(KEY_ENTER); await att(2.6); dire("entre", P.en_jeu and get_viewport().get_camera_3d() == J.joueur.cam)
+	J = P.jeu; Reglages.d.qualite = 0; get_viewport().msaa_3d = Viewport.MSAA_DISABLED; await att(1.); P.menu.porte.survol = 0; await touche(KEY_ENTER); await att(1.4); dire("page inviter", P.menu.vue == "inviter"); P.menu.plaques.inviter.activer(2); await att(2.8); dire("entre", P.en_jeu and get_viewport().get_camera_3d() == J.joueur.cam)
 	await poser_a(-4.2, .3, -PI / 2); dire("invite bar : " + J.invite, J.invite != ""); await photo("p_bar"); await touche(KEY_E); await att(.5); dire("biere ou siege", J.mains.verre != null or J.joueur.siege != null)
 	await touche(KEY_E); await att(1.2); dire("assis au bar", J.joueur.siege != null and J.mains.verre != null); var n := J.mains.niveau; Input.action_press("agir"); await att(.1); Input.action_release("agir"); await att(3.); dire("a bu %.2f -> %.2f" % [n, J.mains.niveau], J.mains.niveau < n)
 	await touche(KEY_F); await att(2.4); dire("cigarette", J.mains.fume != null); await photo("p_assis"); await touche(KEY_E); await att(1.5); dire("debout", J.joueur.siege == null)
