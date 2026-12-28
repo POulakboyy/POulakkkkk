@@ -213,8 +213,10 @@ func _choisir(dt: float) -> void:
 			elif mains.fume != null: mains.tirer()
 		if Input.is_action_just_pressed("tomber"): garage.demander("descendre", j.monture.n)
 		return
-	if mode != null: souris += Input.get_vector("vue_gauche", "vue_droite", "vue_haut", "vue_bas") * dt * 520.; mode.jouer(dt); if mode != maison: _communes(true)
-	if mode != null: return
+	if mode != null:   # la touche qui ferme un jeu ne sert pas deux fois
+		souris += Input.get_vector("vue_gauche", "vue_droite", "vue_haut", "vue_bas") * dt * 520.; var m0 := mode; mode.jouer(dt)
+		if mode != null and m0 != maison: _communes(true)
+		return
 	if a_table != null: _communes(false); return
 	var q := j.global_position; var av := j.p.global_basis.orthonormalized().z; var l: Array = []
 	if j.siege == null:
@@ -236,7 +238,8 @@ func _choisir(dt: float) -> void:
 	if l.is_empty() and j.siege != null: l.append([0., Vector3.INF, [["utiliser", "Se lever", j.lever_du_siege]]])
 	if not l.is_empty():
 		var m: Array = l[0]; for x: Array in l: if x[0] < m[0]: m = x
-		offres = m[2]; invite_ou = m[1]; invite = offres[0][1]
+		offres = m[2].duplicate(); invite_ou = m[1]; invite = offres[0][1]
+		if j.siege != null and invite != "Se lever": offres.append(["tomber", "Se lever", func() -> void: pass])
 	for o: Array in offres:
 		if Input.is_action_just_pressed(o[0]): (o[2] as Callable).call(); break
 	_communes(false)

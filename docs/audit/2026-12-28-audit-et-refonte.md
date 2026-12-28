@@ -26,8 +26,25 @@ Point de départ : le premier essai (`spike/`). Résultat : `jeu/`.
 | Voix | Pleine jusqu'à 2 m, baisse ensuite, silence à 15 m |
 | Jeux | Le Seau, dés menteurs, poker, blackjack, billard à deux, fléchettes, gobelets, pétard |
 | Musique | Jukebox et enceinte à emporter, deux stations, huit morceaux, musique envoyée depuis un téléphone |
-| Récompenses | Gains animés, sept chapeaux à débloquer en jouant, trois danses. Rien ne s'achète, rien n'expire |
+| Récompenses | Gains animés, sept chapeaux à débloquer en jouant, des danses. Rien ne s'achète, rien n'expire |
 | Réglages | Image, sons, commandes, touches et confort, propres à chaque joueur |
+
+## Troisième passe : de quoi rire et revenir
+
+| Sujet | Avant | Maintenant |
+|---|---|---|
+| Arrivée | On apparaît dans la villa | Une rue, une station, un night shop. On arrive en voiture ou à moto, à plusieurs à bord, et la piscine est accessible en voiture |
+| Coups | Se pousser | Gifle, batte et pistolet de dessin animé, chute, ralenti sur les gros coups |
+| Triche | Rien | Dans tous les jeux, avec une chance affichée qui dépend des regards et du bruit, et le flagrant délit |
+| Gestes et danses | Trois danses | Mains à cinq doigts, roue de gestes, huit danses calées sur la musique |
+| Chez soi | Fixe | Dix objets à poser, chacun avec un usage, et cinq surfaces à recolorer |
+| Jetons | Gagnés aux jeux | Aussi au bar, par les défis, les paris et la dénonciation. Prêts entre amis. Aucun achat réel |
+| Souvenirs | Rien | Photo de groupe, palmarès de fin de soirée, tableau de liège qui les garde |
+| Écran de jeu | Panneaux génériques | Étiquettes en papier déchiré et touches dessinées, assorties à la villa |
+| Manette | Aucune | Toutes les marques courantes, avec leurs boutons à l'écran |
+| Diffusion | Rien | Mode « En direct » : code caché, musique du téléphone coupée |
+
+Défauts trouvés sur photo et corrigés dans cette passe : ombres de cartes et de jetons restées cuites dans les tapis, ombre d'un palmier retiré, tirets noirs autour de la table de poker, produits du night shop en blocs de couleur unie, bras du cochon tachés, cigarette mal tenue.
 
 ## Vérifié ici
 
@@ -47,5 +64,6 @@ Point de départ : le premier essai (`spike/`). Résultat : `jeu/`.
 
 ## Pas encore là
 
-- Meubler son logement, les véhicules, la station-service et le night shop.
+- Construire ses propres murs : on aménage une villa existante.
+- Un vrai logement différent par joueur : tout le monde a la même villa, meublée et repeinte à son goût.
 - Les invitations Steam, qui régleraient aussi les box récalcitrantes.

@@ -115,7 +115,7 @@ func _mode(e: float) -> void:
 	var p := jeu.mode.panneau(); if p.is_empty(): return
 	if p.get("bourse", false): _bourse(e)
 	var w := bulle.size; var q := Vector2(w.x * .5, w.y * .87)
-	if p.get("force", 0.) > .0: pinte(q + Vector2(0, -52) * e, 132 * e, p.force, 1., smoothstep(.7, 1., p.force))
+	if p.get("force", 0.) > .0: pinte(q + Vector2(-400, 26) * e, 132 * e, p.force, 1., smoothstep(.7, 1., p.force))
 	if jeu.mode is Flechettes: var f: Flechettes = jeu.mode; if f.serre > 0.: pinte(q + Vector2(0, -52) * e, 132 * e, f.serre)
 	var b: String = p.get("bas", ""); if b != "": var lb := large(b, 28 * e) + 48 * e; bout(q - Vector2(lb * .5, 34 * e), lb, 48 * e, 1., 11); encre(q, b, 28 * e, ENCRE, .5)
 	if p.has("touches"): _rangee(p.touches, Vector2(w.x * .5, w.y - 84 * e), e * .94, 1.)
@@ -209,12 +209,14 @@ func texte_aide() -> String:
 	if Manette.active: return "%s  marcher     %s  courir\n%s  sauter     %s  utiliser\n%s  frapper, boire, fumer\n%s  bousculer     %s  gifler\n%s  réactions et danses\n%s  danser     %s  se lever, tomber\n%s  revoir ce mot" % [Manette.mot("@s0h"), t.call("courir"), t.call("sauter"), t.call("utiliser"), t.call("agir"), t.call("pousser"), t.call("gifler"), t.call("roue"), t.call("danser"), t.call("tomber"), t.call("aide")]
 	var l := "%s%s%s%s  marcher\n%s  courir     %s  sauter\n%s  utiliser     %s  se lever, tomber\n" % [t.call("avancer"), t.call("gauche"), t.call("reculer"), t.call("droite"), t.call("courir"), t.call("sauter"), t.call("utiliser"), t.call("tomber")]
 	if Reglages.d.tabac: l += "%s  cigarette     %s  cigare\n" % [t.call("fumer"), t.call("cigare")]
-	l += "clic  boire, frapper     clic droit  bousculer\n%s  gifler     %s  poser l'arme\n%s maintenue  réactions, danses\n" % [t.call("gifler"), t.call("ranger"), t.call("roue")]
+	l += "clic  boire, frapper\nclic droit  bousculer\n%s  gifler     %s  poser l'arme\n%s  réactions, danses\n" % [t.call("gifler"), t.call("ranger"), t.call("roue")]
 	if Reseau.ici != null and Reseau.ici.en_ligne: l += "%s  micro     code  %s" % [t.call("parler"), "caché" if Reglages.d.direct else Reseau.joli(Reseau.ici.code)]
 	else: l += "%s  revoir ce mot" % t.call("aide")
 	return l
 func _papier() -> void:
-	var e := _ech(); var s := Vector2(520, 430) * e; var f := Platine.police("main-stylo"); mot.draw_rect(Rect2(Vector2(5, 9) * e, s), Color(0, 0, 0, .30)); mot.draw_texture_rect(load("res://menu/ecrans/papier.png"), Rect2(Vector2.ZERO, s), false, Color(.93, .88, .78)); mot.draw_multiline_string(f, Vector2(34, 66) * e, texte_aide(), HORIZONTAL_ALIGNMENT_LEFT, -1, int(38 * e), -1, Color(.10, .12, .28))
+	var e := _ech(); var s := Vector2(520, 430) * e; var f := Platine.police("main-stylo"); mot.draw_rect(Rect2(Vector2(5, 9) * e, s), Color(0, 0, 0, .30)); mot.draw_texture_rect(load("res://menu/ecrans/papier.png"), Rect2(Vector2.ZERO, s), false, Color(.93, .88, .78)); var t := texte_aide(); var n := int(40 * e)
+	while n > 8 and (f.get_multiline_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, n).x > 460. * e or f.get_multiline_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, n).y > 360. * e): n -= 1
+	mot.draw_multiline_string(f, Vector2(34, 66) * e, t, HORIZONTAL_ALIGNMENT_LEFT, -1, n, -1, Color(.10, .12, .28))
 	mot.draw_colored_polygon(PackedVector2Array([Vector2(188, -16) * e, Vector2(292, -21) * e, Vector2(294, 15) * e, Vector2(190, 20) * e]), Color(.93, .86, .62, .55))
 func _process(dt: float) -> void:
 	var l := []; if actif: for o: Array in jeu.offres: l.append([Jeu.touche(o[0]), o[1]])
@@ -242,4 +244,4 @@ func _process(dt: float) -> void:
 	if actif and Input.is_action_just_pressed("aide") and Radio.telephone != null: Radio.telephone.fermer()
 	var hu := smoothstep(.62, 1., jeu.joueur.p._humide) if actif and jeu.joueur != null and Reglages.d.secousse else 0.; _eau.visible = hu > .01   # l'eau seche en une dizaine de secondes
 	if _eau.visible: _eau.material.set_shader_parameter("eau", hu); _eau.material.set_shader_parameter("t", Time.get_ticks_msec() / 1000.)
-	bulle.queue_redraw(); _duree -= dt if actif else 0.; var montre := actif and jeu.a_table == null and (_duree > 0. or Input.is_action_pressed("aide")); _m = move_toward(_m, 1. if montre else 0., dt * 2.6); var e := _ech(); var u := 1. - pow(1. - _m, 3.); mot.position = Vector2(lerpf(-620. * e, 52. * e, u), bulle.size.y - 510. * e); mot.rotation = lerpf(-.22, -.035, u); mot.visible = _m > 0.; if mot.visible: mot.queue_redraw()
+	bulle.queue_redraw(); _duree -= dt if actif else 0.; var montre := actif and jeu.a_table == null and jeu.mode == null and (_duree > 0. or Input.is_action_pressed("aide")); _m = move_toward(_m, 1. if montre else 0., dt * 2.6); var e := _ech(); var u := 1. - pow(1. - _m, 3.); mot.position = Vector2(lerpf(-620. * e, 52. * e, u), bulle.size.y - 510. * e); mot.rotation = lerpf(-.22, -.035, u); mot.visible = _m > 0.; if mot.visible: mot.queue_redraw()
