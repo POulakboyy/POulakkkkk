@@ -17,7 +17,7 @@
     "android": {
       "package": "app.viree.mobile",
       "adaptiveIcon": {
-        "backgroundColor": "#090A0D",
+        "backgroundColor": "#101114",
         "foregroundImage": "./assets/android-icon-foreground.png",
         "monochromeImage": "./assets/android-icon-monochrome.png"
       },
@@ -40,7 +40,7 @@
         {
           "image": "./assets/splash-icon.png",
           "imageWidth": 160,
-          "backgroundColor": "#090A0D"
+          "backgroundColor": "#101114"
         }
       ],
       [

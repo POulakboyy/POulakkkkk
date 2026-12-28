@@ -40,7 +40,7 @@ export function RoadRibbon({ ride }: { ride: RideSummary }) {
         return `${k ? 'L' : 'M'}${px.toFixed(1)} ${y(px).toFixed(1)}`;
       }).join('');
     }
-    return <Path key={r.fromM} d={d} stroke={r.isNew ? c.light : c.ember} strokeWidth={5} strokeLinejoin="round" fill="none" />;
+    return <Path key={r.fromM} d={d} stroke={r.isNew ? c.accent : c.known} strokeWidth={5} strokeLinejoin="round" fill="none" />;
   });
 
   const topM = ride.top ? distanceAt(ride, ride.top.t) : null;
@@ -58,8 +58,8 @@ export function RoadRibbon({ ride }: { ride: RideSummary }) {
         )}
       </View>
       <View style={styles.legend}>
-        {ride.newRoadM > 0 && <Key color={c.light} label={fr.trip.legendNew} />}
-        {ride.newRoadM < ride.distanceM * 0.98 && <Key color={c.ember} label={fr.trip.legendKnown} />}
+        {ride.newRoadM > 0 && <Key color={c.accent} label={fr.trip.legendNew} />}
+        {ride.newRoadM < ride.distanceM * 0.98 && <Key color={c.known} label={fr.trip.legendKnown} />}
         {ride.windingM > 0 && <Key wave color={c.soft} label={fr.trip.legendWinding} />}
         {ride.stops.length > 0 && (
           <View style={styles.key}>

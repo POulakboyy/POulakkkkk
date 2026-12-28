@@ -1,6 +1,10 @@
 import { dayBounds } from './domain/stats';
+import type { RideSummary } from './domain/types';
 import { summarize } from './domain/summary';
 import { Sim } from './domain/testing/simulate';
+import { createDemoSocial } from './social/demo';
+import { writeMe } from './social/me';
+import type { Social } from './social/social';
 import { createMemoryStore } from './storage/memoryStore';
 import { RideController, type FixSource } from './tracking/controller';
 
@@ -37,6 +41,33 @@ demo(1, 'moto', (s) => {
   winding(s.straight(112, 1_200), 44, 70).arc(84, 2_600, 165).straight(84, 4_000);
   return winding(s, 40, 70).arc(84, -3_000, 110).straight(84, 2_500);
 });
+
+// Le reste de l'année : ces trois trajets, redatés.
+const templates = [1, 2, 3].map((id) => store.getRide(id)!);
+[6, 0, 2, 5, 7, 9, 12, 11, 8, 5, 3].forEach((count, month) => {
+  for (let i = 0; i < count; i++) {
+    const { vehicle, summary } = templates[(i * 2 + month) % 3];
+    const at = new Date();
+    at.setMonth(at.getMonth() - 11 + month, 2 + i * 2);
+    at.setHours(9 + (i % 6), (i * 17) % 60, 0, 0);
+    const by = at.getTime() - summary.startedAt;
+    store.finishRide(store.startRide(vehicle, at.getTime()).id, moved(summary, by), []);
+  }
+});
+
+function moved(s: RideSummary, by: number): RideSummary {
+  return {
+    ...s,
+    startedAt: s.startedAt + by,
+    endedAt: s.endedAt + by,
+    top: s.top && { ...s.top, t: s.top.t + by },
+    stops: s.stops.map((x) => ({ ...x, from: x.from + by, to: x.to + by })),
+    path: s.path.map((p) => ({ ...p, t: p.t + by })),
+  };
+}
+
+writeMe(store, { name: 'Alex Morel', machine: 'Yamaha MT-07' });
+export const social: Social | null = createDemoSocial(Date.now()) as Social | null;
 
 const SPEEDUP = 20;
 let timer: ReturnType<typeof setInterval> | null = null;

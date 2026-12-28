@@ -23,6 +23,7 @@ CREATE TABLE IF NOT EXISTS rides (
   distance_m REAL,
   moving_ms INTEGER,
   points INTEGER,
+  winding_m REAL,
   trace TEXT,
   summary TEXT
 );
@@ -88,11 +89,11 @@ export function createSqlStore(db: SqlDb): RideStore {
     finishRide(id, summary, cells) {
       db.transaction(() => {
         db.run(
-          `UPDATE rides SET started_at = ?, ended_at = ?, distance_m = ?, moving_ms = ?, points = ?, trace = ?, summary = ?
+          `UPDATE rides SET started_at = ?, ended_at = ?, distance_m = ?, moving_ms = ?, points = ?, winding_m = ?, trace = ?, summary = ?
            WHERE id = ?`,
           [
             summary.startedAt, summary.endedAt, summary.distanceM, summary.movingMs,
-            summary.points.total, JSON.stringify(traceOf(summary.path)), JSON.stringify(summary), id,
+            summary.points.total, summary.windingM, JSON.stringify(traceOf(summary.path)), JSON.stringify(summary), id,
           ],
         );
         for (const part of chunks(cells, 200)) {
@@ -116,7 +117,7 @@ export function createSqlStore(db: SqlDb): RideStore {
       db
         .all<Omit<RideRow, 'trace'> & { trace: string }>(
           `SELECT id, vehicle, started_at AS startedAt, ended_at AS endedAt, distance_m AS distanceM,
-             moving_ms AS movingMs, points, trace
+             moving_ms AS movingMs, points, winding_m AS windingM, trace
            FROM rides WHERE ended_at IS NOT NULL ORDER BY started_at DESC`,
           [],
         )

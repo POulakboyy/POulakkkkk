@@ -1,40 +1,19 @@
 import { GlassView, isLiquidGlassAvailable } from 'expo-glass-effect';
-import { StyleSheet, View } from 'react-native';
+import { View } from 'react-native';
 import type { GlassProps } from './glassTypes';
-import { Rim } from './Rim';
 import { useColors } from './theme';
 
 const real = isLiquidGlassAvailable();
 
 /**
- * Verre liquide d'Apple quand l'iPhone l'a. Ailleurs, un verre fumé avec le même reflet sur la tranche :
- * il ne floute pas ce qui passe derrière, donc il est presque opaque là où du texte défile.
+ * Pour ce qui flotte au-dessus d'une carte ou d'une liste, et rien d'autre. Liquid Glass d'Apple
+ * quand l'iPhone l'a, sinon une surface presque opaque : Android ne floute pas ce qui passe derrière.
  */
-export function Glass({ radius = 28, strong, interactive, style, children, ...rest }: GlassProps) {
+export function Glass({ radius = 24, interactive, style, children, ...rest }: GlassProps) {
   const c = useColors();
   const shape = { borderRadius: radius, overflow: 'hidden' as const };
   if (real) {
-    return (
-      <GlassView
-        glassEffectStyle={strong ? 'regular' : 'clear'}
-        tintColor={strong ? c.glassTint : c.glass}
-        isInteractive={interactive}
-        style={[shape, style]}
-        {...rest}
-      >
-        {children}
-      </GlassView>
-    );
+    return <GlassView glassEffectStyle="regular" isInteractive={interactive} style={[shape, style]} {...rest}>{children}</GlassView>;
   }
-  return (
-    <View style={[shape, { backgroundColor: strong ? c.glassStrong : c.glass }, style]} {...rest}>
-      <View pointerEvents="none" style={[StyleSheet.absoluteFill, styles.sheen, { opacity: c.isDark ? 0.5 : 1 }]} />
-      {children}
-      <Rim radius={radius} />
-    </View>
-  );
+  return <View style={[shape, { backgroundColor: c.glass, borderWidth: 1, borderColor: c.line }, style]} {...rest}>{children}</View>;
 }
-
-const styles = StyleSheet.create({
-  sheen: { experimental_backgroundImage: 'linear-gradient(165deg, #FFFFFF26, #FFFFFF05 42%, #FFFFFF00 60%, #FFFFFF14)' },
-});

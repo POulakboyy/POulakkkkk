@@ -1,5 +1,4 @@
-import { useId } from 'react';
-import Svg, { Circle, Defs, G, LinearGradient, Path, RadialGradient, Stop } from 'react-native-svg';
+import Svg, { Circle, Path } from 'react-native-svg';
 import type { Trace } from '../domain/trace';
 import { useColors } from './theme';
 
@@ -21,18 +20,11 @@ function curves(points: [number, number][]): string[] {
   });
 }
 
-/** Halo : largeur (en épaisseurs de trait) et opacité de chaque couche, de la plus large à la plus fine. */
-const GLOW = Array.from({ length: 12 }, (_, i) => [13 - i, 0.012 + i * 0.0035]);
-
-/**
- * Un trajet en traînée de phares : du rouge au départ jusqu'au blanc à l'arrivée.
- * `line` est l'épaisseur du trait. En grand, il a son halo et deux feux fins au-dessus.
- */
-export function Trail({ trace, width, height, line, pad = line * 4, glow }: {
-  trace: Trace; width: number; height: number; line: number; pad?: number; glow?: boolean;
+/** Un trajet dessiné d'un trait : rouge au départ, clair à l'arrivée. `line` est l'épaisseur. */
+export function Trail({ trace, width, height, line, pad = line * 2 }: {
+  trace: Trace; width: number; height: number; line: number; pad?: number;
 }) {
   const c = useColors();
-  const id = useId().replace(/[^a-zA-Z0-9]/g, '');
   const real = trace.filter((p) => p !== null);
   if (real.length < 2 || width <= 0) return null;
 
@@ -51,38 +43,13 @@ export function Trail({ trace, width, height, line, pad = line * 4, glow }: {
     else runs.push([]);
   }
   const pieces = runs.flatMap(curves);
-  const d = pieces.join('');
-  const start = xy(real[0]);
   const end = xy(real[real.length - 1]);
-  // Le halo n'a qu'un dégradé droit, du départ vers le point le plus loin. Le trait, lui, suit la route.
-  const far = real.map(xy).reduce((m, p) => (Math.hypot(p[0] - start[0], p[1] - start[1]) > Math.hypot(m[0] - start[0], m[1] - start[1]) ? p : m));
-  const axis = { x1: start[0], y1: start[1], x2: far[0], y2: far[1] };
-  const stroke = { d, fill: 'none', strokeLinecap: 'round' as const, strokeLinejoin: 'round' as const, stroke: `url(#${id})` };
   return (
     <Svg width={width} height={height}>
-      <Defs>
-        <LinearGradient id={id} {...axis} gradientUnits="userSpaceOnUse">
-          {c.trail.map((color, i) => <Stop key={color} offset={i / (c.trail.length - 1)} stopColor={color} />)}
-        </LinearGradient>
-        {glow && (
-          <RadialGradient id={`${id}-feu`}>
-            <Stop offset={0} stopColor={c.trail[3]} stopOpacity={0.75} />
-            <Stop offset={0.3} stopColor={c.trail[2]} stopOpacity={0.3} />
-            <Stop offset={1} stopColor={c.trail[2]} stopOpacity={0} />
-          </RadialGradient>
-        )}
-      </Defs>
-      {glow && (
-        <G>
-          {GLOW.map(([w, o]) => <Path key={w} {...stroke} strokeWidth={line * w} strokeOpacity={o} />)}
-        </G>
-      )}
-      {pieces.map((piece, i) => (
-        <Path key={i} {...stroke} d={piece} stroke={mix(c.trail, i / Math.max(1, pieces.length - 1))} strokeWidth={line} />
+      {pieces.map((d, i) => (
+        <Path key={i} d={d} fill="none" strokeLinecap="round" strokeWidth={line} stroke={mix(c.trail, i / Math.max(1, pieces.length - 1))} />
       ))}
-      {glow && <Path {...stroke} stroke={c.isDark ? '#FFFFFF' : c.ground} strokeWidth={line * 0.28} strokeOpacity={0.6} />}
-      {glow && <Circle cx={end[0]} cy={end[1]} r={line * 9} fill={`url(#${id}-feu)`} />}
-      <Circle cx={end[0]} cy={end[1]} r={line * (glow ? 1.15 : 1.1)} fill={c.trail[3]} />
+      <Circle cx={end[0]} cy={end[1]} r={line * 1.3} fill={c.trail[3]} />
     </Svg>
   );
 }

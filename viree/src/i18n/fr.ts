@@ -1,7 +1,7 @@
 /** Tous les textes de l'appli. */
 export const fr = {
   app: 'Virée',
-  tabs: { ride: 'Rouler', trips: 'Trajets' },
+  tabs: { ride: 'Rouler', friends: 'Potes', me: 'Profil' },
   vehicle: { moto: 'Moto', voiture: 'Voiture' },
 
   ride: {
@@ -41,8 +41,51 @@ export const fr = {
     body: 'Réessaie. Si ça recommence, redémarre le téléphone.',
   },
   close: 'Fermer',
+  back: 'Retour',
+
+  friends: {
+    winding: (km: string) => `dont ${km} sinueux`,
+    cheer: 'Bravo',
+    closed: 'Les trajets de tes potes s’afficheront ici. Les comptes ne sont pas encore ouverts.',
+    empty: 'Rien pour l’instant. Suis quelqu’un pour voir ses trajets partagés.',
+  },
+
+  profile: {
+    followers: (n: number) => (n < 2 ? 'abonné' : 'abonnés'),
+    following: (n: number) => (n < 2 ? 'abonnement' : 'abonnements'),
+    followersTitle: 'Abonnés',
+    followingTitle: 'Abonnements',
+    edit: 'Modifier le profil',
+    unnamed: 'Ton nom',
+    unnamedMachine: 'Ta moto ou ta voiture',
+    follow: 'Suivre',
+    asked: 'Demande envoyée',
+    askedShort: 'Demandé',
+    followed: 'Suivi',
+    unfollow: 'Ne plus suivre',
+    followsMe: 'Te suit',
+    year: 'sur 12 mois',
+    rides: 'Trajets',
+    points: 'Points',
+    winding: 'Routes sinueuses',
+    mine: 'Mes derniers trajets',
+    theirs: 'Trajets partagés',
+    all: 'Voir tous mes trajets',
+    noStats: 'Tes km et tes points s’afficheront ici après ton premier trajet.',
+    private: 'Tes vitesses ne sont jamais publiques.',
+    closed: 'Les abonnés arrivent avec les comptes. Ce profil n’est visible que par toi.',
+    hidden: 'Ses trajets seront visibles quand ta demande sera acceptée.',
+    followFirst: 'Suis cette personne pour voir ses trajets.',
+    noRides: 'Aucun trajet partagé pour l’instant.',
+    missing: 'Ce profil n’existe plus.',
+    noFollowers: 'Personne pour l’instant.',
+    name: 'Nom',
+    machine: 'Moto ou voiture',
+    save: 'Enregistrer',
+  },
 
   trips: {
+    title: 'Mes trajets',
     period: { month: 'Ce mois', year: 'Cette année', all: 'Tout' },
     allVehicles: 'Tous',
     empty: 'Rien à afficher ici. Change les filtres, ou va rouler.',

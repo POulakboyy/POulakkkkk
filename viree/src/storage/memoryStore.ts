@@ -15,7 +15,7 @@ export function createMemoryStore(): RideStore {
     [...done.values()]
       .map(({ id, vehicle, summary: s }) => ({
         id, vehicle, startedAt: s.startedAt, endedAt: s.endedAt,
-        distanceM: s.distanceM, movingMs: s.movingMs, points: s.points.total,
+        distanceM: s.distanceM, movingMs: s.movingMs, points: s.points.total, windingM: s.windingM,
         trace: traceOf(s.path),
       }))
       .sort((a, b) => b.startedAt - a.startedAt);

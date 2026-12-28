@@ -12,6 +12,7 @@ export interface ActiveRide {
 export interface RideRow extends RideTotals {
   id: number;
   endedAt: number;
+  windingM: number;
   /** Forme du trajet, pour le dessiner en petit sans charger tout le tracé. */
   trace: Trace;
 }

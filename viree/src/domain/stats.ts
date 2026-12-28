@@ -44,6 +44,17 @@ export function computeStats(
   };
 }
 
+/** Distance de chacun des 12 derniers mois, du plus ancien au mois en cours. */
+export function lastMonths(rides: Pick<RideTotals, 'startedAt' | 'distanceM'>[], now: number): number[] {
+  const index = (t: number) => new Date(t).getFullYear() * 12 + new Date(t).getMonth();
+  const months = new Array<number>(12).fill(0);
+  for (const r of rides) {
+    const i = 11 - (index(now) - index(r.startedAt));
+    if (i >= 0 && i < 12) months[i] += r.distanceM;
+  }
+  return months;
+}
+
 export function dayBounds(t: number): [number, number] {
   const d = new Date(t);
   const at = (day: number) => new Date(d.getFullYear(), d.getMonth(), d.getDate() + day).getTime();

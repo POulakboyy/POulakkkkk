@@ -43,7 +43,7 @@ describe.each([
     expect(saved.vehicle).toBe('moto');
     expect(Math.round(saved.summary.distanceM / 1000)).toBe(15);
     expect(saved.summary.top!.mps * 3.6).toBeCloseTo(90, 1);
-    expect(store.listRides()[0]).toMatchObject({ id, points: saved.summary.points.total });
+    expect(store.listRides()[0]).toMatchObject({ id, points: saved.summary.points.total, windingM: saved.summary.windingM });
     expect(store.listRides()[0].trace.length).toBeGreaterThan(1);
   });
 

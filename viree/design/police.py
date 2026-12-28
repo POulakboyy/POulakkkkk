@@ -1,10 +1,7 @@
-"""Dessine les deux polices de l'appli et les écrit dans assets/.
+"""Dessine « Virée Trace », la police de l'appli, et l'écrit dans assets/.
 
-« Virée Trace » sert aux titres et aux boutons. « Virée Phares » n'a que des chiffres, faits de
-trois lignes parallèles, comme les feux d'une moto photographiés en pose longue.
-
-Chaque lettre est un tracé de route : une ligne d'épaisseur constante, penchée comme une moto
-en virage. Les coins alternent, large à l'extérieur et serré à la corde.
+Elle ne sert qu'au nom et aux nombres. Chaque signe est un tracé de route, une ligne d'épaisseur
+constante dont les coins alternent : large à l'extérieur, serré à la corde.
 
     pip install fonttools shapely
     python design/police.py
@@ -19,8 +16,8 @@ from shapely.geometry import LineString, Polygon, box
 from shapely.ops import unary_union
 
 UPM = 1000
-W = 106          # épaisseur du trait
-LEAN = 8         # degrés
+W = 90          # épaisseur du trait
+LEAN = 0         # degrés
 CAP, XH, ASC, DESC = 700, 520, 740, -190
 BIG, TIGHT = 224, 40   # rayon des coins, sur l'axe du trait
 H = W / 2
@@ -96,7 +93,7 @@ def build():
     R = n - H
     M = 372
     nums = {
-        '0': loop(L, B, R, T),
+        '0': loop(L, B, R, T, tl=BIG, br=BIG),  # quatre coins larges, sinon on lit un D
         '1': ink(path((L + 36, T, 0), (L + 205, T, TIGHT), (L + 205, 0))),
         '2': ink(path((L, T), (R, T, BIG), (R, M, 60), (L, M - 18, BIG), (L, B, TIGHT), (n, B))),
         '3': ink(path((0, T), (R, T, BIG), (R, M, 110), (130, M)), path((130, M), (R, M, 110), (R, B, BIG), (0, B))),
@@ -214,53 +211,8 @@ def build():
     put('(', ink(path((190, ASC), (L, ASC - 40, BIG), (L, DESC + 60, BIG), (190, DESC))), 190, 46, 10)
     put(')', ink(path((0, ASC), (190 - H, ASC - 40, BIG), (190 - H, DESC + 60, BIG), (0, DESC))), 190, 10, 46)
     put('‹', ink(path((200, 520), (50, 300, 20), (200, 80)), w=96), 230, 30, 20)
-    G[' '] = (Polygon(), 230)
+    G[' '] = (Polygon(), 190)
     G['\u00a0'] = G[' ']
-
-
-def phares():
-    """Les chiffres à trois lignes. Un trait qui en croise un autre passe au-dessus, comme un pont."""
-    w, line = 190, 30
-    h = w / 2
-    n = 560
-    l, r, b, t, m = h, n - h, h, CAP - h, CAP / 2
-    tight = h + 6
-    big = 236
-
-    def stack(*strokes):
-        out = Polygon()
-        for s in strokes:
-            ls = LineString(s)
-            band = lambda d: ls.buffer(d, cap_style=2, join_style=1, quad_segs=24)
-            lines = band(h).difference(band(h - line)).union(band(line / 2))
-            out = out.difference(band(h + 16)).union(lines)
-        return out
-
-    def ring(x0, y0, x1, y1, *c):
-        k = (y0 + y1) / 2
-        p = Polygon(path((x0, k), (x0, y1, c[0]), (x1, y1, c[1]), (x1, y0, c[2]), (x0, y0, c[3]), (x0, k)))
-        e = lambda d: p.buffer(d, join_style=1, quad_segs=24)
-        lines = e(h).difference(e(h - line)).union(e(line / 2).difference(e(-line / 2))).union(e(-h + line).difference(e(-h)))
-        return lines, e(h + 16).difference(e(-h - 16))
-
-    top, _ = ring(l + 14, m, r - 14, t, tight, 180, 150, 150)
-    low, over = ring(l, b, r, m, 150, 150, tight, 180)
-    f = {
-        '0': ring(l, b, r, t, tight, big, tight, big)[0],
-        '1': stack(path((110, t), (330, t, tight), (330, 0))),
-        '2': stack(path((0, t), (r, t, big), (r, m, tight), (l, m, big), (l, b, tight), (n, b))),
-        '3': stack(path((0, t), (r, t, big), (r, m, tight), (150, m)), path((150, m), (r, m, big), (r, b, big), (0, b))),
-        '4': stack(path((l, CAP), (l, 230, tight), (r - 30, 230)), [(r - 30, CAP), (r - 30, 0)]),
-        '5': stack(path((n, t), (l, t, tight), (l, m, tight), (r, m, big), (r, b, big), (0, b))),
-        '6': stack(path((n - 20, t), (l, t, big), (l, b, big), (r, b, tight), (r, m, big), (l + h, m))),
-        '7': stack(path((0, t), (r, t, tight), (r, m, big), (220, m - 60, 160), (220, 0))),
-        '8': top.difference(over).union(low),
-        '9': stack(path((20, b), (r, b, big), (r, t, big), (l, t, tight), (l, m, big), (r - h, m))),
-        ',': stack([(h + 50, 150), (h + 20, -90)]),
-        '.': stack([(h, 150), (h, 0)]),
-        '-': stack([(0, m), (300, m)]),
-    }
-    return {k: (affinity.translate(g, 34), {'1': 425, ',': w + 100, '.': w, '-': 300}.get(k, n) + 60) for k, g in f.items()} | {' ': (Polygon(), 240), '\u00a0': (Polygon(), 240)}
 
 
 def write(glyph_set, family, file):
@@ -308,4 +260,3 @@ def write(glyph_set, family, file):
 
 build()
 write(G, 'Viree Trace', 'VireeTrace.ttf')
-write(phares(), 'Viree Phares', 'VireePhares.ttf')

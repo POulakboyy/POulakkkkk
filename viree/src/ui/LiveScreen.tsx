@@ -6,11 +6,11 @@ import { duration, kmh, kmValue } from '../domain/format';
 import { fr } from '../i18n/fr';
 import { rides } from '../services';
 import type { LiveRide } from '../tracking/controller';
-import { HoldButton, LightButton, PlainButton } from './controls';
+import { Button, HoldButton, PlainButton } from './controls';
 import { Glass } from './Glass';
 import { thin } from './mapTypes';
 import { RouteMap } from './RouteMap';
-import { T, TrailNumber } from './text';
+import { Big, T } from './text';
 import { space, tabSpace, useColors } from './theme';
 import { isLocked } from './useLive';
 
@@ -38,8 +38,7 @@ export function LiveScreen({ live, onFinish }: { live: LiveRide; onFinish: () =>
     <View style={{ flex: 1 }}>
       <RouteMap path={path} follow={live.position} covered={{ top: insets.top, bottom: covered + below }} />
       <Glass
-        strong
-        radius={40}
+        radius={28}
         style={[styles.panel, { bottom: below }]}
         onLayout={(e) => setCovered(e.nativeEvent.layout.height)}
       >
@@ -47,13 +46,13 @@ export function LiveScreen({ live, onFinish }: { live: LiveRide; onFinish: () =>
           <View style={{ gap: space.gap }}>
             <T size="title">{fr.live.interrupted}</T>
             <T>{failed ? fr.failed.body : fr.live.interruptedBody}</T>
-            <LightButton label={fr.live.resume} onPress={() => rides.resume().then(() => setFailed(false), () => setFailed(true))} />
+            <Button label={fr.live.resume} onPress={() => rides.resume().then(() => setFailed(false), () => setFailed(true))} />
             <PlainButton label={fr.live.finish} onPress={onFinish} />
           </View>
         ) : (
           <>
-            <TrailNumber solid value={kmValue(live.distanceM)} unit="km" />
-            {status && <T strong color={c.light} accessibilityLiveRegion="polite" style={{ marginTop: 6 }}>{status}</T>}
+            <Big value={kmValue(live.distanceM)} unit="km" size={92} />
+            {status && <T strong color={c.accent} accessibilityLiveRegion="polite" style={{ marginTop: 6 }}>{status}</T>}
             <View style={styles.row}>
               <Figure label={fr.live.duration} value={duration(elapsed)} />
               <Figure label={fr.live.average} value={live.movingMs > 0 ? kmh(live.avgMps) : '–'} />

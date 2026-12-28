@@ -1,18 +1,17 @@
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useMemo, useState } from 'react';
-import { FlatList, Pressable, StyleSheet, View } from 'react-native';
+import { FlatList, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { capital, day, duration, integer, km, kmh, kmValue, plural } from '../../domain/format';
-import { computeStats, type Period } from '../../domain/stats';
-import type { Vehicle } from '../../domain/types';
-import { fr } from '../../i18n/fr';
-import { store } from '../../services';
-import type { RideRow } from '../../storage/store';
-import { Choice } from '../../ui/controls';
-import { Night } from '../../ui/Night';
-import { T, TrailNumber } from '../../ui/text';
-import { space, tabSpace, useColors } from '../../ui/theme';
-import { Trail } from '../../ui/Trail';
+import { capital, day, duration, km, kmh, kmValue, plural } from '../domain/format';
+import { computeStats, type Period } from '../domain/stats';
+import type { Vehicle } from '../domain/types';
+import { fr } from '../i18n/fr';
+import { store } from '../services';
+import type { RideRow } from '../storage/store';
+import { Choice } from '../ui/controls';
+import { PageTitle, RideLine, Rule } from '../ui/Rows';
+import { Big, T } from '../ui/text';
+import { space } from '../ui/theme';
 
 type Who = Vehicle | 'tous';
 const periods = (['month', 'year', 'all'] as const).map((value) => ({ value, label: fr.trips.period[value] }));
@@ -23,7 +22,6 @@ const whos: { value: Who; label: string }[] = [
 ];
 
 export default function TripsScreen() {
-  const c = useColors();
   const insets = useSafeAreaInsets();
   const [{ rows, now }, setLoaded] = useState<{ rows: RideRow[]; now: number }>({ rows: [], now: 0 });
   const [period, setPeriod] = useState<Period>('month');
@@ -40,22 +38,19 @@ export default function TripsScreen() {
 
   return (
     <View style={{ flex: 1 }}>
-      <Night />
+      <PageTitle title={fr.trips.title} />
       <FlatList
         data={shown}
         keyExtractor={(r) => String(r.id)}
-        contentContainerStyle={[styles.list, { paddingTop: insets.top + 10, paddingBottom: tabSpace(insets.bottom) + 16 }]}
+        contentContainerStyle={[styles.list, { paddingBottom: insets.bottom + 24 }]}
         ListHeaderComponent={
           <View style={styles.header}>
-            <T size="title" style={styles.name}>{fr.tabs.trips}</T>
             <Choice label="Période" value={period} options={periods} onChange={setPeriod} />
             <Choice label="Véhicule" value={who} options={whos} onChange={setWho} />
             {stats.rides > 0 && (
               <View style={styles.stats}>
-                <TrailNumber value={kmValue(stats.distanceM)} unit="km" />
-                <T size="label" style={{ marginTop: 10, marginBottom: 2 }}>
-                  {plural(stats.rides, 'trajet')}, <T size="label" color={c.light}>{plural(stats.points, 'point')}</T>
-                </T>
+                <Big value={kmValue(stats.distanceM)} unit="km" size={64} />
+                <T strong>{plural(stats.rides, 'trajet')}, {plural(stats.points, 'point')}</T>
                 <T soft>
                   {duration(stats.movingMs)} {fr.trips.moving}, {kmh(stats.avgMps)} {fr.trips.average}, {km(stats.longestM)} {fr.trips.longest}
                 </T>
@@ -65,23 +60,16 @@ export default function TripsScreen() {
         }
         ListEmptyComponent={<T soft style={{ marginTop: 12 }}>{fr.trips.empty}</T>}
         ListFooterComponent={rows.length > 0 ? <T size="small" soft style={styles.note}>{fr.trips.backup}</T> : undefined}
-        ItemSeparatorComponent={() => <View style={{ height: 1, backgroundColor: c.line }} />}
+        ItemSeparatorComponent={Rule}
         renderItem={({ item }) => (
-          <Pressable
-            accessibilityRole="button"
+          <RideLine
+            trace={item.trace}
+            title={capital(day(item.startedAt))}
+            detail={`${fr.vehicle[item.vehicle]}, ${duration(item.movingMs)}`}
+            value={km(item.distanceM)}
+            note={plural(item.points, 'point')}
             onPress={() => router.push({ pathname: '/trajet/[id]', params: { id: item.id } })}
-            style={({ pressed }) => [styles.item, pressed && { opacity: 0.6 }]}
-          >
-            <Trail trace={item.trace} width={58} height={58} line={2.5} pad={5} />
-            <View style={{ flex: 1 }}>
-              <T size="label" style={styles.day}>{capital(day(item.startedAt))}</T>
-              <T size="small" soft>{fr.vehicle[item.vehicle]}, {duration(item.movingMs)}</T>
-            </View>
-            <View style={{ alignItems: 'flex-end' }}>
-              <T size="label" style={styles.day}>{km(item.distanceM)}</T>
-              <T size="small" color={c.light}>+{integer(item.points)}</T>
-            </View>
-          </Pressable>
+          />
         )}
       />
     </View>
@@ -91,9 +79,6 @@ export default function TripsScreen() {
 const styles = StyleSheet.create({
   list: { paddingHorizontal: space.page },
   header: { gap: space.gap },
-  name: { fontSize: 38, lineHeight: 46 },
-  stats: { paddingVertical: 16 },
-  item: { flexDirection: 'row', alignItems: 'center', gap: 14, paddingVertical: 12, minHeight: space.tap },
-  day: { fontSize: 18, lineHeight: 25 },
+  stats: { paddingVertical: 12 },
   note: { marginTop: 20 },
 });

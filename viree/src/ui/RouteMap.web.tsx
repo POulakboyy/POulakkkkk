@@ -3,7 +3,6 @@ import { StyleSheet, View } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 import { traceOf } from '../domain/trace';
 import type { RouteMapProps } from './mapTypes';
-import { Night } from './Night';
 import { useColors } from './theme';
 import { Trail } from './Trail';
 
@@ -14,12 +13,11 @@ export function RouteMap({ path, follow, covered = { top: 0, bottom: 0 } }: Rout
   const trace = useMemo(() => traceOf(follow ? path.slice(-160) : path, 160), [path, follow]);
   return (
     <View style={StyleSheet.absoluteFill} onLayout={(e) => setBox(e.nativeEvent.layout)}>
-      <Night />
       <Svg style={StyleSheet.absoluteFill} width={box.width} height={box.height}>
-        <Path d={streets(box.width, box.height)} stroke={c.line} strokeWidth={2} fill="none" />
+        <Path d={streets(box.width, box.height)} stroke={c.line} strokeWidth={1.5} fill="none" />
       </Svg>
       <View style={{ marginTop: covered.top }}>
-        <Trail glow trace={trace} width={box.width} height={box.height - covered.top - covered.bottom} line={5} pad={40} />
+        <Trail trace={trace} width={box.width} height={box.height - covered.top - covered.bottom} line={5} pad={40} />
       </View>
     </View>
   );

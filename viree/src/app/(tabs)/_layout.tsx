@@ -10,8 +10,9 @@ import { tabBar, useColors } from '../../ui/theme';
 import { isLocked, useLive } from '../../ui/useLive';
 
 const icons: Record<string, string> = {
-  index: 'M9 4L4 24M19 4l5 20M14 5v3M14 13v3M14 21v3',
-  trajets: 'M4 22c9 0 1-9 10-9s1-8 10-8',
+  index: 'M9 5L5 23M19 5l4 18M14 6v3M14 12.5v3M14 19v3',
+  potes: 'M10 13a4 4 0 1 0 0-8a4 4 0 0 0 0 8M3 23c0-4 3-6 7-6s7 2 7 6M18.500 5.500a4 4 0 0 1 0 7M21 17.500c2.500.800 4 2.700 4 5.500',
+  profil: 'M14 13a4.500 4.500 0 1 0 0-9a4.500 4.500 0 0 0 0 9M5 24c0-4.500 4-7 9-7s9 2.500 9 7',
 };
 
 export default function TabsLayout() {
@@ -25,7 +26,8 @@ export default function TabsLayout() {
   return (
     <Tabs tabBar={(props) => (locked ? null : <Bar {...props} />)} screenOptions={{ headerShown: false, sceneStyle: { backgroundColor: c.ground } }}>
       <Tabs.Screen name="index" options={{ title: fr.tabs.ride }} />
-      <Tabs.Screen name="trajets" options={{ title: fr.tabs.trips }} />
+      <Tabs.Screen name="potes" options={{ title: fr.tabs.friends }} />
+      <Tabs.Screen name="profil" options={{ title: fr.tabs.me }} />
     </Tabs>
   );
 }
@@ -36,7 +38,7 @@ function Bar({ state, descriptors, emitter, navigateToTab }: Parameters<NonNulla
   const { bottom } = useSafeAreaInsets();
   return (
     <View pointerEvents="box-none" style={[styles.place, { bottom: tabBar.below(bottom) }]}>
-      <Glass strong radius={tabBar.height / 2} style={styles.bar} accessibilityRole="tablist">
+      <Glass radius={tabBar.height / 2} style={styles.bar} accessibilityRole="tablist">
         {state.routes.map((route, i) => {
           const on = state.index === i;
           const press = () => {
@@ -44,11 +46,11 @@ function Bar({ state, descriptors, emitter, navigateToTab }: Parameters<NonNulla
             if (!on && !e.defaultPrevented) navigateToTab(route.key);
           };
           return (
-            <Pressable key={route.key} accessibilityRole="tab" accessibilityState={{ selected: on }} aria-selected={on} onPress={press} style={[styles.tab, on && { backgroundColor: c.line }]}>
+            <Pressable key={route.key} accessibilityRole="tab" accessibilityState={{ selected: on }} aria-selected={on} onPress={press} style={styles.tab}>
               <Svg width={26} height={26} viewBox="0 0 28 28">
-                <Path d={icons[route.name]} stroke={on ? c.light : c.soft} strokeWidth={3} fill="none" />
+                <Path d={icons[route.name]} stroke={on ? c.ink : c.soft} strokeWidth={2.2} strokeLinecap="round" fill="none" />
               </Svg>
-              <T size="label" maxFontSizeMultiplier={1.2} color={on ? c.ink : c.soft} style={styles.label}>{descriptors[route.key].options.title}</T>
+              <T size="small" strong={on} maxFontSizeMultiplier={1.1} color={on ? c.ink : c.soft} style={styles.label}>{descriptors[route.key].options.title}</T>
             </Pressable>
           );
         })}
@@ -59,7 +61,7 @@ function Bar({ state, descriptors, emitter, navigateToTab }: Parameters<NonNulla
 
 const styles = StyleSheet.create({
   place: { position: 'absolute', left: 0, right: 0, alignItems: 'center' },
-  bar: { height: tabBar.height, flexDirection: 'row', padding: 6, gap: 4 },
-  tab: { flexDirection: 'row', alignItems: 'center', gap: 9, paddingHorizontal: 20, borderRadius: 27 },
-  label: { fontSize: 17, lineHeight: 22 },
+  bar: { height: tabBar.height, flexDirection: 'row', paddingHorizontal: 10 },
+  tab: { width: 92, alignItems: 'center', justifyContent: 'center' },
+  label: { fontSize: 12, lineHeight: 16 },
 });

@@ -20,7 +20,7 @@ Liberty Rider fait déjà le partage de position et les itinéraires. L'ambition
 
 ## Périmètre
 
-**Dans la première version :** suivi de trajet, bilan et statistiques, points, groupes, carte en direct, rejoindre un pote, planificateur avec arrêts habituels, signalements, sorties, défis. Sur **iPhone et Android** **[demandé]**.
+**Dans la première version :** suivi de trajet, bilan et statistiques, points, profil public et abonnements **[demandé]**, groupes, carte en direct, rejoindre un pote, planificateur avec arrêts habituels, signalements, sorties, défis. Sur **iPhone et Android** **[demandé]**.
 
 **Pas dans la première version :**
 
@@ -29,7 +29,7 @@ Liberty Rider fait déjà le partage de position et les itinéraires. L'ambition
 | Guidage vocal maison | Le plus gros morceau, pour un résultat moins bon que Waze ou Plans |
 | Détection de chute | Peu fiable, elle donnerait une fausse sécurité |
 | CarPlay | Demande l'accord d'Apple ; à faire ensuite, sans rien bloquer d'ici là |
-| Messagerie, photos, profils publics, commentaires libres, abonnement | Hors de l'idée de départ, et à modérer |
+| Messagerie, photos, commentaires libres, abonnement payant | Hors de l'idée de départ, et à modérer |
 
 **Jamais :** de points, de défi ou de classement fondés sur la vitesse. La règle 1.4.5 d'Apple permet de refuser les applis dont les défis poussent à prendre des risques.
 
@@ -43,7 +43,7 @@ Liberty Rider fait déjà le partage de position et les itinéraires. L'ambition
 
 ## L'appli, écran par écran
 
-Quatre onglets : **Rouler**, **Potes**, **Planifier**, **Trajets**.
+Quatre onglets : **Rouler**, **Potes**, **Planifier**, **Profil**. La liste complète des trajets s'ouvre depuis le profil.
 
 ### Rouler
 
@@ -79,6 +79,17 @@ Quatre onglets : **Rouler**, **Potes**, **Planifier**, **Trajets**.
 - Un pote sans réseau reste affiché en gris, avec « il y a 3 min ». Si on ouvre la carte pendant sa coupure, on voit « en attente de position » : le serveur n'en garde aucune.
 - Toucher un pote ouvre **Rejoindre** : sa position actuelle ou, s'il suit un trajet planifié partagé, son prochain arrêt. L'itinéraire s'ouvre dans Plans ou Waze.
 - Les groupes : création, invitation par lien ou par code, 20 membres au maximum, départ libre. Le créateur peut retirer un membre et renouveler le code. S'il part, le plus ancien membre prend sa place.
+
+- Le fil : les trajets que les gens que je suis ont choisi de partager, du plus récent au plus ancien. Un seul geste possible, **Bravo**. Pas de commentaires.
+
+### Profil **[demandé]**
+
+- Nom, moto ou voiture, abonnés, abonnements, km des 12 derniers mois, nombre de trajets, points et km sinueux. Tout cela est public.
+- **Suivre demande l'accord de la personne [proposé].** Les statistiques se voient sans être accepté ; les trajets partagés, seulement après. Un trajet montre où quelqu'un roule et quand : il ne doit pas être ouvert à des inconnus.
+- **Jamais publics [proposé] :** vitesse de pointe, moyenne, durée d'un trajet et heure de départ. Avec la distance et la durée, on retrouve la moyenne.
+- **Trajet par trajet :** rien n'est partagé sans l'avoir choisi à la fin du trajet. Les zones privées sont coupées avant l'envoi.
+- Le portrait est la forme d'une route du profil, pas une photo : rien à modérer.
+- Signaler et bloquer un profil, retirer un abonné, supprimer son compte. Apple l'exige dès que des gens se voient entre eux.
 
 ### Planifier
 
@@ -196,6 +207,8 @@ Tous les seuils sont des réglages de départ **[proposé]**, regroupés à un s
 | Arrêts habituels | Téléphone | Moi, sauf quand j'en mets un dans un trajet partagé |
 | Position en direct | Transmise, **jamais enregistrée** sur le serveur | Les groupes choisis au départ |
 | Résumé du trajet (date, véhicule, km, durée, moyenne, points) | Serveur | Les groupes choisis au départ ; les totaux de points et de défis, tous mes groupes |
+| Profil : nom, véhicule, km par mois, trajets, points, km sinueux | Serveur | Tout le monde |
+| Trajet partagé au fil : date, tracé coupé, km, km sinueux | Serveur | Mes abonnés acceptés |
 | Signalements | Serveur, avec leur auteur | Tout le monde, sans l'auteur |
 | Trajets planifiés partagés, sorties, défis | Serveur | Le groupe |
 
@@ -223,7 +236,7 @@ Tous les seuils sont des réglages de départ **[proposé]**, regroupés à un s
 Chaque lot a son propre plan et donne une appli utilisable.
 
 1. **Rouler seul :** suivi, bilan, pointe, statistiques, points. Sans serveur ni compte.
-2. **Potes en direct :** compte, groupes, partage, zones privées, rejoindre.
+2. **Potes :** compte, profil, abonnements, fil et zones privées d'abord ; groupes, direct et rejoindre ensuite.
 3. **Planifier :** arrêts, arrêts habituels, ouverture dans Plans et Waze.
 4. **Signalements :** virages, dangers, contrôles, annonces vocales.
 5. **Sorties et défis.**

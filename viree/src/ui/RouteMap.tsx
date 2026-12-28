@@ -41,7 +41,7 @@ export function RouteMap({ path, follow, marks = [], covered = { top: 0, bottom:
         path.length > 1 && <Camera initialViewState={{ bounds: bounds(path), padding }} />
       )}
       <GeoJSONSource id="route" data={route} lineMetrics>
-        <Layer type="line" id="route-glow" layout={round} paint={{ 'line-color': c.trail[1], 'line-width': 22, 'line-blur': 18, 'line-opacity': 0.55 }} />
+        <Layer type="line" id="route-edge" layout={round} paint={{ 'line-color': c.ground, 'line-width': 9 }} />
         <Layer type="line" id="route-line" layout={round} paint={{ 'line-width': 5, 'line-gradient': gradient }} />
       </GeoJSONSource>
       <GeoJSONSource id="points" data={points}>

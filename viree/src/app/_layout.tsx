@@ -8,14 +8,13 @@ import { useEffect, useState } from 'react';
 import { AppState } from 'react-native';
 import { rides } from '../services';
 import { useColors } from '../ui/theme';
-import VireePhares from '../../assets/VireePhares.ttf';
 import VireeTrace from '../../assets/VireeTrace.ttf';
 
 void SplashScreen.preventAutoHideAsync();
 
 export default function Layout() {
   const c = useColors();
-  const [fonts, fontError] = useFonts({ InstrumentSans_400Regular, InstrumentSans_600SemiBold, VireeTrace, VireePhares });
+  const [fonts, fontError] = useFonts({ InstrumentSans_400Regular, InstrumentSans_600SemiBold, VireeTrace });
   const [restored, setRestored] = useState(false);
   const ready = restored && (fonts || fontError !== null);
 
