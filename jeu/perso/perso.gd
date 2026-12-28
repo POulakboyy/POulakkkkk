@@ -86,14 +86,21 @@ func _gestes(dt: float) -> void:
 	_danse = move_toward(_danse, 1. if geste == 3 else 0., dt * 2.5)
 	if geste == 0: return
 	_g += dt
-	if _g > DUREES[geste] or geste == 3 and vitesse.length() > .6: geste = 0; buts = {"G": null, "D": null}; return
+	if _g > DUREES[geste] or geste == 3 and vitesse.length() > .9: geste = 0; buts = {"G": null, "D": null}; return
 	var b := global_basis.orthonormalized(); var po := monde(P[N.poitrine]); var L := (la + lb) * ech; var la_: float = float(modele.infos.mesures.p[0]) * ech; var ep: float = float(modele.infos.mesures.p[1]) * ech; var u := _g / float(DUREES[geste])
 	match geste:
 		1: var o := sin(_g * 12.) * .09; buts.D = {"pos": po - b.x * (la_ + L * .34 + o) + Vector3.UP * L * .74 + b.z * L * .25, "doigts": (Vector3.UP - b.x * (o * 3.)).normalized(), "pouce": b.x, "w": 1., "serre": .0}
 		2:
 			var e := .015 + .11 * absf(sin(_g * 10.)); for c: String in ["G", "D"]: var s := 1. if c == "G" else -1.; buts[c] = {"pos": po + b.z * (ep + L * .42) + b.x * s * e + Vector3.UP * .05, "doigts": (b.z * .55 + Vector3.UP * .75).normalized(), "pouce": (Vector3.UP * .55 - b.z * .75).normalized(), "w": 1., "serre": .05}
-		3:
-			for c: String in ["G", "D"]: var s := 1. if c == "G" else -1.; var h := sin(PI * (_g * cadence + (0. if s > 0. else 1.))); buts[c] = {"pos": po + b.x * s * (la_ + L * .30) + Vector3.UP * L * (.18 + .42 * h) + b.z * L * (.34 + .12 * h), "doigts": (Vector3.UP * .8 + b.z * .3 + b.x * s * .3).normalized(), "pouce": (b.x * -s + b.z * .3).normalized(), "w": 1., "serre": .55}
+		3:   # trois danses, une nouvelle a chaque fois ; toutes tombent sur le temps
+			var bt := PI * temps * cadence; var st := _serie % 3
+			for c: String in ["G", "D"]:
+				var s := 1. if c == "G" else -1.; var h := sin(bt + (0. if s > 0. else PI)); var q: Vector3; var dg := (Vector3.UP * .8 + b.z * .3 + b.x * s * .3).normalized(); var se := .55
+				match st:
+					0: q = b.x * s * (la_ + L * .26) + Vector3.UP * L * (.26 + .50 * h) + b.z * L * (.36 + .14 * h)      # les poings pompent
+					1: q = b.x * (s * la_ * .95 + sin(bt) * L * .30) + Vector3.UP * L * (.92 - .10 * absf(sin(bt))) + b.z * L * .16; dg = (Vector3.UP + b.x * sin(bt) * .7).normalized(); se = .05   # les bras en l'air
+					2: var k := smoothstep(-.5, .5, sin(bt * .5) * s); q = b.x * s * lerpf(la_ * .9, la_ + L * .62, k) + Vector3.UP * L * lerpf(-.42, .74, k) + b.z * L * .26; dg = (Vector3.UP * lerpf(-.4, 1., k) + b.x * s * .8 * k + b.z * .3).normalized(); se = .4   # disco
+				buts[c] = {"pos": po + q, "doigts": dg, "pouce": (b.x * -s + b.z * .3).normalized(), "w": 1., "serre": se}
 		4: parole = maxf(parole, absf(sin(_g * 15.)) * smoothstep(1.3, .9, _g)); tasse.v += sin(_g * 30.) * dt * 9.
 		5: var d := ((regard as Vector3) - po).normalized() if regard != null else b.z; buts.D = {"pos": po - b.x * la_ * .6 + d * L * .93 + Vector3.UP * .06, "doigts": d, "pouce": Vector3.UP, "w": 1., "serre": .35}
 		6: var k := smoothstep(.1, .75, u); buts.D = {"pos": po - b.x * la_ * 1.1 + Vector3.UP * L * lerpf(.55, .30, k) + b.z * L * lerpf(-.05, .85, k), "doigts": (Vector3.UP * (1. - k) + b.z * (.2 + k)).normalized(), "pouce": b.x, "w": 1., "serre": .8 * (1. - k)}
@@ -175,7 +182,7 @@ func _corps(dt: float, vh: Vector3, v: float, L: float) -> void:
 	var av := penche.vers(clampf(al.z * .022 + vl.z * .026 + course * .11, -.35, .42) * (1. - _ass) + accroupi * .35 + gl.z * .16, dt); var ro := roule.vers(clampf(-_rot * vl.z * .022 - al.x * .018, -.3, .3) - gl.x * .16, dt); var ta := tasse.vers(0., dt)
 	var souf := sin(temps * 1.55); var repos := (1. - m) * (1. - _ass); var bal := sin(temps * .47) * .6 + sin(temps * .31 + 1.) * .4
 	var x := cos(mi) * ecart * lerpf(.26, .10, course) * dandine * m + bal * ecart * .10 * repos; var y := (cos(2. * mi) * lerpf(.018, -.062, course) - lerpf(.012, .075, course)) * (lc + lt) * m - .014 * (lc + lt) + souf * .0025 + ta * .6 - accroupi * .33 * (lc + lt)
-	if _danse > 0.: var bt := PI * temps * cadence; x += sin(bt) * ecart * .55 * _danse; y -= (.5 + .5 * cos(bt * 2.)) * .05 * _danse
+	if _danse > 0.: var bt := PI * temps * cadence; x += sin(bt) * ecart * .72 * _danse; y -= (.5 + .5 * cos(bt * 2.)) * .075 * _danse
 	# le bassin ne monte jamais plus haut que ce que les jambes posees permettent
 	var plafond := R[0].y + y
 	if au_sol and _ass < .5:
@@ -185,7 +192,7 @@ func _corps(dt: float, vh: Vector3, v: float, L: float) -> void:
 			var a := _cheville(f); var h := R[N["cuisse" + c]] - R[0]; var hx := Vector2(a.x - x - h.x, a.z - h.z + av * .10).length(); plafond = minf(plafond, a.y + sqrt(maxf(pow((lc + lt) * .985, 2) - hx * hx, .02)) - h.y + (0. if f.pose else (1. - f.u) * .5 * (lc + lt)))
 	var by := bassin.vers(plafond - R[0].y, dt) if _air < .5 else bassin.vers(y, dt)
 	if _air < .1 and _ass < .1: by = minf(by, plafond - R[0].y + .004)
-	P[0] = Vector3(x, R[0].y + by, -av * .10); var lacet := -cos(ph) * lerpf(.13, .20, course) * m; var rb := cos(mi) * .055 * dandine * m + bal * .02 * repos + sin(PI * temps * cadence) * .13 * _danse
+	P[0] = Vector3(x, R[0].y + by, -av * .10); var lacet := -cos(ph) * lerpf(.13, .20, course) * m; var rb := cos(mi) * .055 * dandine * m + bal * .02 * repos + sin(PI * temps * cadence) * .19 * _danse
 	Q[0] = Quaternion(Vector3.UP, lacet) * Quaternion(Vector3.BACK, -rb + ro * .4) * Quaternion(Vector3.RIGHT, av * .35 + nage * 1.15)
 	if _ass > 0.: _asseoir()
 	var bu := buste_y.vers(clampf(_vers_regard().x * .30, -.5, .5) * (1. - m * .6), dt)
