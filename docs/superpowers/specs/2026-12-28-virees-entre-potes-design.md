@@ -216,7 +216,7 @@ Tous les seuils sont des réglages de départ **[proposé]**, regroupés à un s
 - **Connexion :** « Se connecter avec Apple » sur iPhone, compte Google sur Android. Aucun compte n'est demandé pour rouler seul.
 - **Dépôt public :** aucune clé, adresse ou trace réelle dans le code ou les tests.
 
-**Limites connues.** Fermer complètement l'appli arrête le suivi. Il faut accorder la localisation « Toujours ». Le projet Supabase gratuit se met en pause après une semaine sans activité et doit alors être relancé à la main ; la formule à 25 $ par mois l'évite.
+**Limites connues.** Fermer complètement l'appli arrête le suivi. La localisation « Lorsque l'app est active » suffit, car le trajet est lancé à la main, mais elle doit être exacte. Le projet Supabase gratuit se met en pause après une semaine sans activité et doit alors être relancé à la main ; la formule à 25 $ par mois l'évite.
 
 ## Ordre de construction
 

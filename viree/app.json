@@ -1,0 +1,67 @@
+{
+  "expo": {
+    "name": "Virée",
+    "slug": "viree",
+    "scheme": "viree",
+    "version": "0.1.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "automatic",
+    "ios": {
+      "supportsTablet": false,
+      "bundleIdentifier": "app.viree.mobile",
+      "infoPlist": {
+        "ITSAppUsesNonExemptEncryption": false
+      }
+    },
+    "android": {
+      "package": "app.viree.mobile",
+      "adaptiveIcon": {
+        "backgroundColor": "#0A4FA3",
+        "foregroundImage": "./assets/android-icon-foreground.png",
+        "monochromeImage": "./assets/android-icon-monochrome.png"
+      },
+      "blockedPermissions": [
+        "android.permission.SYSTEM_ALERT_WINDOW",
+        "android.permission.READ_EXTERNAL_STORAGE",
+        "android.permission.WRITE_EXTERNAL_STORAGE"
+      ]
+    },
+    "web": {
+      "favicon": "./assets/favicon.png",
+      "output": "single"
+    },
+    "plugins": [
+      "expo-router",
+      "expo-sqlite",
+      "expo-font",
+      [
+        "expo-splash-screen",
+        {
+          "image": "./assets/splash-icon.png",
+          "imageWidth": 160,
+          "backgroundColor": "#0A4FA3"
+        }
+      ],
+      [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "Virée suit ta position pendant tes trajets, même téléphone verrouillé, pour mesurer les km, les arrêts et la vitesse. Rien n'est enregistré quand aucun trajet n'est lancé.",
+          "locationAlwaysAndWhenInUsePermission": false,
+          "locationAlwaysPermission": false,
+          "motionUsagePermission": false,
+          "isIosBackgroundLocationEnabled": true,
+          "isAndroidForegroundServiceEnabled": true,
+          "locationFullAccuracyPermission": "Virée a besoin de ta position exacte pour mesurer correctement les km et la vitesse."
+        }
+      ],
+      [
+        "expo-notifications",
+        {
+          "color": "#0A4FA3"
+        }
+      ],
+      "@maplibre/maplibre-react-native"
+    ]
+  }
+}
