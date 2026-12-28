@@ -1,15 +1,18 @@
 class_name Marcheur extends CharacterBody3D
 ## Deplacement commun au joueur et aux potes : elan, freinage, virages, sauts, marches, nage, bousculades.
-const TRAITS := {"ours": {"marche": 1.75, "course": 4.1, "saut": .55, "masse": 2.2}, "chat": {"marche": 1.9, "course": 4.7, "saut": 1.05, "masse": .8}, "lapin": {"marche": 1.95, "course": 5.0, "saut": 1.45, "masse": .75}, "cochon": {"marche": 1.7, "course": 4.0, "saut": .6, "masse": 1.6}, "canard": {"marche": 1.35, "course": 3.1, "saut": .8, "masse": .5}}
+const TRAITS := {"ours": {"marche": 1.40, "course": 3.9, "saut": .55, "masse": 2.2}, "chat": {"marche": 1.35, "course": 4.3, "saut": 1.05, "masse": .8}, "lapin": {"marche": 1.40, "course": 4.6, "saut": 1.45, "masse": .75}, "cochon": {"marche": 1.25, "course": 3.6, "saut": .6, "masse": 1.6}, "canard": {"marche": .85, "course": 2.6, "saut": .8, "masse": .5}}
 const EAU := -.12
 var p: Perso; var t: Dictionary; var envie := Vector3.ZERO; var courir := false; var veut_sauter := 0.0; var maintient := false; var accroupir := false
-var _sol_t := 0.0; var _vy := 0.0; var dans_eau := false; var siege: Variant = null; var cap := 0.0; var _releve := 0.0; var forme := CollisionShape3D.new()
+var _sol_t := 0.0; var _vy := 0.0; var dans_eau := false; var siege: Variant = null; var cap := 0.0; var _releve := 0.0; var forme := CollisionShape3D.new(); var large := .3; var epais := .25; var taille := 1.; var _heurt := 0.0
 signal plouf(ou: Vector3, force: float)
 signal pas(ou: Vector3, force: float)
+signal heurt(ou: Vector3, force: float)
 
 func _init(e := "ours", tenue: Variant = null, teintes := {}) -> void:
 	p = Perso.new(e, tenue, teintes); t = TRAITS[e]; add_child(p); var me: Dictionary = p.modele.infos.mesures; var c := CapsuleShape3D.new(); c.radius = clampf(float(me.v[0]) * p.ech * .92, .17, .36); c.height = maxf((float(me.ty) + .1) * p.ech, c.radius * 2.1); forme.shape = c; forme.position.y = c.height / 2 + .01; add_child(forme)
-	collision_layer = 2; collision_mask = 1 | 2 | 4; floor_snap_length = .22; floor_max_angle = deg_to_rad(50); platform_floor_layers = 1; platform_on_leave = CharacterBody3D.PLATFORM_ON_LEAVE_DO_NOTHING; p.top_level = true; p.pente = sol_sous
+	collision_layer = 2; collision_mask = 1 | 4; large = (float(me.v[0]) + float(me.br[0]) * 1.35) * p.ech; epais = maxf(float(me.v[1]), float(me.p[1])) * p.ech + .05; taille = (float(me.ty) + .1) * p.ech; floor_snap_length = .22; floor_max_angle = deg_to_rad(50); platform_floor_layers = 1; platform_on_leave = CharacterBody3D.PLATFORM_ON_LEAVE_DO_NOTHING; p.top_level = true; p.pente = sol_sous
+
+func _enter_tree() -> void: add_to_group("gens")
 
 func sol_sous(q: Vector3) -> float:
 	if not is_inside_tree(): return global_position.y
@@ -41,8 +44,7 @@ func _physics_process(dt: float) -> void:
 	for i in get_slide_collision_count():
 		var c := get_slide_collision(i); var q := c.get_collider()
 		if q is RigidBody3D: var f := (-c.get_normal() * maxf(vh.length(), .6) * 1.3 + Vector3(0, .35, 0)); (q as RigidBody3D).apply_impulse((f - (q as RigidBody3D).linear_velocity * .5) * minf((q as RigidBody3D).mass, 6.) * .55, c.get_position() - q.global_position)
-		elif q is Marcheur: (q as Marcheur).pousse(-c.get_normal() * vh.length() * clampf(t.masse / q.t.masse, .4, 1.8), courir)
-	_se_relever(dt); p.accroupi = lerpf(p.accroupi, 1. if accroupir or _releve > .45 else 0., 1. - exp(-dt * (9. if _releve <= 0. else 5.))); p.nage = move_toward(p.nage, (1. if envie.length() > .1 else .35) if dans_eau else 0., dt * 3.); p.au_sol = is_on_floor() and not dans_eau; p.vitesse = get_real_velocity()
+	_cotoyer(dt); _se_relever(dt); p.accroupi = lerpf(p.accroupi, 1. if accroupir or _releve > .45 else 0., 1. - exp(-dt * (9. if _releve <= 0. else 5.))); p.nage = move_toward(p.nage, (1. if envie.length() > .1 else .35) if dans_eau else 0., dt * 3.); p.au_sol = is_on_floor() and not dans_eau; p.vitesse = get_real_velocity()
 
 func _marche(vh: Vector3, dt: float) -> void:   # monte seul les petites marches
 	if not is_on_floor() or vh.length() < .2: return
@@ -57,10 +59,43 @@ func _se_relever(dt: float) -> void:   # une main au sol, on ramasse ses jambes,
 	if _releve <= 0.: return
 	_releve -= dt; var k := smoothstep(1.15, .95, _releve) * smoothstep(.30, .55, _releve); var b := p.global_basis.orthonormalized(); var c := "D"; var w := {"pos": p.global_position + b.z * .34 * p.ech - b.x * .26 * p.ech + Vector3(0, .05, 0), "doigts": (b.z * .8 - Vector3.UP * .5).normalized(), "pouce": b.x, "w": k, "serre": .1}; p.buts[c] = w if _releve > 0. else null
 
+# ------------------------------------------------------------------ les autres : on se frole, on s'ecarte, on se bouscule, jamais l'un dans l'autre
+func rayon(d: Vector3) -> float: var l := Vector2(d.dot(Vector3(cos(cap), 0, -sin(cap))) / large, d.dot(Vector3(sin(cap), 0, cos(cap))) / epais); return 1. / maxf(l.length(), .5)   # encombrement dans une direction : large d'epaules, moins epais
+func _cotoyer(dt: float) -> void:
+	_heurt -= dt; var gene := Vector3.ZERO; var bouge := Vector3.ZERO
+	for g: Marcheur in get_tree().get_nodes_in_group("gens"):
+		if g == self or g.collision_layer == 0: continue
+		var dy := global_position.y - g.global_position.y
+		if g.p.chute != null: bouge += _enjamber(g); continue
+		if absf(dy) > maxf(taille, g.taille) or not g.p.visible and g.has_meta("cache"): continue
+		var d := g.global_position - global_position; d.y = 0; var l := d.length(); var n := d / l if l > .01 else Vector3(sin(cap + 1.6), 0, cos(cap + 1.6)); var r := rayon(n) + g.rayon(-n); var e := l - r
+		if dy > g.taille * .62:   # saut sur la tete : on rebondit, et l'autre plie
+			if l < g.large and velocity.y < -.5: g.p.tasse.v -= 2.6; heurt.emit(g.global_position + Vector3(0, g.taille, 0), .5); velocity.y = 4.2; velocity += -n * .8
+			continue
+		if e > .22: continue
+		var pese: float = 1. if g.siege != null else g.t.masse / (t.masse + g.t.masse); gene -= n * smoothstep(.22, -.02, e) * (1. if g.siege == null else .6); var vn := (velocity - g.velocity).dot(n)
+		if e < 0.:
+			bouge += n * e * minf(pese * dt * 16., 1.)
+			if vn > 0.: velocity -= n * vn * pese * .45
+			if vn > 1.1 and _heurt < 0.:
+				_heurt = .35; heurt.emit(global_position + n * r * .5 + Vector3(0, taille * .6, 0), clampf(vn / 4., .2, 1.)); p.bousculer(-n * vn * .5)
+				if g.siege == null: g.pousse(n * vn * clampf(t.masse / g.t.masse, .4, 1.8), courir)
+				else: g.p.bousculer(n * vn * .5)
+	if bouge.length() > .0005: move_and_collide(bouge)
+	p.gene = p.gene.lerp(gene.limit_length(1.), 1. - exp(-dt * 7.))
+
+func _enjamber(g: Marcheur) -> Vector3:   # quelqu'un est par terre : on le contourne, on le pousse un peu du pied
+	var m := Vector3.ZERO
+	for k: String in ["hanches", "poitrine", "tete"]:
+		var c: RigidBody3D = g.p.chute.corps[k]; var d := c.global_position - global_position; if absf(d.y) > .6: continue
+		d.y = 0; var l := d.length(); var r: float = epais + ((c.get_child(0) as CollisionShape3D).shape as SphereShape3D).radius * .8
+		if l < r and l > .01: m += d / l * (l - r) * .22; c.apply_central_impulse(d / l * c.mass * minf(velocity.length(), 2.) * .10)
+	return m
+
 func _bord() -> bool: return absf(global_position.x) > 4.2 or global_position.z > -9.8 or global_position.z < -13.0
 func pousse(v: Vector3, fort := false) -> void:
 	velocity += Vector3(v.x, 0, v.z) * .5; p.bousculer(v)
-	if fort and v.length() > 3.6 and p.chute == null: p.tomber(v * .75 + Vector3(0, 1.2, 0))
+	if fort and v.length() > 3.2 and p.chute == null: p.tomber(v * .75 + Vector3(0, 1.2, 0))
 
 func _au_tapis(_dt: float) -> void:
 	global_position = p.chute.centre() - Vector3(0, .3, 0); forme.disabled = true; velocity = Vector3.ZERO

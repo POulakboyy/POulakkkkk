@@ -46,6 +46,7 @@ func peupler(espece: String, tenue: Variant = null, teintes := {}) -> void:
 		if d.has("verre"): b.mains.servir()
 	for g in gens:
 		g.plouf.connect(func(o: Vector3, f: float) -> void: eau.eclabousser(o, f); if son != null: son.jouer("plouf", o, clampf(f, .3, 1.)))
+		g.heurt.connect(func(o: Vector3, f: float) -> void: if son != null: son.jouer("bousculade", o, f * .7))
 		g.pas.connect(func(o: Vector3, f: float) -> void: if son != null: son.jouer("pas_dehors" if o.z < -5. else "pas", o, f))
 
 func _process(dt: float) -> void:
@@ -83,7 +84,7 @@ func _choisir(dt: float) -> void:
 	else:
 		var d := 1.25; var k := -1
 		for i in sieges.size():
-			var e := Vector2(sieges[i].origin.x - q.x, sieges[i].origin.z - q.z); var pris := gens.any(func(g: Marcheur) -> bool: return g.siege != null and (g.siege as Transform3D).origin.is_equal_approx(sieges[i].origin))
+			var e := Vector2(sieges[i].origin.x - q.x, sieges[i].origin.z - q.z); var pris := gens.any(func(g: Marcheur) -> bool: return g != j and g.siege != null and (g.siege as Transform3D).origin.distance_to(sieges[i].origin) < maxf((g.large + j.large) * .82, .1))
 			if e.length() < d and not pris: d = e.length(); k = i
 		if k >= 0: invite = "S'asseoir"; invite_ou = sieges[k].origin + Vector3(0, .32, 0); _faire = func() -> void: j.asseoir(sieges[k])
 		var bd := (Vector2(q.x, q.z) - Vector2(billard.position.x, billard.position.z)).abs() - Vector2(billard.a, billard.b)

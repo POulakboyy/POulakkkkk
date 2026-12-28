@@ -19,8 +19,8 @@ var buts := {"G": null, "D": null}  # prise : {pos, doigts, pouce, w, serre} dan
 var pente := Callable()             # hauteur du sol sous un point du monde
 # --- etat
 var pieds := {"G": Pied.new(), "D": Pied.new()}; var phase := 0.0; var temps := 0.0; var marche := false; var course := 0.0; var pas := .5; var appui := .6
-var penche := Ressort.new(70, 13); var roule := Ressort.new(70, 12); var tasse := Ressort.new(190, 15); var bassin := Ressort.new(160, 22); var tete_y := Ressort.new(90, 16); var tete_x := Ressort.new(90, 16); var buste_y := Ressort.new(60, 14)
-var _vp := Vector3.ZERO; var _acc := Vector3.ZERO; var _cap_p := 0.0; var _rot := 0.0; var _pw := {"G": 0.0, "D": 0.0}; var _mou := {}; var _clin := 2.0; var _sac := Vector2.ZERO; var _sac_t := 0.0; var _air := 0.0; var _ass := 0.0; var _oeil := Vector2.ZERO; var couche_vue := 0
+var penche := Ressort.new(70, 13); var roule := Ressort.new(70, 12); var tasse := Ressort.new(190, 15); var bassin := Ressort.new(480, 38); var tete_y := Ressort.new(90, 16); var tete_x := Ressort.new(90, 16); var buste_y := Ressort.new(60, 14)
+var _vp := Vector3.ZERO; var _acc := Vector3.ZERO; var _cap_p := 0.0; var _rot := 0.0; var _pw := {"G": 0.0, "D": 0.0}; var _mou := {}; var _clin := 2.0; var _sac := Vector2.ZERO; var _sac_t := 0.0; var _air := 0.0; var _ass := 0.0; var _oeil := Vector2.ZERO; var couche_vue := 0; var gene := Vector3.ZERO   # gene : vers ou s'ecarter quand quelqu'un est tout pres
 
 func _init(e := "ours", tenue: Variant = null, teintes := {}) -> void:
 	espece = e; modele = ModelePerso.lire(e); ech = TAILLES[e]; name = e; sk.scale = Vector3.ONE * ech; add_child(sk)
@@ -69,7 +69,7 @@ func placer(t: Transform3D) -> void:   # apparition : pieds poses sous le corps
 	for c: String in pieds: var f: Pied = pieds[c]; f.pose = true; f.p = _ideal(c); f.pt = f.p; f.cap = global_rotation.y
 	for k in _mou: _mou[k].p = Vector3.INF
 
-func _ideal(c: String) -> Vector3: var s := 1.0 if c == "G" else -1.0; var p := monde(Vector3(s * ecart * 1.08, 0, avant.z + R[N.piedG].z + (.02 if s > 0 else -.03))); p.y = _sol(p); return p
+func _ideal(c: String, serre := 1.08) -> Vector3: var s := 1.0 if c == "G" else -1.0; var p := monde(Vector3(s * ecart * serre, 0, avant.z + R[N.piedG].z + (.02 if s > 0 else -.03) * (1. if serre > 1. else 0.))); p.y = _sol(p); return p
 func _sol(p: Vector3) -> float: return pente.call(p) if pente.is_valid() else global_position.y
 
 func atterrir(choc: float) -> void: tasse.v -= clampf(choc, 0., 9.) * .42
@@ -93,7 +93,7 @@ func animer(dt: float) -> void:
 	temps += dt; var cap := global_rotation.y; var vh := Vector3(vitesse.x, 0, vitesse.z); var v := vh.length(); var L := (lc + lt) * ech
 	_acc = _acc.lerp((vh - _vp) / maxf(dt, 1e-4), 1.0 - exp(-dt * 12)); _vp = vh; _rot = lerpf(_rot, wrapf(cap - _cap_p, -PI, PI) / maxf(dt, 1e-4), 1.0 - exp(-dt * 10)); _cap_p = cap
 	_air = move_toward(_air, 0.0 if au_sol or assise != null else 1.0, dt * (9.0 if au_sol else 6.0)); _ass = move_toward(_ass, 1.0 if assise != null else 0.0, dt * 2.6)
-	var fr := v * v / (9.8 * L); course = lerpf(course, smoothstep(.7, 2.6, fr), 1.0 - exp(-dt * 8)); pas = L * 1.32 * pow(maxf(fr, .05), .3); appui = lerpf(.62, .40, course)
+	var fr := v * v / (9.8 * L); course = lerpf(course, smoothstep(.62, 1.7, fr), 1.0 - exp(-dt * 8)); pas = L * lerpf(1.20, 1.28, course) * pow(maxf(fr, .02), .26); appui = lerpf(.60, .37, course)
 	if _ass < .5 and au_sol: _cycle(dt, vh, v)
 	_corps(dt, vh, v, L); _jambes(L); _bras(dt, v); _tete(dt); _souple(dt)
 	if _fond > 0.:
@@ -113,7 +113,7 @@ func _cycle(dt: float, vh: Vector3, v: float) -> void:
 			if p >= appui:
 				if f.pose: f.lever()
 				f.u = maxf(f.u, (p - appui) / (1.0 - appui)); var reste := (1.0 - p) * T
-				var c2 := _ideal(c) - global_basis.z * avant.z * ech * .5 + vh * reste + dir * appui * pas * .92; c2.y = _sol(c2); f.p = c2; f.cap = atan2(dir.x, dir.z) if dir.dot(global_basis.z) > -.2 else global_rotation.y
+				var c2 := _ideal(c, lerpf(.92, .70, course)) + vh * reste + dir * appui * pas * 2. * lerpf(.35, .30, course); c2.y = _sol(c2); f.p = c2; f.cap = atan2(dir.x, dir.z) if dir.dot(global_basis.z) > -.2 else global_rotation.y
 			elif not f.pose: f.pose = true; f.p = f.pt; f.p.y = _sol(f.p)
 			_montrer(f, p / appui if f.pose else f.u)
 	else:
@@ -128,27 +128,28 @@ func _cycle(dt: float, vh: Vector3, v: float) -> void:
 		for c: String in pieds: _montrer(pieds[c], .4 if pieds[c].pose else pieds[c].u)
 
 func _montrer(f: Pied, u: float) -> void:   # u : avancement de l'appui ou du vol
-	if f.pose:
-		f.pt = f.p; var talon := lerpf(.32, .12, course) if marche else 0.0
-		f.tangage = lerpf(talon, 0, smoothstep(0., .16, u)) - lerpf(.55, .95, course) * pow(smoothstep(.52, 1., u), 1.4) if marche else lerpf(f.tangage, 0., .25)
+	if f.pose:   # talon, pied a plat, puis le talon se leve ; _jambes ajoute ce qu'il faut pour que la jambe reste tendue derriere
+		f.pt = f.p; f.tangage = lerpf(lerpf(.30, .08, course), 0, smoothstep(0., .20, u)) - lerpf(.34, .80, course) * smoothstep(.55, 1., u) if marche else lerpf(f.tangage, 0., .22)
 	else:
-		var e := smoothstep(0., 1., u); var L := (lc + lt) * ech; var h := L * lerpf(.13, .34, course) if marche else L * .13
-		f.pt = f.de.lerp(f.p, lerpf(u, e, .75)); f.pt.y += h * sin(PI * pow(u, .75)); f.tangage = lerpf(-lerpf(.55, 1.15, course) * (1. - smoothstep(.0, .75, u)), lerpf(.32, .12, course), smoothstep(.55, 1., u)) if marche else -.3 * sin(PI * u); f.cap = lerp_angle(f.de_cap, f.cap, e)
+		var e := smoothstep(0., 1., u); var L := (lc + lt) * ech; var h := L * lerpf(.050, .30, course) if marche else L * .07
+		f.pt = f.de.lerp(f.p, lerpf(u, e, .8)); f.pt.y += h * sin(PI * pow(u, .85)); f.cap = lerp_angle(f.de_cap, f.cap, e)
+		f.tangage = lerpf(f.de_tan - lerpf(.10, .45, course) * sin(PI * minf(u * 1.6, 1.)), lerpf(.30, .08, course), smoothstep(.10, .92, u)) if marche else -.22 * sin(PI * u)
 
 func _corps(dt: float, vh: Vector3, v: float, L: float) -> void:
-	var m := minf(v / 1.2, 1.0) * (1. - _air) * (1. - _ass); var ph := TAU * phase; var mi := TAU * (phase - appui * .5); var dandine := 2.1 if espece == "canard" else 1.35 if espece == "ours" else 1.0; var al := global_basis.inverse() * _acc; var vl := global_basis.inverse() * vh
-	var av := penche.vers(clampf(al.z * .022 + vl.z * .030 + course * .06, -.35, .42) * (1. - _ass) + accroupi * .35, dt); var ro := roule.vers(clampf(-_rot * vl.z * .022 - al.x * .018, -.3, .3), dt); var ta := tasse.vers(0., dt)
+	var m := minf(v / 1.2, 1.0) * (1. - _air) * (1. - _ass); var ph := TAU * phase; var mi := TAU * (phase - appui * .5); var dandine := 2.1 if espece == "canard" else 1.35 if espece == "ours" else 1.0; var al := global_basis.inverse() * _acc; var vl := global_basis.inverse() * vh; var gl := global_basis.orthonormalized().inverse() * gene
+	var av := penche.vers(clampf(al.z * .022 + vl.z * .026 + course * .11, -.35, .42) * (1. - _ass) + accroupi * .35 + gl.z * .16, dt); var ro := roule.vers(clampf(-_rot * vl.z * .022 - al.x * .018, -.3, .3) - gl.x * .16, dt); var ta := tasse.vers(0., dt)
 	var souf := sin(temps * 1.55); var repos := (1. - m) * (1. - _ass); var bal := sin(temps * .47) * .6 + sin(temps * .31 + 1.) * .4
-	var x := cos(mi) * ecart * lerpf(.30, .12, course) * dandine * m + bal * ecart * .10 * repos; var y := cos(2. * mi) * lerpf(.022, -.060, course) * (lc + lt) * m - (.018 + .05 * course) * (lc + lt) * m - .012 * (lc + lt) + souf * .0025 + ta * .6 - accroupi * .33 * (lc + lt)
+	var x := cos(mi) * ecart * lerpf(.26, .10, course) * dandine * m + bal * ecart * .10 * repos; var y := (cos(2. * mi) * lerpf(.018, -.062, course) - lerpf(.012, .075, course)) * (lc + lt) * m - .014 * (lc + lt) + souf * .0025 + ta * .6 - accroupi * .33 * (lc + lt)
 	# le bassin ne monte jamais plus haut que ce que les jambes posees permettent
 	var plafond := R[0].y + y
 	if au_sol and _ass < .5:
 		for c: String in pieds:
 			var f: Pied = pieds[c]
+			if f.pose and marche and f.tangage < 0.: continue   # la jambe arriere pousse sur la pointe : elle ne tire pas le corps vers le bas
 			var a := _cheville(f); var h := R[N["cuisse" + c]] - R[0]; var hx := Vector2(a.x - x - h.x, a.z - h.z + av * .10).length(); plafond = minf(plafond, a.y + sqrt(maxf(pow((lc + lt) * .985, 2) - hx * hx, .02)) - h.y + (0. if f.pose else (1. - f.u) * .5 * (lc + lt)))
 	var by := bassin.vers(plafond - R[0].y, dt) if _air < .5 else bassin.vers(y, dt)
 	if _air < .1 and _ass < .1: by = minf(by, plafond - R[0].y + .004)
-	P[0] = Vector3(x, R[0].y + by, -av * .10); var lacet := -cos(ph) * lerpf(.10, .22, course) * m; var rb := cos(mi) * .055 * dandine * m + bal * .02 * repos
+	P[0] = Vector3(x, R[0].y + by, -av * .10); var lacet := -cos(ph) * lerpf(.13, .20, course) * m; var rb := cos(mi) * .055 * dandine * m + bal * .02 * repos
 	Q[0] = Quaternion(Vector3.UP, lacet) * Quaternion(Vector3.BACK, -rb + ro * .4) * Quaternion(Vector3.RIGHT, av * .35 + nage * 1.15)
 	if _ass > 0.: _asseoir()
 	var bu := buste_y.vers(clampf(_vers_regard().x * .30, -.5, .5) * (1. - m * .6), dt)
@@ -158,12 +159,23 @@ func _asseoir() -> void:
 	var t: Transform3D = assise if assise != null else _dernier; _dernier = t; var p := vers_local(t.origin); var e := smoothstep(0., 1., _ass); P[0] = P[0].lerp(p + Vector3(0, .02 + .06 * sin(PI * e), 0), e); Q[0] = Q[0].slerp(Quaternion(Vector3.RIGHT, -.10), e)
 var _dernier := Transform3D()
 
+func _derouler(f: Pied, h: Vector3) -> void:   # souleve le talon juste assez pour que la jambe atteigne le sol sans plier le corps
+	var l := (lc + lt) * .992
+	if not f.pose or not marche or _air > 0. or _ass > 0. or _cheville(f).distance_to(h) <= l: return
+	var a := minf(f.tangage, 0.); var b := -1.25; f.tangage = b
+	if _cheville(f).distance_to(h) > l: return
+	for i in 7:
+		var k := (a + b) * .5; f.tangage = k
+		if _cheville(f).distance_to(h) > l: a = k
+		else: b = k
+	f.tangage = b
+
 func _cheville(f: Pied) -> Vector3:   # cheville pour un appui donne : le pied pivote sur l'avant, ou sur le talon a la pose
 	var c := wrapf(f.cap - global_rotation.y, -PI, PI); var q := Quaternion(Vector3.UP, c) * Quaternion(Vector3.RIGHT, -f.tangage); var b := vers_local(f.pt); var o := Vector3(0, haut_cheville, -avant.z); var piv := Vector3.ZERO if f.tangage < 0. else Vector3(0, 0, -avant.z * 1.6); return b + Quaternion(Vector3.UP, c) * piv + q * (o - piv)
 
 func _jambes(_L: float) -> void:
 	for c: String in pieds:
-		var s := 1.0 if c == "G" else -1.0; var f: Pied = pieds[c]; var i: int = N["cuisse" + c]; var h := P[0] + Q[0] * (R[i] - R[0]); var a := _cheville(f); var cap := wrapf(f.cap - global_rotation.y, -PI, PI); var qp := Quaternion(Vector3.UP, cap) * Quaternion(Vector3.RIGHT, -f.tangage)
+		var s := 1.0 if c == "G" else -1.0; var f: Pied = pieds[c]; var i: int = N["cuisse" + c]; var h := P[0] + Q[0] * (R[i] - R[0]); _derouler(f, h); var a := _cheville(f); var cap := wrapf(f.cap - global_rotation.y, -PI, PI); var qp := Quaternion(Vector3.UP, cap) * Quaternion(Vector3.RIGHT, -f.tangage)
 		if _air > 0. or nage > 0.:
 			var mo := clampf(vitesse.y * .16, -1., 1.); var k := .5 + .5 * mo; var b := h + Vector3(s * .015, -(lc + lt) * lerpf(.90, .60 if s > 0 else .84, k), (lc + lt) * (.22 if s > 0 else -.16) * (.6 + k)); var qa := Quaternion(Vector3.RIGHT, .5 * k + .15)
 			if nage > 0.: var bt := sin(temps * 7. + (0. if s > 0 else PI)); b = b.lerp(h + Q[0] * Vector3(s * .03, -(lc + lt) * .93, bt * .16), nage); qa = qa.slerp(Q[0] * Quaternion(Vector3.RIGHT, .9), nage)
@@ -173,12 +185,14 @@ func _jambes(_L: float) -> void:
 			var e := smoothstep(0., 1., _ass); var g := h + Vector3(s * .05, .0, lc * .96); var b := Vector3(g.x, maxf(h.y - lt * .96, haut_cheville + (vers_local(Vector3(global_position.x, _sol(global_position), global_position.z))).y), g.z + .03); a = a.lerp(b, e); qp = qp.slerp(Quaternion(Vector3.UP, s * .12) * Quaternion(Vector3.RIGHT, .12), e); f.pt = monde(a - Vector3(0, haut_cheville, -avant.z)); f.p = f.pt; f.pose = true; f.cap = global_rotation.y
 		var pole := Quaternion(Vector3.UP, cap * .6 + s * .10) * Vector3(0, .15, 1); var g2 := _pli(h, a, lc, lt, pole); P[i] = h
 		var r0 := _repere((R[N["tibia" + c]] - R[i]).normalized(), Vector3.BACK); var r1 := _repere((R[N["pied" + c]] - R[N["tibia" + c]]).normalized(), Vector3.BACK); var pl := (g2 - (h + a) * .5); pl = pl if pl.length() > .004 else pole
+		if not f.pose and _air < .1 and _ass <= 0.:   # en l'air, la cheville ne plie pas plus que la vraie : le talon ne rentre pas dans le mollet
+			var ti := Quaternion(Vector3.UP, -cap) * (g2 - a); var neutre := atan2(ti.z, ti.y); qp = Quaternion(Vector3.UP, cap) * Quaternion(Vector3.RIGHT, clampf(-f.tangage, neutre - .35, neutre + .30))
 		Q[i] = (_repere((g2 - h).normalized(), pl) * r0.inverse()).get_rotation_quaternion(); _os("tibia" + c, (_repere((a - g2).normalized(), pl) * r1.inverse()).get_rotation_quaternion()); _os("pied" + c, qp); _os("orteil" + c, qp * Quaternion(Vector3.RIGHT, minf(f.tangage, 0.) * .85 if f.pose and _air < .5 else 0.))
 
 func _bras(dt: float, v: float) -> void:
 	var me: Dictionary = modele.infos.mesures; var T: int = N.poitrine; var ouv := clampf((float(me.v[0]) + float(me.br[1]) * .75 - R[N.brasG].x) / (la + lb * .7), .10, .62); var m := minf(v / 1.2, 1.) * (1. - _air)
 	for c: String in pieds:
-		var s := 1.0 if c == "G" else -1.0; var i: int = N["bras" + c]; var ep := P[T] + Q[T] * (R[i] - R[T]); var th := -s * cos(TAU * phase) * lerpf(.42, .85, course) * m; var fl := lerpf(.24 + sin(temps * 1.55 + s) * .015, lerpf(.42, 1.55, course), m) + .25 * maxf(th, 0.) * m; var o := ouv + .5 * _air + .06 * course
+		var s := 1.0 if c == "G" else -1.0; var i: int = N["bras" + c]; var ep := P[T] + Q[T] * (R[i] - R[T]); var th := -s * cos(TAU * phase) * lerpf(.42, .85, course) * m; var fl := lerpf(.24 + sin(temps * 1.55 + s) * .015, lerpf(.42, 1.55, course), m) + .25 * maxf(th, 0.) * m; var o := ouv * (1. - .45 * minf(gene.length(), 1.)) + .5 * _air + .06 * course
 		if _air > 0.: th = lerpf(th, .55 + clampf(-vitesse.y * .06, -.3, .9), _air); fl = lerpf(fl, .7, _air)
 		var qb := Q[T].slerp(Quaternion(Vector3.UP, 0.), .35); var u := qb * (Quaternion(Vector3.BACK, s * o) * Quaternion(Vector3.RIGHT, -th) * Vector3.DOWN); var a := qb * (Quaternion(Vector3.BACK, s * o * .55) * Quaternion(Vector3.RIGHT, -th - fl) * Vector3.DOWN)
 		if nage > 0.: var br := temps * 3.4 + (0. if s > 0 else PI); u = u.slerp((Q[0] * Vector3(s * .45, cos(br) * .9 + .1, .3 + sin(br) * .8)).normalized(), nage); a = a.slerp((Q[0] * Vector3(s * .1, cos(br) * .9 + .3, .5)).normalized(), nage)

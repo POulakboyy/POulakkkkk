@@ -20,6 +20,14 @@ func poils(pieces: Array, couches: int) -> ArrayMesh:
 		if p in pieces and infos.pieces.has("f_" + p): l.append("f_" + p)
 	return _assembler(l, h)
 
+func _sous_ourlet(t: PackedInt32Array, v: PackedVector3Array, base: int) -> PackedInt32Array:   # la tige cachee dans le jean n'existe pas : elle ne peut plus le traverser
+	var d: Array = infos.pieces.b_jean; var o := _o + int(d[0]); var j := _b.slice(o, o + int(d[1]) * 12).to_vector3_array(); var bas := 9.; var r := PackedInt32Array()
+	for q in j: bas = minf(bas, q.y)
+	bas += .030
+	for i in range(0, t.size(), 3):
+		if minf(v[base + t[i]].y, minf(v[base + t[i + 1]].y, v[base + t[i + 2]].y)) < bas: r.append(t[i]); r.append(t[i + 1]); r.append(t[i + 2])
+	return r
+
 func _assembler(pieces: Array, hauteurs: Array) -> ArrayMesh:
 	var cle := str(pieces) + str(hauteurs.size())
 	if _mailles.has(cle): return _mailles[cle]
@@ -33,6 +41,7 @@ func _assembler(pieces: Array, hauteurs: Array) -> ArrayMesh:
 				for i in nv: q[i * 4 + 3] = floorf(q[i * 4 + 3] * 1e4) + minf(h, .99)
 			c.append_array(q); s.append_array(_b.slice(o, o + nv * 4).to_float32_array()); o += nv * 4; os.append_array(_b.slice(o, o + nv * 16).to_int32_array()); o += nv * 16; pd.append_array(_b.slice(o, o + nv * 16).to_float32_array()); o += nv * 16
 			var t := _b.slice(o, o + int(d[2]) * 4).to_int32_array()
+			if p == "chaussures" and "b_jean" in pieces: t = _sous_ourlet(t, v, base)
 			for i in t.size(): t[i] += base
 			ix.append_array(t)
 	var m := ArrayMesh.new(); _mailles[cle] = m

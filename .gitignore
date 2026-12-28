@@ -1,3 +1,4 @@
 jeu/.godot/
 jeu/export/
 *.tmp
+__pycache__/

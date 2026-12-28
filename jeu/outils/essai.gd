@@ -120,3 +120,13 @@ func moustaches() -> void:
 		var g := Marcheur.new(e, ["h_hoodie", "b_jean", "chaussures", "m_guidon"] if e != "canard" else ["h_hoodie", "b_jean", "pieds", "m_guidon"], {}); add_child(g); g.set_physics_process(false); g.aller(Transform3D(Basis(), Vector3(0, .02, -6.5))); await attendre(.6); g.p.regard = g.p.levres() + Vector3(.1, .1, 2); await attendre(.7); await photo("m_" + e, g.p.levres() + Vector3(.16, .03, .85), g.p.levres(), 34.); g.queue_free()
 func tableaux() -> void: await attendre(.5); await photo("ta1", Vector3(5.2, 1.7, -2.2), Vector3(8., 1.9, -2.2), 50.); await photo("ta2", Vector3(5.6, 1.7, .95), Vector3(8., 1.9, .95), 45.); await photo("ta3", Vector3(-3.0, 1.45, .3), Vector3(-6.6, 1.25, .8), 45.)
 func couture() -> void: await attendre(.3); await photo("co1", Vector3(1., 2., -8.), Vector3(9., 3.4, -8.), 65.); await photo("co2", Vector3(1., 2., -8.), Vector3(9., 3.4, -4.), 65.); await photo("co3", Vector3(1., 2., -8.), Vector3(5., 3.4, -16.), 65.); await photo("co4", Vector3(1., 2., -8.), Vector3(-7., 3.4, -14.), 65.)
+func contacts() -> void:   # marcher droit sur un ami, le froler, lui sauter dessus, passer a trois dans un couloir : jamais l'un dans l'autre
+	var O := pote(o.get("cible", "ours")); fixer(O, Transform3D(Basis(Vector3.UP, 0.), Vector3(0, .02, -7.))); var g := j.joueur; var creux := func() -> float: var d := O.global_position - g.global_position; d.y = 0.; return d.length() - g.rayon(d.normalized()) - O.rayon(-d.normalized())
+	for q: Array in [["face", -1.8, 0., false], ["epaule", -1.8, .45, false], ["course", -3.2, .2, true]]:
+		O.aller(Transform3D(Basis(Vector3.UP, -PI / 2), Vector3(0, .02, -7.))); ici(q[1], -7. + q[2]); await attendre(.5); aller(Vector2(1, 0), q[3]); var pire := 9.
+		for i in 8:
+			for k in 11: await get_tree().process_frame; if O.p.chute == null and g.p.chute == null: pire = minf(pire, creux.call())
+			if i % 2 == 1: await photo("co_%s%d" % [q[0], i / 2], O.p.global_position * .5 + g.p.global_position * .5 + Vector3(0, 1.1, 3.4), O.p.global_position * .5 + g.p.global_position * .5 + Vector3(0, .65, 0), 40.)
+		print("contact %s : recouvrement max %.1f cm, ami deplace de %.2f m, tombe %s" % [q[0], -pire * 100., Vector2(O.global_position.x, O.global_position.z + 7.).length(), O.p.chute != null]); aller(Vector2.ZERO); await attendre(2.5)
+	O.aller(Transform3D(Basis(), Vector3(0, .02, -7.))); g.aller(Transform3D(Basis(), Vector3(0, 2.2, -7.))); var h := 0.; await attendre(.35); for i in 40: await get_tree().process_frame; h = maxf(h, g.velocity.y)
+	print("rebond sur la tete : ", snappedf(h, .1), " m/s")

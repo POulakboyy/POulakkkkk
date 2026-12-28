@@ -10,6 +10,12 @@ func _physics_process(dt: float) -> void:
 	if p.chute == null and siege == null and not chemin.is_empty():
 		pause -= dt
 		if pause < 0.:
-			var d := chemin[etape] - global_position; d.y = 0; envie = d.normalized() * (.55 if role == "nage" else .8); _bloque = _bloque + dt if get_real_velocity().length() < .15 else 0.
+			var d := chemin[etape] - global_position; d.y = 0; envie = _contourner(d.normalized()) * (.55 if role == "nage" else .8); _bloque = _bloque + dt if get_real_velocity().length() < .15 else 0.
 			if d.length() < .28 or _bloque > 2.5: etape = (etape + 1) % chemin.size(); _bloque = 0.; pause = randf_range(2.5, 7.) if role != "nage" else -1.
 	super(dt)
+func _contourner(d: Vector3) -> Vector3:   # laisse passer les gens au lieu de leur rentrer dedans
+	for g: Marcheur in get_tree().get_nodes_in_group("gens"):
+		if g == self or g.collision_layer == 0: continue
+		var v := g.global_position - global_position; v.y = 0; var l := v.length(); var portee := large + g.large + .75
+		if l < portee and l > .01 and v.dot(d) > 0.: var co := d.cross(Vector3.UP); d = (d - co * signf(v.dot(co) + .001) * (1. - l / portee) * 1.8).normalized()
+	return d

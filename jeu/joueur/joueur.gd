@@ -23,3 +23,6 @@ func _process(dt: float) -> void:
 	cam.global_transform = Transform3D(b, pos); cam.fov = lerpf(cam.fov, 58. + 7. * p.course * clampf(p.vitesse.length() / 4.5, 0., 1.), 1. - exp(-dt * 5.))
 	for m: ShaderMaterial in [p.mc, p.mp]: m.set_shader_parameter("eclat", 1.)
 	p.visible = pos.distance_to(_c) > .5
+	if cam.current:   # personne ne bouche la vue : qui est colle a la camera s'efface
+		for g: Marcheur in get_tree().get_nodes_in_group("gens"):
+			if g != self and not g.has_meta("cache") and g.collision_layer != 0: var q := g.p.global_position; q.y = clampf(pos.y, q.y, q.y + g.taille); g.p.visible = q.distance_to(pos) > g.epais + .10

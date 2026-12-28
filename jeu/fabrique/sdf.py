@@ -41,7 +41,7 @@ def mailler(f, lo, hi, h, tris, proj=2):
     for k in range(0, len(near), 3000):
         q = near[k:k+3000]; ij = (q[:, None]*B+o[None]).reshape(-1, 3); A[ij[:, 0], ij[:, 1], ij[:, 2]] = f(lo+ij.astype('f4')*V(h, h, h))
     v, t, _, _ = marching_cubes(A, 0, spacing=(h, h, h)); v = v.astype('f4')+lo
-    if len(t) > tris: v, t = fs.simplify(v.astype('f4'), t.astype('i4'), target_count=int(tris), agg=5)
+    if len(t) > tris: v, t = fs.simplify(v.astype('f4'), t.astype('i4'), target_count=int(tris), agg=3)
     v = v.astype('f4')
     for _ in range(proj): v = v-grad(f, v)*np.clip(f(v), -.004, .004)[:, None]
     # oriente vers l'exterieur

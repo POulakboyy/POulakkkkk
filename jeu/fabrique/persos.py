@@ -92,7 +92,7 @@ ORE = {"ours": (.15, .13, -.03), "chat": (.10, .11, -.01), "lapin": (.056, .13, 
 for s, n in ((1, "G"), (-1, "D")): bone("oreille"+n, "tete", T+M_(V(*ORE), s)); bone("oreilb"+n, "oreille"+n, T+M_(V(*(OREB or ORE))+V(0, .001, 0), s))
 def Ftete(p): return U(tete(p-T), cou(p), .05)
 # queue
-QB = {"ours": [(0, hy+.03, -.235), (0, hy+.045, -.275)], "lapin": [(0, hy+.02, -.135), (0, hy+.04, -.185)], "canard": [(0, hy+.08, -.24), (0, hy+.17, -.35)], "cochon": [(0, hy+.06, -.225), (0, hy+.07, -.27)], "chat": [(0, hy+.01, -.105), (0, hy-.10, -.23), (0, hy-.05, -.38), (0, hy+.13, -.44), (0, hy+.29, -.40)]}[ESP]
+QB = {"ours": [(0, hy+.02, -.235), (0, hy+.030, -.318)], "lapin": [(0, hy+.01, -.135), (0, hy+.020, -.222)], "canard": [(0, hy+.08, -.24), (0, hy+.17, -.35)], "cochon": [(0, hy+.02, -.225), (0, hy+.03, -.31)], "chat": [(0, hy+.01, -.105), (0, hy-.10, -.23), (0, hy-.05, -.38), (0, hy+.13, -.44), (0, hy+.29, -.40)]}[ESP]
 for i, p in enumerate(QB[:-1] if len(QB) > 2 else QB[:1]): bone("queue%d" % i, "hanches" if i == 0 else "queue%d" % (i-1), p)
 def queue(p):
     if ESP == "ours": return ell(p, QB[1], (.062, .055, .055))
@@ -101,7 +101,7 @@ def queue(p):
         o = 9.
         for a in (-.5, -.25, 0, .25, .5): o = U(o, capse(p, (a*.10, hy+.05, -.19), (a*.34, hy+.19-abs(a)*.10, -.36+abs(a)*.05), .040, .018, (0, 1, .7), .45), .012)
         return o
-    if ESP == "cochon": th = np.linspace(0, 1, 26); P = [(np.sin(t*11)*.024*min(1, t*4), hy+.06+np.cos(t*11)*.024*min(1, t*4), -.215-t*.075) for t in th]; return np.minimum.reduce([caps(p, P[i], P[i+1], .013-.006*th[i], .013-.006*th[i+1]) for i in range(25)])
+    if ESP == "cochon": th = np.linspace(0, 1, 26); P = [(np.sin(t*11)*.024*min(1, t*4), hy+.02+np.cos(t*11)*.024*min(1, t*4), -.245-t*.085) for t in th]; return np.minimum.reduce([caps(p, P[i], P[i+1], .013-.006*th[i], .013-.006*th[i+1]) for i in range(25)])
     o = 9.; R = [.026, .027, .027, .026, .020]
     P = [V(*x) for x in QB]; C = []
     for i in range(4):
@@ -113,8 +113,8 @@ def corps(p): q = sym(p); o = U(torse(p), bras(q), .05); o = U(o, main(q), .022)
 def plis(p, k=1.):
     """plis serres aux coudes, a la taille et sous les bras ; tissu presque lisse ailleurs"""
     q = sym(p); u = (q-CO)@((D1+D2)/1.99); co = np.exp(-(u/.075)**2)*lisse(sx*.85, sx*1.15, q[..., 0]); po = np.exp(-(((q-PO)@D2)/.055)**2)*lisse(sx*1.1, sx*1.35, q[..., 0]); ta = np.exp(-((p[..., 1]-(hy+.075))/.075)**2)*lisse(sx*1.35, sx*1.02, q[..., 0]); ai = np.exp(-(ln(q-(EP+V(-.03, -.09, .04)))/.10)**2); ge = np.exp(-((q[..., 1]-GE[1])/.075)**2); ch = np.exp(-((q[..., 1]-CH[1]-.03)/.055)**2)
-    w = lambda f, s: 1-np.abs(bruit(p*V(*f)+s))*1.5; d = V(*(D1+D2))/1.99; a = (q@d); lg = np.stack([a*46, (q[..., 2])*13, q[..., 0]*9], -1); br = 1-np.abs(bruit(lg+3.1))*1.5; hz = 1-np.abs(bruit(p*V(8, 42, 8)+5.))*1.5; dg = 1-np.abs(bruit(np.stack([q[..., 0]*30+q[..., 1]*34, q[..., 1]*8, p[..., 2]*12], -1)+9.))*1.5
-    return k*(.0095*br*np.maximum(co, po*.8)+.0090*hz*np.maximum(ta, np.maximum(ge*.8, ch))+.0085*dg*ai+.0030*bruit(p*11.))
+    w = lambda f, s: 1-np.abs(bruit(p*V(*f)+s))*1.5; d = V(*(D1+D2))/1.99; a = (q@d); lg = np.stack([a*30, (q[..., 2])*10, q[..., 0]*7], -1); dx = lambda x: 1-np.sqrt((bruit(x)*1.5)**2+.05); br = dx(lg+3.1); hz = dx(p*V(7, 27, 7)+5.); dg = dx(np.stack([q[..., 0]*21+q[..., 1]*24, q[..., 1]*6, p[..., 2]*9], -1)+9.)
+    return k*(.0080*br*np.maximum(co, po*.8)+.0072*hz*np.maximum(ta, np.maximum(ge*.8, ch))+.0070*dg*ai+.0026*bruit(p*9.))
 def haut_corps(p, k=.05): q = sym(p); return U(torse(p), bras(q), k)
 rn = {"ours": .185, "chat": .088, "lapin": .088, "cochon": .172, "canard": .090}[ESP]
 def vet_haut(p, off, manche, bas, ep=.010, col=.012, nx=1., pl=1., encol=None):
@@ -141,10 +141,10 @@ def chemise(p):
     c = np.abs(tore(p, (0, sy+.018, -.004), rn*1.13, .0, .5, rot('x', 1.571-.30))-.016)-.0055; c = S(c, np.maximum(np.abs(p[..., 0])-rn*.42, -p[..., 2]), .01); f = haut_corps(p, .07)-.034; r = I(np.abs(f)-.0055, np.maximum(np.maximum(np.abs(q[..., 0]-rn*.62-(-y-.02)*-.30)-rn*.30-.01, y-.03), np.maximum(-y-.115, -p[..., 2]+.02)), .008); return U(U(o, c, .012), r, .008)
 def bas_corps(p): q = sym(p); return U(np.where(p[..., 1] < hy+.25, torse(p), 9.), jambe(q), .055)
 def pantalon(p, off=.018, bas=None, amp=.012, pl=1.):
-    q = sym(p); bas = (CH[1]-.030 if ESP != "canard" else .055) if bas is None else bas; of_ = off-(off-.004)*lisse(hy-.07, hy+.05, p[..., 1]); d = bas_corps(p)-of_-amp*lisse(GE[1]+.05, bas, p[..., 1])-plis(p, pl)*lisse(hy+.04, hy-.05, p[..., 1]); bo = np.maximum(bas-p[..., 1], p[..., 1]-(hy+.105)); c = np.maximum(d, -(d+.009)-3*np.maximum(-bo-.04, 0)); c = I(c, bas-p[..., 1], .006); c = I(c, p[..., 1]-(hy+.105), .006); en = np.maximum(np.maximum(np.abs(q[..., 0])-.004, p[..., 1]-(hy-.10)), -.2+0*q[..., 0]); return c
+    q = sym(p); bas = (CH[1]-.030 if ESP != "canard" else .055) if bas is None else bas; of_ = off-(off-.004)*lisse(hy-.07, hy+.05, p[..., 1]); d = bas_corps(p)-of_-amp*lisse(GE[1]+.05, bas, p[..., 1])-plis(p, pl)*lisse(hy+.04, hy-.05, p[..., 1]); d = S(d, np.maximum(np.abs(p[..., 0])-.0045, p[..., 1]-(hy-.13 if ESP != 'canard' else hy-.09)), .010); bo = np.maximum(bas-p[..., 1], p[..., 1]-(hy+.060)); c = np.maximum(d, -(d+.009)-3*np.maximum(-bo-.04, 0)); c = I(c, bas-p[..., 1], .006); c = I(c, p[..., 1]-(hy+.060), .006); en = np.maximum(np.maximum(np.abs(q[..., 0])-.004, p[..., 1]-(hy-.10)), -.2+0*q[..., 0]); return c
 YS = GE[1]+.035
 def jean(p):
-    o = pantalon(p); q = sym(p); b = (CH[1]-.030 if ESP != "canard" else .055)+.018; return U(o, I(np.abs(bas_corps(p)-.018-.018)-.008, np.maximum(np.abs(p[..., 1]-b)-.022, p[..., 1]-GE[1]), .006), .006)
+    o = pantalon(p); q = sym(p); b = (CH[1]-.030 if ESP != "canard" else .055)+.018; r = I(np.abs(bas_corps(p)-.018-.018)-.008, np.maximum(np.abs(p[..., 1]-b)-.022, p[..., 1]-GE[1]), .006); return U(o, S(r, np.abs(p[..., 0])-.0045, .008), .006)
 def short(p): return pantalon(p, .026, YS, .016, 1.1)
 def basket(p):
     f = G["f"]*1.13; q = sym(p)-V(CH[0], 0, 0); L = .085 if ESP != "lapin" else .118; o = ell(q, (0, .048*f, .048*f), (.056*f, .056*f, (L+.012)*f)); o = U(o, ell(q, (0, .048*f, .105*f*L/.085), (.055*f, .047*f, .048*f)), .02); o = U(o, ell(q, (0, .055*f, -.018), (.049*f, .062*f, .056*f)), .03); t = caps(q, (0, .05*f, -.010), (0, .150*f, -.020), .054*f, .056*f); o = U(o, t, .03); l = caps(q, (0, .080*f, .075*f), (0, .150*f, .022*f), .024*f, .023*f); o = U(o, l, .012)
@@ -176,6 +176,11 @@ def _top(W, idx):
     idx = np.array(idx); o = np.argsort(-W, 1)[:, :4]; w = np.take_along_axis(W, o, 1); b = idx[o]
     if w.shape[1] < 4: w = np.pad(w, ((0, 0), (0, 4-w.shape[1]))); b = np.pad(b, ((0, 0), (0, 4-b.shape[1])))
     return b.astype('u1'), (w/w.sum(1, keepdims=True)).astype('f4')
+COUCHES = ["hanches", "dos", "poitrine"]+[k+s for s in "GD" for k in ("bras", "avant", "cuisse", "tibia")]
+def poids_peau(v):
+    p = v.astype('f4'); f = lambda p: U(U(torse(p), bras(sym(p)), .05), jambe(sym(p)), .05)
+    for _ in range(4): p = p-grad(f, p, .004)*f(p)[:, None]*.9
+    return poids(p, COUCHES, .045+.22*G["br"][0])
 def rigide(v, n): b = np.zeros((len(v), 4), 'u1'); b[:, 0] = BN.index(n); w = np.zeros((len(v), 4), 'f4'); w[:, 0] = 1; return b, w
 def poser(nom, v, t, n, a, b=None, mix=0., poil=0., bw=None, occ=None):
     t = np.asarray(t, 'i4'); fn = np.cross(v[t[:, 1]]-v[t[:, 0]], v[t[:, 2]]-v[t[:, 0]]); t = np.where(((fn*n[t].mean(1)).sum(1) < 0)[:, None], t[:, ::-1], t)
@@ -240,8 +245,8 @@ for s, n_ in ((1, "G"), (-1, "D")):
         u = V(*vv).reshape(-1, 3); ep = 1.055+.03*np.exp(-((np.arange(nv+1).repeat(nu+1))/1.2)**2); v = (u*ep[:, None]*RO)@Rm.T+c; n = u@Rm.T; li = np.arange(nv+1).repeat(nu+1); cil = (li <= 0) & (haut > 0); poser("paupieres", v, np.array(tt_), n, np.where(cil, 27, 3 if ESP in ("cochon",) else 0), bw=rigide(v, bn+n_), occ=.8)
 # --- corps : un seul maillage, decoupe ensuite selon les habits
 lo, hi = (-PO[0]-.22, -.01, -.42), (PO[0]+.22, sy+.02, .34); Fc = lambda p: U(U(U(torse(p), bras(sym(p)), .05), main(sym(p)), .022), U(jambe(sym(p)), pied(sym(p)), .03), .05); cv, ct, cn = mailler(Fc, lo, hi, .0062/Q**.3, 26000*Q); q = sym(cv); oc = ao(tout, cv, cn, (.01, .03, .07))
-u1, u2 = (q-EP)@D1/G["L"][0], (q-CO)@D2/G["L"][1]; surbras = (q[:, 0] > sx*1.02) & (u1 > .45); surmain = (u2 > .9) & (q[:, 0] > PO[0]*.8); jam = q[:, 1] < hy-.02; pi = (q[:, 1] < (CH[1]+.03 if ESP != "canard" else .075)) & jam
-NB = ["hanches", "dos", "poitrine"]+[k+s for s in "GD" for k in ("bras", "avant", "main", "doigts", "pouce", "cuisse", "tibia", "pied", "orteil")]; bw = poids(cv, NB, .05)
+u1, u2 = (q-EP)@D1/G["L"][0], (q-CO)@D2/G["L"][1]; surbras = (np.minimum(bras(q), main(q)) < torse(cv)-.004) & (u1 > .45); surmain = (u2 > .9) & (q[:, 0] > PO[0]*.8); jam = q[:, 1] < hy-.02; pi = (q[:, 1] < (CH[1]+.03 if ESP != "canard" else .075)) & jam
+NB = ["hanches", "dos", "poitrine"]+[k+s for s in "GD" for k in ("bras", "avant", "main", "doigts", "pouce", "cuisse", "tibia", "pied", "orteil")]; bw = poids(cv, NB, .045+.22*G["br"][0])
 dg = lisse(.0, .5, ((q-PO)@D2)/(.05*mm)); fl = np.full(len(cv), L0); fl = fl*(1-.72*np.where(surbras, dg, 0)); pau = np.where(surmain, lisse(.35, .75, (cn*V(1, 1, 1)*np.stack([np.sign(cv[:, 0]), np.ones(len(cv)), np.ones(len(cv))], 1))@q_), 0); fl = fl*(1-pau); fl = np.where(pi, L0*.35*(cn[:, 1] > -.3), fl); a = np.zeros(len(cv)); b = np.ones(len(cv)); m = np.zeros(len(cv))
 if ESP == "chat": b[:] = 2; m = lisse(.3, .7, np.sin(((q-EP)@D1)*70))*surbras*.8*(u2 < .8)+np.where(jam, lisse(.3, .7, np.sin(q[:, 1]*75)), 0)*.8; b = np.where((u2 > .85) & surbras | pi, 1, b); m = np.where((u2 > .85) & surbras, lisse(.85, 1.05, u2), np.where(pi, .9, m))
 if ESP == "cochon": m = lisse(.42, .62, bruit(cv*V(7, 7, 7)+3.)); fl[:] = np.where(pi | surmain, 0, L0)
@@ -260,20 +265,20 @@ def habit(nom, f, lo, hi, tris, slots, noms, h=.0055, vis=None, rig=None, sg=.05
     for ou, a, b, champ in zones:
         k = reste if ou is None else reste & ou(c); reste = reste & ~k
         if not k.any(): continue
-        u, i = np.unique(t[k], return_inverse=True); w = v[u]; poser(nom, w, i.reshape(-1, 3), n[u], a, b, 0. if champ is None else np.clip(.5+champ(w)/.05, 0, 1), bw=rigide(w, rig) if rig else poids(w, noms, sg), occ=ng[u])
+        u, i = np.unique(t[k], return_inverse=True); w = v[u]; poser(nom, w, i.reshape(-1, 3), n[u], a, b, 0. if champ is None else np.clip(.5+champ(w)/.05, 0, 1), bw=rigide(w, rig) if rig else poids_peau(w) if noms in (HB, JB) else poids(w, noms, sg), occ=ng[u])
 HB = ["hanches", "dos", "poitrine"]+[k+s for s in "GD" for k in ("bras", "avant")]; JB = ["hanches", "dos"]+[k+s for s in "GD" for k in ("cuisse", "tibia")]; bb = ((-PO[0]-.1, BH-.06, -.46), (PO[0]+.1, sy+.20, .42))
 end_ = lambda f: (lambda v, n: (n*grad(f, v, .004)).sum(1) > -.35); ENDH, ENDB = end_(lambda p: haut_corps(p, .07)), end_(bas_corps); ouv_h = lambda v: (np.abs(v[:, 1]-BH) < .05) | (ln(v-V(0, sy, 0)) < rn*1.9) | (((sym(v)-PO)@D2) > -.10); 
-MANCH = lambda v: ((sym(v)-CO)@D2) > .01
+MANCH = lambda v: (((sym(v)-CO)@D2) > .01) & (bras(sym(v)) < torse(v)-.004)
 habit("h_tshirt", tshirt, *bb, 6500, [(None, 12, 14, lambda v: rn*1.20-ln((v-V(0, sy+.015, 0))*V(1, 1.2, 1)))], HB, vis=lambda v, n: ENDH(v, n) | ouv_h(v) | (np.abs((sym(v)-EP)@D1-G["L"][0]*.72) < .05))
 habit("h_hoodie", hoodie, *bb, 9500, [(MANCH, 12, 14, lambda v: ((sym(v)-PO+D2*.02)@D2)+.028), (None, 12, 14, lambda v: .031-np.abs(v[:, 1]-BH-.012))], HB, vis=lambda v, n: ENDH(v, n) | ouv_h(v))
-habit("h_veste", veste, *bb, 9500, [(MANCH, 13, 14, lambda v: ((sym(v)-PO+D2*.022)@D2)+.030), (lambda v: v[:, 1] < BH+.10, 12, 14, lambda v: .037-np.abs(v[:, 1]-BH-.025)), (lambda v: ln(v[:, [0, 2]]) < rn*1.50, 12, 14, lambda v: rn*1.40-ln((v-V(0, sy+.02, 0))*V(1, .8, 1))), (None, 12, 13, lambda v: ((sym(v)-EP)@V(.93, .36, 0))+.022)], HB, vis=lambda v, n: ENDH(v, n) | ouv_h(v))
+habit("h_veste", veste, *bb, 9500, [(MANCH, 13, 14, lambda v: ((sym(v)-PO+D2*.022)@D2)+.030), (lambda v: v[:, 1] < BH+.10, 12, 14, lambda v: .037-np.abs(v[:, 1]-BH-.025)), (lambda v: ln(v[:, [0, 2]]) < rn*1.34, 12, 14, lambda v: rn*1.25-ln((v-V(0, sy+.02, 0))*V(1, .8, 1))), (None, 12, 13, lambda v: ((sym(v)-EP)@V(.93, .36, 0))+.022)], HB, vis=lambda v, n: ENDH(v, n) | ouv_h(v))
 habit("h_chemise", chemise, *bb, 8000, 12, HB, vis=lambda v, n: ENDH(v, n) | ouv_h(v) | (np.abs((sym(v)-EP)@D1-G["L"][0]*.9) < .05))
 zf = lambda y, off, x=0.: (lambda z: z)(np.interp(0, *(lambda zs: (haut_corps(np.stack([np.full_like(zs, x), np.full_like(zs, y), zs], 1), .07)-off, zs))(np.linspace(0, .5, 160).astype('f4'))))
-ys = np.linspace(sy-.055, BH+.0, 16); v, t, n = tubev([(0, y, zf(y, .034)) for y in ys], .0042, 6); poser("h_veste", v, t, n, 17, bw=poids(v, HB), occ=.9); v, t, n = sphere((0, ys[0]-.012, zf(ys[0]-.012, .040)), (.006, .015, .005), 10, 8); poser("h_veste", v, t, n, 17, bw=poids(v, HB), occ=1.)
-for y in np.linspace(sy-.13, BH+.06, 5): v, t, n = sphere((0.004, y, zf(y, .030)), (.0065, .0065, .003), 10, 6); poser("h_chemise", v, t, n, 5, bw=poids(v, HB), occ=1.)
+ys = np.linspace(sy-.055, BH+.0, 16); v, t, n = tubev([(0, y, zf(y, .034)) for y in ys], .0042, 6); poser("h_veste", v, t, n, 17, bw=poids_peau(v), occ=.9); v, t, n = sphere((0, ys[0]-.012, zf(ys[0]-.012, .040)), (.006, .015, .005), 10, 8); poser("h_veste", v, t, n, 17, bw=poids_peau(v), occ=1.)
+for y in np.linspace(sy-.13, BH+.06, 5): v, t, n = sphere((0.004, y, zf(y, .030)), (.0065, .0065, .003), 10, 6); poser("h_chemise", v, t, n, 5, bw=poids_peau(v), occ=1.)
 for s in (1, -1):
-    x = rn*.34; pts = [(s*x, sy-.012-i*.013, zf(sy-.012-i*.013, .040+.002*i, x)+.004) for i in range(9)]; v, t, n = tubev(pts, .0042, 7); poser("h_hoodie", v, t, n, 5, bw=poids(v, HB), occ=.95)
-bj = ((-GE[0]-G["ja"][0]-.12, .0, -.40), (GE[0]+G["ja"][0]+.12, hy+.14, .40)); visb = lambda off, b: (lambda v, n: ENDB(v, n) | (np.abs(v[:, 1]-b) < .05) | (v[:, 1] > hy+.06))
+    x = rn*.34; pts = [(s*x, sy-.012-i*.013, zf(sy-.012-i*.013, .040+.002*i, x)+.004) for i in range(9)]; v, t, n = tubev(pts, .0042, 7); poser("h_hoodie", v, t, n, 5, bw=poids_peau(v), occ=.95)
+bj = ((-GE[0]-G["ja"][0]-.12, .0, -.40), (GE[0]+G["ja"][0]+.12, hy+.14, .40)); visb = lambda off, b: (lambda v, n: ENDB(v, n) | (np.abs(v[:, 1]-b) < .05) | (v[:, 1] > hy+.03))
 habit("b_jean", jean, *bj, 5200, [(None, 15, 16, lambda v: (CH[1]-.030 if ESP != "canard" else .055)+.040-v[:, 1])], JB, vis=visb(.018, CH[1]-.03 if ESP != "canard" else .055)); habit("b_short", short, *bj, 4200, 15, JB, vis=visb(.026, YS))
 if ESP != "canard":
     f = G["f"]*1.13; habit("chaussures", basket, (-CH[0]-.12*f, -.004, -.12*f), (CH[0]+.12*f, .16*f, .24*f), 4200, [(None, 18, 19, lambda v: .0355*f-v[:, 1])], ["piedG", "piedD", "orteilG", "orteilD", "tibiaG", "tibiaD"], .0040, sg=.03)
@@ -282,7 +287,7 @@ if ESP != "canard":
 # --- accessoires, tailles sur la tete de chaque animal
 bh = (T+V(-.40, -.02, -.42), T+V(.40, .46, .46))
 habit("c_casquette", casquette, *bh, 2600, [(None, 21, 22, lambda v: ln((v-T-V(0, 0, CR[0][2]))[:, [0, 2]]/V(CR[1][0], CR[1][2]))*.15-.15-.027)], None, .0045, rig="tete"); habit("c_envers", lambda p: casquette(p, True), *bh, 2600, [(None, 21, 22, lambda v: ln((v-T-V(0, 0, CR[0][2]))[:, [0, 2]]/V(CR[1][0], CR[1][2]))*.15-.15-.027)], None, .0045, rig="tete")
-habit("c_bonnet", bonnet, *bh, 4200, [(None, 21, 22, lambda v: .046-ln(v-T-V(0, CR[0][1]+CR[1][1]+.075, CR[0][2]-.01)))], None, .0045, rig="tete"); habit("c_feutre", feutre, *bh, 14000, [(lambda v: ln((v-T-V(0, 0, CR[0][2]))[:, [0, 2]]/V(CR[1][0], CR[1][2])) > 1.09, 21, 21, None), (None, 21, 22, lambda v: .017-np.abs((v-T)[:, 1]-yb-.024))], None, .0045, rig="tete")
+habit("c_bonnet", bonnet, *bh, 4200, [(None, 21, 22, lambda v: .046-ln(v-T-V(0, CR[0][1]+CR[1][1]+.075, CR[0][2]-.01)))], None, .0045, rig="tete"); habit("c_feutre", feutre, *bh, 7000, [(lambda v: ln((v-T-V(0, 0, CR[0][2]))[:, [0, 2]]/V(CR[1][0], CR[1][2])) > 1.09, 21, 21, None), (None, 21, 22, lambda v: .017-np.abs((v-T)[:, 1]-yb-.024))], None, .0045, rig="tete")
 def lunettes(nom, r, ep, form, plein):
     c = OEIL.copy(); cx = max(c[0], r*1.06+.006); zf_ = OEIL[2]+RO*1.12+.006
     for s in (1, -1):
