@@ -201,6 +201,8 @@ func _noir() -> void:   # recherche : le decor devient-il noir avec le temps ou 
 func _objets() -> void:   # chaque article au comptoir, de face
 	Carnet.d.jetons = 6400; await poser_a(-23.4, 41.9, PI / 2); await att(.6); var b: Boutique = J.stands[6]; b.ouvrir(); P.hud.visible = false; var i := 0
 	for k: String in Catalogue.OBJETS: b.ligne = i; b._montrer(); b._t = .9; await att(.9); await photo("ob_%s" % k); i += 1
+func _dj() -> void:
+	Personnel.toujours = true; P.hud.visible = false; await poser_a(1.5, -3.4, 0.); J.radios[0].demander("piste", 1) if J.radios[0].has_method("demander") else null; await att(3.); _cam(Vector3(-1.6, 1.5, .2), Vector3(-3.4, 1.0, 4.3), 56.); await photo("dj_1"); await att(.8); await photo("dj_2"); Personnel.toujours = false
 func _tableau() -> void:   # la photo de groupe, puis le tableau de liege
 	Carnet.d.photos = []; Reglages.d.prenom = "Marcel"; await poser_a(-1.3, -7.9, PI); for i in J.potes.size(): var b: Pote = J.potes[i]; if b.siege != null: b.lever_du_siege()
 	for i in J.potes.size(): J.potes[i].aller(Transform3D(Basis(Vector3.UP, .15 * (1 - i)), Vector3(-.4 + i * .75, .02, -7.9 - .3 * (i % 2)))); J.potes[i].p.gesticuler([8, 16, 9, 1][i]); J.potes[i].regarde = null

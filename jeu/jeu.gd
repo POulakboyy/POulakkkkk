@@ -38,7 +38,7 @@ func monter() -> void:   # le lourd, une seule fois
 	for t in tables: add_child(t)
 	stands.assign([Billard8.new(self, billard), Flechettes.new(self), Pong.new(self), Petard.new(self), Bar.new(self), Maison.new(self), Boutique.new(self)]); maison = stands[5]; boule = Boule.new(self); add_child(boule); radios.assign([Radio.new(self, "Jukebox", Vector3(-7.6, 1.5, 3.2), false), Radio.new(self, "Enceinte", Vector3(-6.1, .0, -7.9), true)])
 	for s: Node in stands + radios: add_child(s)
-	armes = Armes.new(self); add_child(armes); triche = Triche.new(self); add_child(triche); defis = Defis.new(self); add_child(defis); souvenirs = Souvenirs.new(self); add_child(souvenirs)
+	armes = Armes.new(self); add_child(armes); triche = Triche.new(self); add_child(triche); defis = Defis.new(self); add_child(defis); add_child(Personnel.new(self)); souvenirs = Souvenirs.new(self); add_child(souvenirs)
 	queue = Objets.queue(); add_child(queue); queue.visible = false; ligne = Objets.piece(BoxMesh.new(), Objets.matiere("vivant", {"teinte": Color("fff6df"), "emission": .8})); ligne.visible = false; add_child(ligne)
 	for d: Array in [[Vector3(-3.4, .3, -7.2), .21, .16, true], [Vector3(4.6, .3, -6.6), .125, .43, false], [Vector3(-1.5, .1, -11.6), .21, .16, true]]: var b := Objets.ballon(d[1], d[2], d[3]); b.position = d[0]; add_child(b); ballons.append(b); b.body_entered.connect(func(_x: Node) -> void: if son != null and b.linear_velocity.length() > 1.: son.jouer("ballon", b.global_position, clampf(b.linear_velocity.length() / 6., .1, 1.))); b.contact_monitor = true; b.max_contacts_reported = 2
 	quartier = Quartier.new(self); add_child(quartier); garage = Garage.new(self); add_child(garage)

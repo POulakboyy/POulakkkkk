@@ -15,7 +15,7 @@ func _ready() -> void:
 	elif o.has("rejoint"): reseau.rejoindre(o.rejoint)
 	elif o.has("direct"): _entrer()
 func _relier() -> void:
-	menu.inviter.connect(_inviter); menu.rejoindre.connect(func(c: String) -> void: _habiller(); hud.dire("J'appelle…"); reseau.rejoindre(c)); menu.lacher.connect(func() -> void: reseau.quitter(); menu.en_partie = false; menu.ouvrir("porte"))
+	menu.inviter.connect(_inviter); menu.rejoindre.connect(func(c: String) -> void: _habiller(); hud.dire("J'appelle…"); reseau.rejoindre(c)); menu.lacher.connect(func() -> void: await _au_revoir(); reseau.quitter(); menu.en_partie = false; menu.ouvrir("porte"))
 	reseau.dit.connect(hud.dire); reseau.code_pret.connect(menu.etat_porte); reseau.entre.connect(_entrer); reseau.arrivee.connect(_ami); reseau.coupe.connect(_coupe)
 func _ami(_i: int) -> void:
 	if _compte: return
@@ -55,3 +55,7 @@ func _tenir_la_cadence(dt: float) -> void:   # sous 55 images par seconde, on ba
 		elif Reglages.d.qualite > 0: Reglages.d.qualite -= 1; Reglages.appliquer(v, jeu); v.scaling_3d_scale = .7; menu.plaques.image.mettre(0, Reglages.d.qualite)
 		_lent = .2
 	elif _bon > 6. and v.scaling_3d_scale < minf(_plafond, 1.): v.scaling_3d_scale = minf(v.scaling_3d_scale + .03, 1.); _bon = 0.
+func _au_revoir() -> void:   # l'hote ferme : le palmares part chez tout le monde avant que la ligne ne tombe
+	if not reseau.heberge or Reseau.seul(): return
+	var l := jeu.defis.palmares()
+	if not l.is_empty(): jeu.souvenirs.resultat.rpc(l); await get_tree().create_timer(.6).timeout

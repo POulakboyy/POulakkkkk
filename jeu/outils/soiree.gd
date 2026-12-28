@@ -15,7 +15,7 @@ func _ready() -> void:
 	for k in 60: if J.invites.is_empty(): await att(.2)
 	await att(.6); dire("a deux : %d membres, %d habitues" % [R.membres.size(), J.potes.size()], R.membres.size() == 2 and J.potes.is_empty() and J.invites.size() == 1); if J.invites.is_empty(): finir(); return
 	autre = J.invites.keys()[0]; var g: Invite = J.invites[autre]; dire("je vois %s, %s" % [g.nom, g.p.espece], g.nom == ("Simone" if hote else "Marcel") and g.p.espece == ("chat" if hote else "ours"))
-	for x: String in ["_vehicule", "_maison", "_defis", "_positions", "_gestes", "_bousculer", "_coups", "_bar", "_table", "_triche", "_poker", "_flechettes", "_gobelets", "_billard", "_petard", "_ballon", "_radio", "_telephone", "_voix", "_depart"]:
+	for x: String in ["_vehicule", "_personnel", "_maison", "_defis", "_positions", "_gestes", "_bousculer", "_coups", "_bar", "_table", "_triche", "_poker", "_flechettes", "_gobelets", "_billard", "_petard", "_ballon", "_radio", "_telephone", "_voix", "_depart"]:
 		if o.has("seul") and not x in ("_" + str(o.seul)).split(",") and x != "_depart": continue
 		await rdv(); print("-- ", x.substr(1)); await call(x, g if is_instance_valid(g) else null)
 	finir()
@@ -233,6 +233,8 @@ func _voix(g: Invite) -> void:
 			await att(.04); if v._l.has(autre): m = maxf(m, v._l[autre].force); e = v._l[autre].n.volume_db
 		if not hote: dire("voix a %.1f m : %.2f, %.1f dB" % [J.joueur.global_position.distance_to(g.global_position), m, e], m > .5 if d < 14. else m < .1)
 		await att(.4)
+func _personnel(_g: Variant) -> void:
+	J.joueur.aller(Transform3D(Basis(), Vector3(-1.5 if hote else 1.5, .02, -3.))); await att(.6); var x: Personnel = J.find_child("Personnel", false, false) as Personnel; dire("le chat du jukebox est la", x != null and x.dj != null)
 func _depart(_g: Variant) -> void:
 	if not hote: R.quitter(); await att(.5); dire("rentre chez moi avec les habitues", J.invites.is_empty() and J.potes.size() == 4 and not R.en_ligne)
 	else: dire("il est parti, les habitues reviennent", await jusque(func() -> bool: return J.invites.is_empty() and J.potes.size() == 4, 5.))

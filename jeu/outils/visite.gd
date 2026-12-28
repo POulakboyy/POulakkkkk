@@ -13,6 +13,7 @@ func _ready() -> void:
 	if "porte" in q: await photo("porte"); m.porte.survol = 1; await attendre(.5); await photo("porte2")
 	if "reglages" in q: m.ouvrir("reglages"); await attendre(2.5); m.plaques.reglages.survol = 0; await attendre(.4); await photo("reglages")
 	for n: String in ["soiree", "confort", "image"]: if n in q: m.ouvrir(n); await attendre(2.5); await photo(n)
+
 	if "vestiaire" in q:
 		for e: String in str(o.get("animaux", "lapin")).split("+"): Reglages.d.animal = e; m._relire(); m.ouvrir("vestiaire"); await attendre(2.5); await photo("vestiaire_" + e)
 		m.ouvrir("porte")
