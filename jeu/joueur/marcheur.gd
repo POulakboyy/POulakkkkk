@@ -7,6 +7,7 @@ var _sol_t := 0.0; var _vy := 0.0; var dans_eau := false; var siege: Variant = n
 signal plouf(ou: Vector3, force: float)
 signal pas(ou: Vector3, force: float)
 signal heurt(ou: Vector3, force: float)
+signal touche(b: RigidBody3D)
 
 func _init(e := "ours", tenue: Variant = null, teintes := {}) -> void:
 	p = Perso.new(e, tenue, teintes); t = TRAITS[e]; add_child(p); var me: Dictionary = p.modele.infos.mesures; var c := CapsuleShape3D.new(); c.radius = clampf(float(me.v[0]) * p.ech * .92, .17, .36); c.height = maxf((float(me.ty) + .1) * p.ech, c.radius * 2.1); forme.shape = c; forme.position.y = c.height / 2 + .01; add_child(forme)
@@ -24,6 +25,7 @@ func _physics_process(dt: float) -> void:
 	if p.chute != null: _au_tapis(dt); return
 	if siege != null: _assis(); return
 	var au_sol := is_on_floor(); _sol_t = .12 if au_sol else _sol_t - dt; veut_sauter -= dt; var bassin := absf(global_position.x) < 5.0 and global_position.z < -9.0 and global_position.z > -13.8; var h := (forme.shape as CapsuleShape3D).height; var etait := dans_eau; dans_eau = bassin and global_position.y < EAU - h * .30
+	if dans_eau: p._humide = 1.
 	if dans_eau and not etait: plouf.emit(Vector3(global_position.x, EAU, global_position.z), clampf(-velocity.y * .22 + .3, .3, 1.6))
 	if _releve > 0.: envie = Vector3.ZERO; veut_sauter = 0.
 	var cible: Vector3 = envie.limit_length(1.) * (t.course if courir else t.marche) * (.5 if accroupir else 1.) * (.55 if dans_eau else 1.); var vh := Vector3(velocity.x, 0, velocity.z)
@@ -43,7 +45,7 @@ func _physics_process(dt: float) -> void:
 	if is_on_floor() and not au_sol and avant_y < -2.: p.atterrir(-avant_y); pas.emit(global_position, clampf(-avant_y / 8., .3, 1.)); if avant_y < -11.: p.tomber(Vector3(0, 0, 0))
 	for i in get_slide_collision_count():
 		var c := get_slide_collision(i); var q := c.get_collider()
-		if q is RigidBody3D: var f := (-c.get_normal() * maxf(vh.length(), .6) * 1.3 + Vector3(0, .35, 0)); (q as RigidBody3D).apply_impulse((f - (q as RigidBody3D).linear_velocity * .5) * minf((q as RigidBody3D).mass, 6.) * .55, c.get_position() - q.global_position)
+		if q is RigidBody3D: touche.emit(q); var f := (-c.get_normal() * maxf(vh.length(), .6) * 1.3 + Vector3(0, .35, 0)); (q as RigidBody3D).apply_impulse((f - (q as RigidBody3D).linear_velocity * .5) * minf((q as RigidBody3D).mass, 6.) * .55, c.get_position() - q.global_position)
 	_cotoyer(dt); _se_relever(dt); p.accroupi = lerpf(p.accroupi, 1. if accroupir or _releve > .45 else 0., 1. - exp(-dt * (9. if _releve <= 0. else 5.))); p.nage = move_toward(p.nage, (1. if envie.length() > .1 else .35) if dans_eau else 0., dt * 3.); p.au_sol = is_on_floor() and not dans_eau; p.vitesse = get_real_velocity()
 
 func _marche(vh: Vector3, dt: float) -> void:   # monte seul les petites marches
@@ -103,6 +105,7 @@ func _au_tapis(_dt: float) -> void:
 
 func _assis() -> void: velocity = Vector3.ZERO; p.vitesse = Vector3.ZERO; p.au_sol = true
 func asseoir(s: Transform3D) -> void: siege = s; p.assise = s; cap = s.basis.get_euler().y; forme.disabled = true; global_position = Vector3(s.origin.x, 0.0, s.origin.z)
+func lever_si_assis() -> void: if siege != null: lever_du_siege()
 func lever_du_siege() -> void:   # se releve du cote libre : devant un canape, a cote ou derriere un tabouret de bar
 	var s: Transform3D = siege; siege = null; p.assise = null; forme.disabled = false; var av := s.basis.z.normalized(); var co := s.basis.x.normalized(); var haut := s.origin.y > .65; var ou := Vector3(s.origin.x, .02, s.origin.z) + av * .55
 	for d: Vector3 in ([co * .62 - av * .12, co * -.62 - av * .12, av * -.70, av * .55] if haut else [av * .55, av * .75, co * .7, co * -.7, av * -.8]):

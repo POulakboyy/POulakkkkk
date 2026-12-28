@@ -11,7 +11,7 @@ func _ready() -> void:
 func photo(n: String) -> void:
 	var a := PackedVector4Array(); var b := PackedVector4Array()
 	for p in ps: p.capsules(a, b)
-	d.ombres(a, b); RenderingServer.render_loop_enabled = true
+	d.ombres(a, b, PackedInt32Array(ps.map(func(p: Perso) -> int: return a.size() / ps.size()))); RenderingServer.render_loop_enabled = true
 	for k in 2: await get_tree().process_frame
 	await RenderingServer.frame_post_draw; get_viewport().get_texture().get_image().save_jpg("%s/d_%s.jpg" % [o.sortie, n], .93); RenderingServer.render_loop_enabled = false
 func ligne() -> void:

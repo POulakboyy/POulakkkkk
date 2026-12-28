@@ -1,0 +1,34 @@
+<!doctype html><html lang="fr"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#a8442e"><title>Chez Toi, l'enceinte</title>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}html{background:#a8442e;color:#fbefd9;font:17px/1.35 Georgia,"Times New Roman",serif}
+body{margin:0;min-height:100dvh;display:flex;flex-direction:column;padding:max(18px,env(safe-area-inset-top)) 20px max(22px,env(safe-area-inset-bottom));max-width:520px;margin:auto;background:repeating-linear-gradient(45deg,#0000 0 3px,#0000000d 3px 6px),#a8442e}
+#membrane{width:min(62vw,250px);aspect-ratio:1;border-radius:50%;margin:6px auto 18px;background:radial-gradient(circle,#2b2725 0 13%,#171514 14% 17%,#24201e 18% 58%,#0f0e0d 59% 62%,#1d1a18 63% 78%,#d1a551 79% 84%,#8d6a2c 85% 87%,#5e2417 88%);transition:transform .09s}
+h1{font-size:27px;line-height:1.12;margin:0 0 3px;font-weight:700;text-wrap:balance;overflow-wrap:anywhere;min-height:1.12em}p{margin:0 0 16px;opacity:.86}
+label.gros{display:block;background:#fbefd9;color:#3b150c;border-radius:14px;padding:18px;font-size:20px;font-weight:700;text-align:center;box-shadow:0 5px 0 #6d2617;cursor:pointer}label.gros:active{transform:translateY(4px);box-shadow:0 1px 0 #6d2617}input[type=file]{position:absolute;opacity:0;pointer-events:none}
+.rang{display:grid;grid-template-columns:1fr 1fr 1fr;gap:9px;margin:20px 0}button{font:inherit;font-weight:700;color:#fbefd9;background:#7d2e1d;border:0;border-radius:11px;padding:14px 6px;box-shadow:0 4px 0 #531b0f}button:active{transform:translateY(3px);box-shadow:0 1px 0 #531b0f}button[aria-pressed=true]{background:#d1a551;color:#2c1208;box-shadow:0 4px 0 #8d6a2c}
+.vol{display:flex;align-items:center;gap:14px}input[type=range]{flex:1;accent-color:#d1a551;height:34px}#file{list-style:none;margin:18px 0 0;padding:0}#file li{padding:11px 0;border-top:1px solid #fbefd933;display:flex;justify-content:space-between;gap:12px;overflow-wrap:anywhere}#file li.la{font-weight:700}small{opacity:.8;margin-top:auto;padding-top:22px;line-height:1.4}:focus-visible{outline:3px solid #fbefd9;outline-offset:3px}
+@media(prefers-reduced-motion:reduce){#membrane{transition:none}}
+</style>
+<div id="membrane" aria-hidden="true"></div><h1 id="t">L'enceinte</h1><p id="s">Relié. Choisis une musique, tout le monde l'entend dans la villa.</p>
+<label class="gros" id="ch">Choisir des musiques<input id="f" type="file" accept="audio/*,.mp3,.m4a,.flac,.ogg,.wav" multiple></label>
+<div class="rang"><button data-st="Fiesta">Fiesta</button><button data-st="Terrasse">Terrasse</button><button data-st="">Couper</button></div>
+<div class="vol"><span>Volume</span><input id="v" type="range" min="0" max="10" aria-label="Volume dans ton jeu"></div><ul id="file"></ul>
+<small>Les fichiers de ton téléphone passent. Spotify, Deezer et YouTube ne laissent pas une page web prendre leur son.</small>
+<script>
+const B=location.pathname.replace(/\/$/,''),$=i=>document.getElementById(i);let file=[],encours=null,fin=0,bouge=0;
+const api=(p,o)=>fetch(B+'/'+p,o);const dire=t=>$('s').textContent=t;
+async function etat(){try{const e=await(await api('etat')).json();$('t').textContent=e.titre||'Silence';if(document.activeElement!==$('v'))$('v').value=e.vol;document.querySelectorAll('[data-st]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.st===e.st));bouge=e.st!==''}catch{dire("Le jeu ne répond plus. Garde le même Wi-Fi que le PC, puis recharge.")}}
+document.querySelectorAll('[data-st]').forEach(b=>b.onclick=async()=>{fin=0;file=[];encours=null;liste();await api('cmd?c=station&v='+encodeURIComponent(b.dataset.st));etat()});
+$('v').oninput=e=>api('cmd?c=vol&v='+e.target.value);
+$('f').onchange=e=>{file.push(...e.target.files);e.target.value='';liste();if(!encours)suivant()};
+function liste(){$('file').innerHTML='';for(const[x,l]of[[encours,1],...file.map(x=>[x,0])])if(x){const li=document.createElement('li');li.textContent=nom(x);if(l)li.className='la';$('file').append(li)}}
+const nom=f=>f.name.replace(/\.[^.]+$/,'').replace(/_/g,' ');
+async function suivant(){encours=file.shift()||null;liste();if(!encours)return;const f=encours;dire('Je prépare '+nom(f)+'…');
+ try{let corps=f,g='mp3',d=0;if(!/\.mp3$/i.test(f.name)||f.size>28e6){[corps,d]=await wav(f);g='wav'}else d=await duree(f);
+  dire('Envoi à l’enceinte…');const r=await api('musique?g='+g+'&titre='+encodeURIComponent(nom(f)),{method:'POST',body:corps});if(!r.ok)throw Error(await r.text());dire('Ça joue.');fin=Date.now()+d*1000+500;etat()}
+ catch(e){dire(nom(f)+' : '+(e.message||'ce fichier ne se lit pas.'));encours=null;setTimeout(suivant,1500)}}
+const duree=f=>new Promise(r=>{const a=new Audio(URL.createObjectURL(f));a.onloadedmetadata=()=>r(a.duration||180);a.onerror=()=>r(180)});
+async function wav(f){const o=new(window.OfflineAudioContext||window.webkitOfflineAudioContext)(2,32000,32000),b=await o.decodeAudioData(await f.arrayBuffer());const max=Math.floor(28e6/4),n=Math.min(b.length,max);const L=b.getChannelData(0),R=b.numberOfChannels>1?b.getChannelData(1):L,v=new DataView(new ArrayBuffer(44+n*4));const s=(p,t)=>[...t].forEach((c,i)=>v.setUint8(p+i,c.charCodeAt(0)));s(0,'RIFF');v.setUint32(4,36+n*4,true);s(8,'WAVEfmt ');v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,2,true);v.setUint32(24,32000,true);v.setUint32(28,128000,true);v.setUint16(32,4,true);v.setUint16(34,16,true);s(36,'data');v.setUint32(40,n*4,true);for(let i=0;i<n;i++){v.setInt16(44+i*4,Math.max(-1,Math.min(1,L[i]))*32767,true);v.setInt16(46+i*4,Math.max(-1,Math.min(1,R[i]))*32767,true)}return[new Blob([v.buffer]),n/32000]}
+setInterval(()=>{etat();if(encours&&fin&&Date.now()>fin){fin=0;suivant()}},2500);etat();
+if(!matchMedia('(prefers-reduced-motion:reduce)').matches)setInterval(()=>{$('membrane').style.transform=bouge?'scale('+(1+Math.random()*.022)+')':''},240);
+</script>

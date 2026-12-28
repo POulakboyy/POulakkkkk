@@ -1,0 +1,140 @@
+extends Node3D
+## Vraie soiree a deux : deux jeux lances cote a cote, relies par le code, qui jouent ensemble. -- --role=hote|invite --rdv=dossier
+var P: Node3D; var J: Jeu; var R: Reseau; var o := {}; var hote := false; var _n := 0; var rate := 0; var autre := 0
+func _ready() -> void:
+	for a in OS.get_cmdline_user_args():
+		var i := a.find("="); if i > 0: o[a.substr(2, i - 2)] = a.substr(i + 1)
+	hote = o.role == "hote"; if DisplayServer.get_name() != "headless": RenderingServer.render_loop_enabled = false
+	P = load("res://principal.tscn").instantiate(); add_child(P)
+	if not P.pret: await P.charge
+	J = P.jeu; R = P.reseau; Carnet.d.jetons = 1000; Reglages.d.prenom = "Marcel" if hote else "Simone"; R.dit.connect(func(t: String) -> void: print("     « ", t, " »")); R.coupe.connect(func(t: String) -> void: print("     coupe : ", t))
+	if hote: P._inviter(); await att(.5); dire("code " + R.code, R.code.length() == 8 and P.en_jeu and J.potes.size() == 4); var f := FileAccess.open(o.rdv + "/code", FileAccess.WRITE); f.store_string(R.code); f.close()
+	else:
+		while not FileAccess.file_exists(o.rdv + "/code"): await att(.2)
+		await att(.3); R.rejoindre(Reseau.joli(FileAccess.get_file_as_string(o.rdv + "/code")).to_lower())
+	for k in 60: if J.invites.is_empty(): await att(.2)
+	await att(.6); dire("a deux : %d membres, %d habitues" % [R.membres.size(), J.potes.size()], R.membres.size() == 2 and J.potes.is_empty() and J.invites.size() == 1); if J.invites.is_empty(): finir(); return
+	autre = J.invites.keys()[0]; var g: Invite = J.invites[autre]; dire("je vois %s, %s" % [g.nom, g.p.espece], g.nom == ("Simone" if hote else "Marcel") and g.p.espece == ("chat" if hote else "ours"))
+	for x: String in ["_positions", "_gestes", "_bousculer", "_table", "_poker", "_flechettes", "_gobelets", "_billard", "_petard", "_ballon", "_radio", "_telephone", "_voix", "_depart"]:
+		if o.has("seul") and not x in ("_" + str(o.seul)).split(",") and x != "_depart": continue
+		await rdv(); print("-- ", x.substr(1)); await call(x, g)
+	finir()
+func finir() -> void: print("FIN ", rate, " rate"); get_tree().quit()
+func dire(t: String, ok: bool) -> void: rate += int(not ok); print("ok   " if ok else "RATE ", t)
+func att(s: float) -> void: await get_tree().create_timer(s).timeout
+func rdv() -> void:   # les deux jeux s'attendent
+	_n += 1; FileAccess.open("%s/%s%d" % [o.rdv, o.role, _n], FileAccess.WRITE).close(); var t := 0.
+	while not FileAccess.file_exists("%s/%s%d" % [o.rdv, "invite" if hote else "hote", _n]) and t < 25.: await att(.05); t += .05
+	await att(.25)
+func aller(x: float, z: float, cap := 0.) -> void:
+	if J.joueur.siege != null: J.joueur.lever_du_siege()
+	J.joueur.aller(Transform3D(Basis(Vector3.UP, cap), Vector3(x, .02, z))); J.joueur.cap = cap
+func jusque(f: Callable, s := 6.) -> bool:
+	var t := 0.; while t < s: 
+		if f.call(): return true
+		await att(.05); t += .05
+	return false
+
+func _positions(g: Invite) -> void:
+	aller(-1. if hote else 1., 4.6, 0.); await att(1.); var q := Vector3(1. if hote else -1., 0, 4.6); dire("place juste a %.3f m" % Vector2(g.global_position.x - q.x, g.global_position.z - q.z).length(), Vector2(g.global_position.x - q.x, g.global_position.z - q.z).length() < .06)
+	Input.action_press("avancer"); J.joueur.lacet = 0.; await att(.8); dire("il marche, vitesse %.1f" % g.p.vitesse.length(), g.p.vitesse.length() > .8); Input.action_release("avancer"); await att(.5)
+func _gestes(g: Invite) -> void:
+	aller(-1. if hote else 1., 4.6, 0.); await att(.5); J.joueur.p.gesticuler(1 if hote else 3); dire("geste recu", await jusque(func() -> bool: return g.p.geste == (3 if hote else 1), 1.5)); J.mains.servir(not hote); J.mains.allumer(hote); await att(1.); dire("verre et fumee vus", g.mains.verre != null and g.mains.fume != null and g.mains.mojito == hote); J.mains.poser(); J.mains.allumer(hote); await att(.8); dire("mains vides vues", g.mains.verre == null and g.mains.fume == null)
+	J.joueur.p.gesticuler(3) if J.joueur.p.geste == 3 else null
+func _bousculer(g: Invite) -> void:
+	aller(0., 4.2 if hote else 5.1, 0. if hote else PI); await att(1.)
+	if hote: J.pousser(); await att(.9); dire("il est a terre chez moi", g.p.chute != null); await att(2.5)
+	else: dire("je tombe", await jusque(func() -> bool: return J.joueur.p.chute != null, 3.)); await att(2.)
+	dire("releve", await jusque(func() -> bool: return g.p.chute == null and J.joueur.p.chute == null, 7.))
+func _jouer(t: Table, s: float) -> void:   # joue au hasard parmi ce que la table propose
+	var u := 0.
+	while u < s:
+		var l: Array = t.vue.get("act", [])
+		if not l.is_empty():
+			var a: Array = l[randi() % l.size()]; var n: int = {"annoncer": 0, "poser": 1}.get(a[0], t.montant)
+			if a[0] == "annoncer": n = t.pari[0] * 10 + t.pari[1]
+			t.demande.rpc_id(1, a[0], n)
+		await att(.12); u += .12
+func _table(g: Invite) -> void:
+	var av: int = Carnet.d.jetons; J.joueur.asseoir(J.sieges[0 if hote else 3]); await att(1.2); var t := J.tables[0]; dire("assis ensemble", t.assises().size() == 2 and g.siege != null and J.a_table == t)
+	if hote: t.demande.rpc_id(1, "lancer", 0)
+	dire("Le Seau commence", await jusque(func() -> bool: return t.vue.get("j", "") == "Le Seau", 2.)); await att(.4); var moi := {}; var lui := {}
+	for p: Dictionary in t.vue.get("p", []):
+		if p.id == Reseau.moi(): moi = p
+		else: lui = p
+	dire("mes cartes visibles, pas les siennes", moi.get("main", []).size() == 5 and moi.main.min() >= 0 and lui.get("main", []).size() == 5 and lui.main.max() < 0); dire("mise payee : %d" % (Carnet.d.jetons - av), Carnet.d.jetons - av == -50); await _jouer(t, 6.); dire("la partie avance : « %s »" % Table.lire(t.vue.get("txt", "")), not t.vue.is_empty())
+	J.joueur.lever_du_siege(); aller(-1. if hote else 1., 4.6); dire("table liberee", await jusque(func() -> bool: return t.vue.is_empty(), 12.)); await att(.5); print("     jetons ", Carnet.d.jetons)
+func _poker(_g: Invite) -> void:
+	J.joueur.asseoir(J.sieges[1 if hote else 4]); await att(1.2); var t := J.tables[0]
+	if not hote: t.demande.rpc_id(1, "lancer", 2)
+	dire("poker lance par l'invite", await jusque(func() -> bool: return t.vue.get("j", "") == "Poker", 2.)); await _jouer(t, 7.); J.joueur.lever_du_siege(); aller(-1. if hote else 1., 4.6); dire("fini", await jusque(func() -> bool: return t.vue.is_empty(), 12.)); await att(.6)
+	var f := FileAccess.open("%s/%s_jetons" % [o.rdv, o.role], FileAccess.WRITE); f.store_string(str(Carnet.d.jetons)); f.close(); await rdv(); var a := int(FileAccess.get_file_as_string(o.rdv + "/hote_jetons")); var b := int(FileAccess.get_file_as_string(o.rdv + "/invite_jetons")); dire("rien ne se perd : %d + %d" % [a, b], a + b == 2000)
+func _stand(n: String) -> Stand: return J.stands.filter(func(s: Stand) -> bool: return str(s.name) == n)[0]
+func _entrer(s: Stand) -> void:
+	if not hote: await att(.4)
+	s.demander("entrer"); dire(s.titre() + " : a deux", await jusque(func() -> bool: return s.e.l.size() == 2, 2.))
+func _flechettes(_g: Invite) -> void:
+	var s: Flechettes = _stand("Flechettes"); aller(8.4 if hote else 9.2, -8.2); await _entrer(s); var u := 0.; var av: Array = s.e.s.duplicate()
+	while u < 7.: 
+		if s.a_moi(): s.demander("lancer", Vector2(randf_range(-.03, .03), randf_range(-.03, .03)))
+		await att(.3); u += .3
+	dire("scores %s -> %s" % [av, s.e.s], s.e.s.any(func(x: int) -> bool: return x < 301)); await att(.4)
+	if hote: s.demander("sortir")
+	await att(.5); s.demander("sortir"); await att(.4); dire("ardoise effacee", s.e.l.is_empty())
+func _gobelets(_g: Invite) -> void:
+	var s: Pong = _stand("Pong"); aller(-9.2 if hote else -6.3, -11.2); await _entrer(s); var u := 0.; var vu := 0
+	while u < 7.:
+		if s.a_moi() and s.sim.is_empty(): s.demander("lancer", [Vector3(s._cote() * 1.15, .35, 0), Vector3(-s._cote() * 3.0, 1.6, randf_range(-.05, .05))])
+		vu += int(not s.sim.is_empty()); await att(.1); u += .1
+	dire("balles vues %d, gobelets %s" % [vu, s.e.v], vu > 5); s.demander("sortir"); await att(.7); dire("rince", s.e.l.is_empty())
+func _billard(_g: Invite) -> void:
+	var s: Billard8 = _stand("Billard8"); aller(-2.65 if hote else -2.65, -1.6 if hote else -3.); await _entrer(s); var u := 0.; var tirs := 0
+	while u < 9.:
+		if s.a_moi() and not J.billard.bouge: s.demander("tirer", [(0. if tirs == 0 else randf() * TAU), .9]); tirs += 1; await att(.4)
+		await att(.1); u += .1
+	await jusque(func() -> bool: return not J.billard.bouge, 9.); await att(1.); var f := FileAccess.open("%s/%s_billes" % [o.rdv, o.role], FileAccess.WRITE); f.store_var(J.billard.p); f.close(); await rdv(); var a: Variant = FileAccess.open(o.rdv + "/hote_billes", FileAccess.READ).get_var(); var b: Variant = FileAccess.open(o.rdv + "/invite_billes", FileAccess.READ).get_var(); var e := 0.
+	for i in 16: e = maxf(e, (a[i] as Vector2).distance_to(b[i]))
+	dire("memes billes, ecart %.4f m, %d tirs, %s" % [e, tirs, s.e.txt], e < .002); s.demander("sortir"); await att(.6)
+func _petard(_g: Invite) -> void:
+	var s: Petard = _stand("Petard"); aller(-4.4, 2.6 if hote else 3.3, -PI / 2); await att(.8)
+	if hote: s.allumer.rpc_id(1)
+	dire("allume", await jusque(func() -> bool: return s.en_jeu(), 2.)); var u := 0.; var passes := 0
+	while u < 32. and s.en_jeu():
+		if s.e.qui == Reseau.moi() and randf() < .08: s.passer.rpc_id(1, autre); passes += 1
+		await att(.1); u += .1
+	dire("il a saute apres %.0f s, %d passes" % [u, passes], not s.en_jeu() and u < 32.); await att(3.)
+func _ballon(_g: Invite) -> void:
+	aller(-8. if hote else -4., -8.); var b := J.ballons[0]; await att(.5)
+	if hote: J.prend_balle.rpc(0); await att(.2); b.linear_velocity = Vector3(2.5, 3., 0)
+	await att(2.5); var f := FileAccess.open("%s/%s_ballon" % [o.rdv, o.role], FileAccess.WRITE); f.store_var(b.global_position); f.close(); await rdv(); var e := (FileAccess.open(o.rdv + "/hote_ballon", FileAccess.READ).get_var() as Vector3).distance_to(FileAccess.open(o.rdv + "/invite_ballon", FileAccess.READ).get_var()); dire("meme ballon a %.2f m pres" % e, e < .5)
+func _radio(g: Invite) -> void:
+	var r := J.radios[1]; aller(-6. if hote else -5., -7.4)
+	if not hote: r.demande.rpc_id(1, "prendre", 0)
+	dire("il porte l'enceinte", await jusque(func() -> bool: return r.e.port != 0, 2.) and (r.e.port == autre) == hote); await att(.3)
+	if not hote: r.demande.rpc_id(1, "suivant", 0)
+	dire("musique : " + r.titre(), await jusque(func() -> bool: return r.e.st == "Fiesta" and r.lecteur.stream != null, 3.)); await att(1.2); var m := Radio.moment(r.e.st, Reseau.horloge() - r.e.t0); dire("calee a %.2f s" % absf(r.lecteur.get_playback_position() - m[1]), absf(r.lecteur.get_playback_position() - m[1]) < .35 or DisplayServer.get_name() == "headless"); dire("elle suit le porteur", r.lecteur.global_position.distance_to((g if hote else J.joueur).global_position) < 1.6)
+	if not hote: r.demande.rpc_id(1, "poser", [Vector3(-5., 0., -8.), 0.])
+	dire("posee", await jusque(func() -> bool: return r.e.port == 0, 2.) and J.porte == 0)
+func _telephone(_g: Invite) -> void:
+	var r := J.radios[1]
+	if not hote:   # c'est l'invite qui relie son telephone ; on joue le role du telephone
+		r.relier(); var t := Radio.telephone; await att(.3); var h := HTTPRequest.new(); add_child(h); h.request("http://127.0.0.1:%d/%s/" % [int(t.adresse.get_slice(":", 2)), t.mot]); var x: Array = await h.request_completed; dire("page servie, %d octets" % x[3].size(), x[1] == 200 and x[3].size() > 3000); h.request("http://127.0.0.1:%d/mauvais/" % int(t.adresse.get_slice(":", 2))); x = await h.request_completed; dire("sans le mot secret : %d" % x[1], x[1] == 404)
+		var w := AudioStreamWAV.new(); w.format = AudioStreamWAV.FORMAT_16_BITS; w.mix_rate = 32000; w.stereo = true; var b := PackedByteArray(); b.resize(32000 * 4 * 6)
+		for i in 32000 * 6: var v := int(sin(i * .08) * 9000.); b.encode_s16(i * 4, v); b.encode_s16(i * 4 + 2, v)
+		w.data = b; w.save_to_wav(o.rdv + "/chanson.wav"); h.request_raw("http://127.0.0.1:%d/%s/musique?g=wav&titre=Ma%%20chanson" % [int(t.adresse.get_slice(":", 2)), t.mot], [], HTTPClient.METHOD_POST, FileAccess.get_file_as_bytes(o.rdv + "/chanson.wav")); x = await h.request_completed; dire("musique acceptee : %d" % x[1], x[1] == 200)
+	dire("tout le monde a le morceau : " + r.titre(), await jusque(func() -> bool: return r.e.st == "tel" and r._morceau != null and r._num == r.e.tel.n, 20.)); dire("duree %.1f s" % (r._morceau.get_length() if r._morceau != null else 0.), r._morceau != null and absf(r._morceau.get_length() - 6.) < .1); await att(.5); r.demande.rpc_id(1, "station", "")
+func _voix(g: Invite) -> void:
+	var v := Voix.ici
+	for d: float in [1.5, 6., 13., 20.]:
+		aller(0., -9.5 if hote else -9.5 + d, 0.); if d > 13.: aller(-10. if hote else 10., -8.)
+		await att(.8); await rdv(); var m := 0.; var e := 0.
+		for k in 24:
+			if hote:
+				var x := PackedFloat32Array(); x.resize(Voix.N); for i in Voix.N: x[i] = .3 * sin((i + k * Voix.N) * .06)
+				Reglages.d.micro = 1; v._paquet(x)
+			await att(.04); if v._l.has(autre): m = maxf(m, v._l[autre].force); e = v._l[autre].n.volume_db
+		if not hote: dire("voix a %.1f m : %.2f, %.1f dB" % [J.joueur.global_position.distance_to(g.global_position), m, e], m > .5 if d < 14. else m < .1)
+		await att(.4)
+func _depart(_g: Invite) -> void:
+	if not hote: R.quitter(); await att(.5); dire("rentre chez moi avec les habitues", J.invites.is_empty() and J.potes.size() == 4 and not R.en_ligne)
+	else: dire("il est parti, les habitues reviennent", await jusque(func() -> bool: return J.invites.is_empty() and J.potes.size() == 4, 5.))

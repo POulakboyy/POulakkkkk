@@ -1,7 +1,7 @@
 class_name Billard extends Node3D
 ## Billard : 16 billes, chocs, bandes, poches, roulement. Calcul a pas fixe pour que tout le monde voie la meme chose.
 const R := .0286; const FROT := .32; const COULEURS := ["f2ead8", "e8b820", "1f4fb0", "c8281e", "5a2a86", "e07a1c", "1d7a3e", "7a1f22", "141414"]
-var a := 1.12; var b := .56; var p: Array[Vector2] = []; var v: Array[Vector2] = []; var rot: Array[Basis] = []; var dedans: Array[bool] = []; var mm := MultiMesh.new(); var ombres := MultiMesh.new(); var bouge := false; var reste := 0.0; var chute := PackedFloat32Array(); var poches: Array[Vector2] = []
+var a := 1.12; var b := .56; var p: Array[Vector2] = []; var v: Array[Vector2] = []; var rot: Array[Basis] = []; var dedans: Array[bool] = []; var mm := MultiMesh.new(); var ombres := MultiMesh.new(); var bouge := false; var reste := 0.0; var chute := PackedFloat32Array(); var poches: Array[Vector2] = []; var tombees: Array = []; var premiere := -1   # ce que le coup a fait, pour l'arbitre
 signal choc(ou: Vector3, force: float)
 signal empochee(n: int)
 func _init(d: Array) -> void:
@@ -31,7 +31,7 @@ func _pas(h: float) -> void:
 		if l <= 0.: continue
 		v[i] *= maxf(l - FROT * h * (1. + l * .35), 0.) / l; p[i] += v[i] * h; bouge = true; rot[i] = (Basis(Vector3(v[i].y, 0, -v[i].x).normalized(), l * h / R) * rot[i]).orthonormalized() if v[i].length() > 1e-4 else rot[i]
 		for t in poches:
-			if p[i].distance_to(t) < .062: dedans[i] = false; chute[i] = 0.; v[i] = Vector2.ZERO; p[i] = t; empochee.emit(i); break
+			if p[i].distance_to(t) < .062: dedans[i] = false; chute[i] = 0.; v[i] = Vector2.ZERO; p[i] = t; tombees.append(i); empochee.emit(i); break
 		if not dedans[i]: continue
 		var bord := false
 		for t in poches: bord = bord or p[i].distance_to(t) < .085
@@ -44,6 +44,7 @@ func _pas(h: float) -> void:
 			if not dedans[j]: continue
 			var d := p[j] - p[i]; var l := d.length_squared()
 			if l >= 4. * R * R or l < 1e-9: continue
+			if i == 0 and premiere < 0: premiere = j
 			l = sqrt(l); var n := d / l; var e := (2. * R - l) * .5; p[i] -= n * e; p[j] += n * e; var q := (v[i] - v[j]).dot(n)
 			if q > 0.: v[i] -= n * q * .97; v[j] += n * q * .97; choc.emit(to_global(Vector3(p[i].x, 0, p[i].y)), minf(q * .3, 1.))
 	if not bouge and not dedans[0]: dedans[0] = true; p[0] = Vector2(-a * .5, 0)

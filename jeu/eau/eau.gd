@@ -31,6 +31,9 @@ func _gerbe(p: Vector3, f: float, large: float) -> void:
 	for i in int(70 * clampf(f, .15, 1.2) * (1. if large > .5 else .35)):
 		var a := randf() * TAU; var r := randf(); var k := g_i % 160; g_i += 1; g_p[k] = p + Vector3(cos(a), 0, sin(a)) * (.12 + .22 * r) * (.6 + f) * large; g_v[k] = Vector3(cos(a) * (.5 + 1.5 * r) * large, (1.6 + randf() * 3.2 * (1.15 - r * .7)) * (1. if large > .5 else 1.25), sin(a) * (.5 + 1.5 * r) * large) * sqrt(clampf(f, .2, 1.4)); g_t[k] = 1.0
 
+func verser(p: Vector3, n: int) -> void:   # un filet qui tombe : le seau, un verre renverse
+	for i in n: var k := g_i % 160; g_i += 1; g_p[k] = p + Vector3(randf() - .5, randf() * .3, randf() - .5) * .16; g_v[k] = Vector3((randf() - .5) * .5, -1.2 - randf(), (randf() - .5) * .5); g_t[k] = 1.
+
 func _etape(l: PackedVector4Array, n: int) -> void: tour = 1 - tour; var s := pas_mat[tour]; s.set_shader_parameter("gouttes", l); s.set_shader_parameter("nb", n); vues[tour].render_target_update_mode = SubViewport.UPDATE_ONCE
 
 func _process(dt: float) -> void:

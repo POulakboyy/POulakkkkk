@@ -20,7 +20,7 @@ func _init(l: Array, lampe_: Vector3, force := .42) -> void:   # ligne : {texte,
 		if d.has("nom"): var ti := Label.new(); v.add_child(ti); ti.position = Vector2(26, 0); ti.size = Vector2(240, 184); ti.vertical_alignment = VERTICAL_ALIGNMENT_CENTER; ti.add_theme_font_override("font", police("machine")); ti.add_theme_font_size_override("font_size", 56); ti.add_theme_color_override("font_color", Color("2a231d")); ti.text = d.nom; tx.position.x = 274; tx.size.x = 424
 		var q := QuadMesh.new(); q.size = Vector2(.1755, .0455); var m := Objets.matiere("vivant", {}).duplicate() as ShaderMaterial; m.shader = load("res://menu/etiquette.gdshader"); m.set_shader_parameter("papier", Textures.lire("papier")); m.set_shader_parameter("encre", v.get_texture()); m.set_shader_parameter("decale", fmod(i * .37, .04)); m.set_shader_parameter("lampe", lampe); m.set_shader_parameter("force", force); var e := Objets.piece(q, m); e.position = Vector3(-.031, y, .0063); add_child(e); _et.append(m)
 		var b := Node3D.new(); b.position = Vector3(.098, y, .006); b.rotation.x = PI / 2; add_child(b); _bt.append(b)
-		if d.has("nom"):
+		if d.has("valeurs"):
 			b.add_child(Objets.piece(Objets.tourner(Objets.V([[.0195, 0], [.0190, .004], [.0165, .0045], [.0160, .015], [.0148, .0170], [.0148, .0170], [0, .0172]]), 40), Objets.matiere("vivant", {"teinte": Color("241610"), "rug": .24}))); var r := BoxMesh.new(); r.size = Vector3(.0016, .0012, .0125); var re := Objets.piece(r, Objets.matiere("vivant", {"teinte": Color("efe2c2"), "rug": .5, "emission": .1})); re.position = Vector3(0, .0172, -.0072); b.add_child(re)
 			for k in 18: var c := BoxMesh.new(); c.size = Vector3(.0022, .0095, .0022); var s := Objets.piece(c, Objets.matiere("vivant", {"teinte": Color("1a100b"), "rug": .3})); var w := TAU * k / 18.; s.position = Vector3(sin(w) * .0162, .0098, cos(w) * .0162); s.rotation.y = w; b.add_child(s)
 		else:
@@ -28,9 +28,13 @@ func _init(l: Array, lampe_: Vector3, force := .42) -> void:   # ligne : {texte,
 		_ecrire(i)
 
 func _ecrire(i: int) -> void:
-	var d: Dictionary = lignes[i]; _val[i].text = d.valeurs[d.i] if d.has("valeurs") else d.texte
+	var d: Dictionary = lignes[i]; _val[i].text = d.valeurs[d.i] if d.has("valeurs") else (d.saisie if d.saisie != "" or d.get("edite", false) else d.get("vide", "")) + ("|" if d.get("edite", false) else "") if d.has("saisie") else d.texte
 	if d.has("valeurs"): _tv[i] = -(float(d.i) - (d.valeurs.size() - 1) * .5) * minf(.55, 4.6 / maxf(d.valeurs.size() - 1, 1))
+	var l := _val[i]; var f: Font = l.get_theme_font("font"); if not d.has("_t"): d._t = l.get_theme_font_size("font_size")
+	var w := f.get_string_size(l.text, HORIZONTAL_ALIGNMENT_LEFT, -1, d._t).x; l.add_theme_font_size_override("font_size", int(d._t * minf(1., (l.size.x - 24.) / maxf(w, 1.))))
 	_vp[i].render_target_update_mode = SubViewport.UPDATE_ONCE
+func mettre(i: int, k: int) -> void: lignes[i].i = clampi(k, 0, lignes[i].valeurs.size() - 1); _ecrire(i)
+func saisir(i: int, t: String, edite := true) -> void: lignes[i].saisie = t; lignes[i].edite = edite; _ecrire(i)
 func texte(i: int, t: String) -> void: lignes[i].texte = t; _ecrire(i)
 
 func activer(i: int, sens := 1) -> void:
