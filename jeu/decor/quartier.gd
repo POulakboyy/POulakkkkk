@@ -10,7 +10,7 @@ func _init(j: Jeu) -> void:
 		if int(h[k].ni) == 0: continue
 		var m := ms if k == "surf" else mo; if k.begins_with("obj_mod"): mp = _matiere("objet", "mod") if mp == null else mp; m = mp
 		var i := Objets.piece(decor.maille(b, 4 + n + int(h[k].o), int(h[k].nv), int(h[k].ni), k == "surf", false), m); add_child(i); morceaux.append(i)
-	_solide(); _porte(); _halos()
+	_solide(); _porte(); _halos(); _emballages()
 func _matiere(sh: String, t: String) -> ShaderMaterial:
 	var m := ShaderMaterial.new(); m.shader = load("res://decor/%s.gdshader" % sh); m.set_shader_parameter("ta", Textures.lire(t + "_a")); m.set_shader_parameter("tb", Textures.lire(t + "_b")); m.set_shader_parameter("nuance", Decor.NUANCES); Decor.reflets(m); decor.materiaux.append(m); return m
 func _solide() -> void:
@@ -26,6 +26,19 @@ func _porte() -> void:   # vernie, a hublot : elle vit de son cote, sans reseau,
 	plaque = Label3D.new(); plaque.font = load("res://polices/sansita-noir-italique.ttf") if ResourceLoader.exists("res://polices/sansita-noir-italique.ttf") else null; plaque.font_size = 72; plaque.pixel_size = .0011; plaque.modulate = Color("3a2413"); plaque.outline_size = 0; plaque.position = Vector3(PORTE.x + .92, 1.62, 5.415); add_child(plaque); nommer("")
 	var pl := Objets.piece(BoxMesh.new(), Objets.matiere("vivant", {"teinte": Color("d8a846"), "rug": .3, "metal": 1.})); (pl.mesh as BoxMesh).size = Vector3(.52, .15, .014); pl.position = plaque.position - Vector3(0, 0, .009); add_child(pl)
 func nommer(n: String) -> void: plaque.text = "Chez %s" % n if n != "" else "Chez toi"; plaque.pixel_size = minf(.0011, .46 / maxf(float(plaque.text.length()) * 36., 1.))
+func _emballages() -> void:   # a plat sur les boites, enroules sur les bouteilles et les bocaux
+	var mt := ShaderMaterial.new(); mt.shader = load("res://decor/etiquette.gdshader"); mt.set_shader_parameter("planche", Textures.lire("etiq")); Decor.reflets(mt); decor.materiaux.append(mt)
+	for rond in [false, true]:
+		var l: Array = infos.etiq.filter(func(q: Array) -> bool: return (float(q[8]) > 0.) == rond); var m := MultiMesh.new(); m.transform_format = MultiMesh.TRANSFORM_3D; m.use_colors = true; m.use_custom_data = true; m.mesh = _enroulee() if rond else QuadMesh.new(); m.instance_count = l.size()
+		for i in l.size():
+			var q: Array = l[i]; var e := Vector3(q[8], q[5], q[8]) if rond else Vector3(q[4], q[5], 1.)
+			m.set_instance_transform(i, Transform3D(Basis(Vector3.UP, float(q[3])) * Basis.from_scale(e), Vector3(q[0], q[2], -float(q[1])))); m.set_instance_color(i, Color(str(q[7]))); m.set_instance_custom_data(i, Color(float(q[6]), clampf(.66 + float(q[2]) * .16, .66, .98), 0, 0))
+		var n := MultiMeshInstance3D.new(); n.multimesh = m; n.material_override = mt; n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; n.visibility_range_end = 34.; add_child(n)
+	var c := Label3D.new(); c.text = "BONSOIR\nmerci de ne\nrien voler"; c.font = load("res://polices/machine.ttf"); c.font_size = 40; c.pixel_size = .00085; c.modulate = Color("173a4a"); c.outline_size = 0; c.shaded = false; var u := Vector3(-.247, .969, 0); var f := Vector3(-.969, -.247, 0); c.transform = Transform3D(Basis(u.cross(f), u, f), Vector3(-22.52, 1.36, 40.3) + f * .014); add_child(c)
+static func _enroulee() -> ArrayMesh:   # demi-cylindre de rayon 1, l'image face a soi
+	var s := SurfaceTool.new(); s.begin(Mesh.PRIMITIVE_TRIANGLES); var p := func(k: int, h: float) -> void: var a := lerpf(-1.45, 1.45, k / 8.); s.set_normal(Vector3(sin(a), 0, cos(a))); s.set_uv(Vector2(k / 8., .5 - h)); s.add_vertex(Vector3(sin(a), h, cos(a)))
+	for k in 8: for c: Array in [[k, .5], [k + 1, .5], [k + 1, -.5], [k, .5], [k + 1, -.5], [k, -.5]]: p.call(c[0], c[1])
+	return s.commit()
 func _halos() -> void:
 	var l: Array = infos.glow; halos = MultiMeshInstance3D.new(); var m := MultiMesh.new(); m.transform_format = MultiMesh.TRANSFORM_3D; m.use_colors = true; m.mesh = QuadMesh.new(); m.instance_count = l.size()
 	for i in l.size(): var g: Array = l[i]; m.set_instance_transform(i, Transform3D(Basis().scaled(Vector3.ONE * float(g[1])), Vector3(g[0][0], g[0][2], -g[0][1]))); m.set_instance_color(i, Color(g[2]).srgb_to_linear())

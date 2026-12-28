@@ -147,7 +147,7 @@ const VUES := {"rebord": [Vector3(2.5, 1.35, 3.0), Vector3(1.8, .76, 2.2), 46.],
 	"brique": [Vector3(3.4, 1.55, 3.7), Vector3(3.4, 1.35, 5.), 60.], "sol": [Vector3(-2.6, 1.5, 3.9), Vector3(-2., 0., 2.6), 62.], "murvert": [Vector3(6.3, 1.5, -3.4), Vector3(8., 1.1, -3.9), 62.], "bar": [Vector3(-3.6, 1.6, 1.2), Vector3(-5.6, 1.0, .6), 60.],
 	"canape": [Vector3(5.2, 1.5, -.7), Vector3(7., .6, -2.2), 60.], "table": [Vector3(1., 1.65, 3.5), Vector3(1., .8, 1.8), 55.], "plafond": [Vector3(-1., 1.6, 2.), Vector3(1.4, 3.3, 0.), 70.], "terrasse": [Vector3(2., 1.6, -6.4), Vector3(3.2, 0., -8.6), 65.],
 	"facade": [Vector3(9.3, 1.6, -7.2), Vector3(9.3, 1.4, -5.2), 62.], "piscine": [Vector3(-4.2, 1.7, -7.4), Vector3(1.5, -.4, -12.), 65.], "rideau": [Vector3(-5.6, 1.6, -3.), Vector3(-7., 1.5, -4.7), 60.], "salon": [Vector3(-3.2, 1.75, 4.4), Vector3(4.2, 1., -3.), 68.],
-	"nuit": [Vector3(6.5, 1.8, -15.), Vector3(-2., 1.2, -5.), 68.], "comptoir": [Vector3(-4.4, 1.6, -.4), Vector3(-7.6, 1.5, -.9), 66.]}
+	"nuit": [Vector3(6.5, 1.8, -15.), Vector3(-2., 1.2, -5.), 68.], "ardoise": [Vector3(-5.6, 1.75, -2.2), Vector3(-8., 1.75, -2.35), 50.], "comptoir": [Vector3(-4.4, 1.6, -.4), Vector3(-7.6, 1.5, -.9), 66.]}
 func _audit() -> void:
 	J.joueur.visible = false; P.hud.visible = false
 	for n: String in VUES: var c := _vue(VUES[n][0], VUES[n][1], VUES[n][2]); await att(.2); await photo("t_" + n); c.queue_free()

@@ -223,6 +223,8 @@ box((DX, BYB, 2.7), (2., .14, .1), INOX, .008)
 for ix in range(5):
     for iy in (-1, 1): box((BX0+1.8+ix*3.1, by+iy*1.6, BH-.02), (2.2, .24, .03), LEDB, 0)
 light('AREA', (bx, by, BH-.08), 520, "#f0f6ff", 14, size_y=5.)
+ETIQ = []; R_E = random.Random(9); TEINTES = ["d8432f", "f0b429", "2f7fb5", "3f9a5a", "efe6d6", "8a4fa0", "e8793a", "1d1d22"]   # etiquettes : x, y, z, angle, largeur, hauteur, case de la planche, teinte ; rayon > 0 : enroulee
+def etiq(x, y, z, a, w, h, k, t, ray=0.): ETIQ.append([round(v, 4) for v in (x, y, z, a, w, h)]+[k, t, ray])
 PROD = [mat("produit%d" % i, None, c, .4) for i, c in enumerate(["#d8432f", "#f0b429", "#2f7fb5", "#3f9a5a", "#efe6d6", "#8a4fa0", "#e8793a", "#1d1d22"])]
 def etagere(x, y, L, a, rangs=5, prof=.42, dbl=True):
     s = len(STATIC); box((0, 0, .06), (L, prof*(2 if dbl else 1), .12), NOIR, .01); box((0, 0 if dbl else -prof/2+.02, .9), (L, .03, 1.7), CREM2, .004)
@@ -231,10 +233,14 @@ def etagere(x, y, L, a, rangs=5, prof=.42, dbl=True):
         for sy in ((-1, 1) if dbl else (1,)):
             y0 = sy*prof/2 if dbl else 0.; box((0, y0, z), (L, prof-.04, .022), CREM2, .003); box((0, y0+sy*(prof/2-.02), z), (L, .012, .05), ROUGE if k % 2 else VERT2, .002); t = -L/2+.05
             while t < L/2-.1:
-                w, h = R_.choice(((.09, .22), (.13, .17), (.07, .25), (.16, .12), (.10, .15))); m = R_.choice(PROD); n = R_.randint(2, 5)
+                w, h = R_.choice(((.09, .22), (.13, .17), (.07, .25), (.16, .12), (.10, .15))); m = R_.choice(PROD); n = R_.randint(2, 5); ka = R_E.randrange(0, 7) if h/w > 2 else R_E.randrange(7, 16) if h > w else R_E.randrange(16, 23); ka = R_E.randrange(23, 31) if h >= .2 else ka
                 for i in range(n):
                     if t > L/2-.12: break
-                    if R_.random() < .88: (box((t+w/2, y0+sy*(prof/2-.10), z+.012+h/2), (w*.94, .13, h), m, .012) if h < .2 else lathe((t+w/2, y0+sy*(prof/2-.10), z+.012), [(w*.40, 0), (w*.44, .01), (w*.44, h*.62), (w*.2, h*.8), (w*.18, h), (.001, h)], m, 9))
+                    if R_.random() < .88:
+                        q_ = Vector((t+w/2, y0+sy*(prof/2-.10), z+.012)); d_ = Vector((0, sy, 0)); M_ = Matrix.Translation((x, y, 0)) @ Matrix.Rotation(a, 4, "Z"); a_ = a+(P if sy > 0 else 0)
+                        if h < .2: e_ = M_ @ (q_+d_*.0658+Vector((0, 0, h/2))); etiq(*e_, a_, w*.90, h*.94, ka, TEINTES[PROD.index(m)])
+                        else: e_ = M_ @ (q_+Vector((0, 0, h*.33))); etiq(*e_, a_, 0, h*.50, ka, TEINTES[PROD.index(m)], round(w*.44+.0012, 4))
+                        (box((t+w/2, y0+sy*(prof/2-.10), z+.012+h/2), (w*.94, .13, h), m, .012) if h < .2 else lathe((t+w/2, y0+sy*(prof/2-.10), z+.012), [(w*.40, 0), (w*.44, .01), (w*.44, h*.62), (w*.2, h*.8), (w*.18, h), (.001, h)], m, 9))
                     t += w
                 t += .02
     M = Matrix.Translation((x, y, 0)) @ Matrix.Rotation(a, 4, 'Z')
@@ -246,13 +252,15 @@ with props():
         x = -32.1+i*1.22; box((x, -44.62, 1.1), (1.2, .72, 2.2), NOIR, .02); box((x, -44.25, 1.12), (1.06, .02, 1.95), VITRF, 0)
         for k in range(5):
             box((x, -44.22, .22+k*.38), (1.04, .10, .02), INOX, .002)
-            for j in range(9): lathe((x-.46+j*.115, -44.20, .23+k*.38), [(.036, 0), (.04, .01), (.04, .15), (.018, .2), (.016, .25), (.001, .25)], R_.choice(PROD+VERRES[:3]), 8)
+            for j in range(9):
+                m = R_.choice(PROD+VERRES[:3]); lathe((x-.46+j*.115, -44.20, .23+k*.38), [(.036, 0), (.04, .01), (.04, .15), (.018, .2), (.016, .25), (.001, .25)], m, 8)
+                etiq(x-.46+j*.115, -44.20, .23+k*.38+.08, P, 0, .105, 23+(i*3+k*2+j//3) % 9, TEINTES[PROD.index(m)] if m in PROD else ("1f6a30", "b85c12", "7a1526")[VERRES.index(m)], .0415)
         box((x+.5, -44.12, 1.1), (.025, .03, .7), INOX, .008)
     COL.append([[-30.3, -44.6, 1.1], [2.46, .38, 1.1], 0])
     box((-22.6, -41.4, .5), (.7, 4., 1.), VERT2, .03, seg=2); box((-22.6, -41.4, 1.03), (.84, 4.1, .06), LAMBX, .02, seg=2); COL.append([[-22.6, -41.4, .5], [.4, 2.05, .55], 0]); box((-22.6, -40.3, 1.16), (.34, .4, .18), NOIR, .03, seg=3); o = box((0, 0, 0), (.02, .36, .24), VITRF, .004); xf(o, (-22.52, -40.3, 1.36), 0, 0, -.25)
     etagere(-20.4, -41.4, 4., P/2, 5, .36, False)   # le mur de tabac, derriere la caisse
     box((-20.5, -41.4, 2.35), (.4, 4., .4), ROUGE, .03, seg=2); texte("TABAC", .3, CREM2, (-20.72, -41.4, 2.35), -P/2, .02)
-    for i in range(3): lathe((-22.75, -42.2-i*.28, 1.06), [(.09, 0), (.1, .01), (.1, .16), (.07, .19), (.001, .2)], PROD[i*2], 16)
+    for i in range(3): lathe((-22.75, -42.2-i*.28, 1.06), [(.09, 0), (.1, .01), (.1, .16), (.07, .19), (.001, .2)], PROD[i*2], 16); etiq(-22.75, -42.2-i*.28, 1.15, -P/2, 0, .12, (31, 29, 25)[i], TEINTES[i*2], .1015)
 light('AREA', (-30.3, -43.9, 1.2), 60, "#9fdcff", 4.4, (-P/2, 0, 0), size_y=1.8)
 haie(-46.6, -46.3, -9.6, -46.3, 1.3, .8, 8)
 # banc et abri devant la villa, de l'autre cote
@@ -300,7 +308,7 @@ for o in STATIC+PROPS: deplier(o)
 sol = []
 for o in SOLS:
     me = o.data; me.calc_loop_triangles(); sol += [[round(c, 3) for c in me.vertices[i].co] for t in me.loop_triangles if t.normal.z > .3 for i in t.vertices]
-json.dump({"col": COL, "glow": GLOW, "sol": sol, "rampe": RAMPE, "porte": [PX, PL, PH], "arbres": ARBRES, "axe": [[round(a, 2), round(b, 2)] for a, b in anneau(0)]}, open(OUT+"/villa.json", "w"))
+json.dump({"col": COL, "glow": GLOW, "sol": sol, "rampe": RAMPE, "porte": [PX, PL, PH], "arbres": ARBRES, "etiq": ETIQ, "axe": [[round(a, 2), round(b, 2)] for a, b in anneau(0)]}, open(OUT+"/villa.json", "w"))
 print("QUARTIER surfaces", len(STATIC), tr(STATIC), "objets", len(PROPS), tr(PROPS), "sols", len(sol)//3, "col", len(COL))
 if __name__ == "__main__" and sys.argv[1] == "apercu":
     scn.render.resolution_x, scn.render.resolution_y = 720, 405; scn.cycles.samples = 12; scn.cycles.use_denoising = True; scn.view_settings.view_transform = 'AgX'; scn.view_settings.look = 'AgX - Medium High Contrast'; scn.view_settings.exposure = .7; scn.cycles.max_bounces = 3

@@ -42,13 +42,25 @@ func monter() -> void:   # le lourd, une seule fois
 	queue = Objets.queue(); add_child(queue); queue.visible = false; ligne = Objets.piece(BoxMesh.new(), Objets.matiere("vivant", {"teinte": Color("fff6df"), "emission": .8})); ligne.visible = false; add_child(ligne)
 	for d: Array in [[Vector3(-3.4, .3, -7.2), .21, .16, true], [Vector3(4.6, .3, -6.6), .125, .43, false], [Vector3(-1.5, .1, -11.6), .21, .16, true]]: var b := Objets.ballon(d[1], d[2], d[3]); b.position = d[0]; add_child(b); ballons.append(b); b.body_entered.connect(func(_x: Node) -> void: if son != null and b.linear_velocity.length() > 1.: son.jouer("ballon", b.global_position, clampf(b.linear_velocity.length() / 6., .1, 1.))); b.contact_monitor = true; b.max_contacts_reported = 2
 	quartier = Quartier.new(self); add_child(quartier); garage = Garage.new(self); add_child(garage)
-	eau.actif = true; billard.choc.connect(func(o: Vector3, f: float) -> void: if son != null and f > .02: son.jouer("bille", o, f))
+	_ardoise(); eau.actif = true; billard.choc.connect(func(o: Vector3, f: float) -> void: if son != null and f > .02: son.jouer("bille", o, f))
 
 func _tableaux() -> void:   # aux murs du salon : les habitues, et le plongeon de l'annee derniere
 	for t: Array in [["portrait_ours", Vector3(7.980, 2.385, 1.35), Vector2(.522, .776), Vector4(.079, .02, .842, 1.)], ["portrait_chat", Vector3(7.980, 2.385, .55), Vector2(.522, .776), Vector4(.079, .02, .842, 1.)], ["plongeon", Vector3(7.970, 2.47, -2.2), Vector2(1.180, .692), Vector4(.0, .02, .96, .98)]]:
 		if not ResourceLoader.exists("res://menu/ecrans/%s.jpg" % t[0]): continue
 		var q := QuadMesh.new(); q.size = t[2]; var m := Objets.matiere("vivant", {}).duplicate() as ShaderMaterial; m.shader = load("res://decor/tableau.gdshader"); m.set_shader_parameter("image", load("res://menu/ecrans/%s.jpg" % t[0])); var c: Vector4 = t[3]; m.set_shader_parameter("cadre", Vector4(c.x, c.y * .5, c.z, minf(c.w, .98))); var o := Objets.piece(q, m); o.position = t[1]; o.rotation.y = -PI / 2; add_child(o)
 
+func _ardoise() -> void:   # la carte, a la craie, sur le mur du bar
+	var o := Vector3(-7.985, 1.80, -2.35); var bois := Objets.matiere("vivant", {"teinte": Color("5a3218"), "rug": .45})
+	for x: Array in [[Vector3(.03, .05, 1.36), Vector3(0, .475, 0)], [Vector3(.03, .05, 1.36), Vector3(0, -.475, 0)], [Vector3(.03, .90, .05), Vector3(0, 0, .655)], [Vector3(.03, .90, .05), Vector3(0, 0, -.655)], [Vector3(.05, .012, .40), Vector3(.02, -.505, .3)]]: var b := BoxMesh.new(); b.size = x[0]; var f := Objets.piece(b, bois); f.position = o + x[1]; add_child(f)
+	var t: Texture2D = await souvenirs._dessin(Vector2i(1260, 900), _craie); var q := QuadMesh.new(); q.size = Vector2(1.26, .90); var m := Objets.matiere("vivant", {}).duplicate() as ShaderMaterial; m.shader = load("res://decor/tableau.gdshader"); m.set_shader_parameter("image", t); m.set_shader_parameter("gain", 1.6); m.set_shader_parameter("mat", 1.); var e := Objets.piece(q, m); e.position = o + Vector3(.006, 0, 0); e.rotation.y = PI / 2; add_child(e)
+static func _craie(z: Control) -> void:
+	var h := RandomNumberGenerator.new(); h.seed = 4; var cr := Color(.93, .91, .84); var ja := Color(.96, .80, .42); var ro := Color(.95, .60, .56); z.draw_rect(Rect2(0, 0, 1260, 900), Color("23282a"))
+	for k in 90: var a := Vector2(h.randf() * 1260., h.randf() * 900.); z.draw_line(a, a + Vector2(h.randf_range(120, 420), h.randf_range(-60, 60)), Color(1, 1, 1, .012), h.randf_range(20, 90))   # les coups de chiffon
+	var g := Platine.police("main-feutre"); var s := Platine.police("main-stylo"); z.draw_string(Platine.police("main-pinceau"), Vector2(60, 130), "Ce soir au bar", HORIZONTAL_ALIGNMENT_LEFT, -1, 124, ja)
+	for k in 60: z.draw_line(Vector2(60 + k * 11, 160 + sin(k * .5) * 3.), Vector2(71 + k * 11, 160 + sin(k * .5 + .5) * 3.), Color(cr, h.randf_range(.5, .9)), 5.)
+	for r in Boisson.RECETTES.size(): var x := 70. + 610. * (r / 5); var y := 262. + 100. * (r % 5); z.draw_string(g, Vector2(x, y), Boisson.RECETTES[r][0], HORIZONTAL_ALIGNMENT_LEFT, 560, 66, cr if Boisson.alcoolisee(r) else Color(.66, .88, .72))
+	z.draw_string(s, Vector2(70, 800), "En vert : sans alcool", HORIZONTAL_ALIGNMENT_LEFT, -1, 66, Color(.66, .88, .72)); z.draw_string(s, Vector2(690, 800), "Crédit : demain", HORIZONTAL_ALIGNMENT_LEFT, -1, 84, ro); z.draw_line(Vector2(690, 822), Vector2(1080, 816), ro, 6.)
+	for k in 700: z.draw_circle(Vector2(h.randf() * 1260., h.randf() * 900.), h.randf_range(.6, 1.8), Color(.14, .16, .17, .8))   # la craie accroche mal
 func peupler(espece: String, tenue: Variant = null, teintes := {}) -> void:
 	if mode != null: mode.quitter()
 	var ou := Transform3D(Basis(Vector3.UP, PI + .5), Vector3(3.1, .02, -4.2)); var place: Variant = null; var vue := Vector2(PI + 2.55, -.10)
