@@ -1,0 +1,69 @@
+--- spike/game/perso.gd
++++ perso.gd (essai)
+@@ -25,7 +25,7 @@
+ const NOMS := {"tete": ["Humain", "Canard", "Chat", "Ours", "Lapin", "Cochon"], "gabarit": ["Classique", "Petit rond", "Grande perche", "Colosse", "Bon vivant", "Mini"], "nez": ["Normal", "Patate", "Très long", "Clown"], "coupe": ["Aucune", "Ras", "Banane", "Boucles", "Long", "Chignon"], "poils": ["Rien", "Chevron", "Guidon", "Barbe"], "chapeau": ["Aucun", "Casquette", "Casquette à l'envers", "Bob", "Bonnet", "Cowboy", "Haut-de-forme", "Couronne"], "lunettes": ["Aucune", "Rondes", "Soleil", "Aviateur", "Épaisses"], "haut": ["T-shirt", "Hoodie", "Veste"], "bas": ["Pantalon", "Short"], "extra": ["Rien", "Casque audio", "Chaîne"]}
+ 
+ static var bones: Array; static var parts := {}; static var mat: ShaderMaterial
+-var look := {}; var sk := Skeleton3D.new(); var mi := MeshInstance3D.new(); var tris := 0; var taille := 1.0
++var look := {}; var sk := Skeleton3D.new(); var mi := MeshInstance3D.new(); var tris := 0; var taille := 1.0; var ouvre := 0.0
+ var etat := "idle"; var vitesse := 0.0; var phase := randf() * TAU; var t := randf() * 20.0; var regard := Vector2.ZERO
+ var P := PackedVector3Array(); var C := PackedVector3Array()
+ # indices de pose
+@@ -34,9 +34,15 @@
+ static var rest := PackedVector3Array()
+ 
+ static func charger() -> void:
+-	var b := FileAccess.get_file_as_bytes("res://data/persos.bin"); var n := b.decode_s32(0)
+-	var h: Dictionary = JSON.parse_string(b.slice(4, 4 + n).get_string_from_utf8()); bones = h.bones
+ 	for r in REST: rest.append(r.normalized())
++	for e in 6: _charger(e)
++	bones = packs[0].bones
++static var packs := []
++## carrure par espece : taille, tete, mains, ecart des bras
++const ESP := [[1.0, 1.30, 1.12, .0], [.90, 1.34, 1.20, .16], [.90, 1.30, 1.05, .02], [1.44, 1.42, 1.45, .30], [1.08, 1.28, 1.12, .0], [1.02, 1.38, 1.22, .24]]
++static func _charger(e: int) -> void:
++	var parts := {}; var b := FileAccess.get_file_as_bytes("res://data/p%d.bin" % e); var n := b.decode_s32(0)
++	var h: Dictionary = JSON.parse_string(b.slice(4, 4 + n).get_string_from_utf8()); packs.append({"bones": h.bones, "parts": parts})
+ 	for k in h.parts:
+ 		var o := 4 + n + int(h.parts[k][0]); var nv := int(h.parts[k][1]); var ni := int(h.parts[k][2]); var p := {}
+ 		p.v = b.slice(o, o + nv * 12).to_vector3_array(); o += nv * 12; p.n = b.slice(o, o + nv * 12).to_vector3_array(); o += nv * 12
+@@ -52,6 +58,7 @@
+ 	return l
+ 
+ func _init(l: Dictionary) -> void:
++	var bones: Array = packs[l.tete].bones
+ 	for b in bones: sk.add_bone(b[0])
+ 	for i in bones.size():
+ 		var p: int = bones[i][1]; var o := Vector3(bones[i][2][0], bones[i][2][1], bones[i][2][2])
+@@ -64,13 +71,14 @@
+ func habiller(l: Dictionary) -> void:
+ 	look = l; var pal := PackedColorArray(); pal.resize(17); pal.fill(Color.WHITE)
+ 	var s := Color(PEAUX[l.peau]); pal[SKIN] = s; pal[LIP] = s.lerp(Color("9c3b38"), .5); pal[HAIR] = Color(CHEVEUX[l.ccheveux]); pal[TOP] = Color(TISSUS[l.chaut]); pal[TOP2] = Color("efe9df") if l.chaut != 0 else Color("2b2d36")
+-	var T: int = l.tete; var G: Array = GABARITS[l.gabarit]; taille = G[1]
++	var T: int = l.tete; var G: Array = GABARITS[l.gabarit]; G = G.duplicate(); var e: Array = ESP[T]; if T > 0: G = ["", e[0], 1.0, e[1], 0.0]
++	taille = G[1]; ouvre = e[3]; var parts: Dictionary = packs[T].parts; if T == 0: G[3] *= 1.05
+ 	if T > 0: pal[SKIN] = Color(PELAGES[T][l.peau]); pal[MUZ] = Color(MUSEAUX[T]); pal[LIP] = Color("9c3b38"); pal[HAIR] = Color(CHEVEUX[l.ccheveux])
+ 	if l.nez == 3: pal[LIP] = Color("d8262c")
+ 	pal[PINK] = Color("e58f93")
+ 	sk.scale = Vector3(G[1] * G[2], G[1], G[1] * G[2]); sk.set_bone_pose_scale(4, Vector3(G[3] / (G[1] * G[2]), G[3] / G[1], G[3] / (G[1] * G[2])))
+-	for i in [7, 13]: sk.set_bone_pose_scale(i, Vector3.ONE * 1.16)
+-	for i in [10, 16]: sk.set_bone_pose_scale(i, Vector3.ONE * 1.10)
++	for i in [7, 13]: sk.set_bone_pose_scale(i, Vector3.ONE * e[2])
++	for i in [10, 16]: sk.set_bone_pose_scale(i, Vector3.ONE)
+ 	pal[ACC] = pal[TOP].darkened(.35); pal[BOT] = Color(TISSUS[l.cbas]).darkened(.12); pal[SHOE] = Color(TISSUS[l.cshoes]); pal[DARK] = Color("18181b"); pal[WHITE] = Color("ece7de")
+ 	pal[HAT] = Color(TISSUS[l.cchapeau]); pal[HAT2] = Color(TISSUS[(l.cchapeau + 3) % 10]); pal[GLASS] = Color("181d28"); pal[METAL] = Color("dcae55"); pal[IRIS] = Color(["4a2f1c", "3d6b8c", "4f7a4a"][l.ccheveux % 3])
+ 	var coupe: String = COUPES[l.coupe]
+@@ -137,11 +145,12 @@
+ 		"coucou":
+ 			P[AR] = Vector3(-.75, .35, .25); P[FR] = Vector3(-.12 + .42 * sin(t * 9.0), 1, .15); P[HD] = Vector3(0, 0, .1); P[CR].z = -.06
+ 	P[HD] += Vector3(regard.y, regard.x, 0)
++	if etat in ["idle", "marche", "coucou"]: P[AL].x += ouvre; P[FL].x += ouvre * .35; if etat != "coucou": P[AR].x -= ouvre; P[FR].x -= ouvre * .35
+ 
+ func animer(dt: float) -> void:
+ 	_pose(dt); var k := 1.0 - exp(-dt * (16.0 if etat != "saut" else 11.0))
+ 	for i in C.size(): C[i] = C[i].lerp(P[i], k)
+-	sk.set_bone_pose_position(0, Vector3(0, .94, 0) + C[HP]); var qh := Quaternion.from_euler(C[HR]); sk.set_bone_pose_rotation(0, qh); sk.set_bone_pose_rotation(1, Quaternion.from_euler(C[SR])); sk.set_bone_pose_rotation(2, Quaternion.from_euler(C[CR]))
++	sk.set_bone_pose_position(0, Vector3(0, sk.get_bone_rest(0).origin.y, 0) + C[HP]); var qh := Quaternion.from_euler(C[HR]); sk.set_bone_pose_rotation(0, qh); sk.set_bone_pose_rotation(1, Quaternion.from_euler(C[SR])); sk.set_bone_pose_rotation(2, Quaternion.from_euler(C[CR]))
+ 	var h := Quaternion.from_euler(C[HD] * .5); sk.set_bone_pose_rotation(3, h); sk.set_bone_pose_rotation(4, h)
+ 	for m in 4:   # bras G, bras D, jambe G, jambe D
+ 		var j := m * 2; var a := C[AL + j].normalized(); var f := C[AL + j + 1].normalized(); var bi := 5 + (m % 2) * 3 if m < 2 else 0

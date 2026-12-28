@@ -1,6 +1,6 @@
 # Étape 1 : la première soirée
 
-Statut : en attente de validation.
+Statut : validé le 28 décembre 2026, puis complété le même jour avec les demandes suivantes : fumer, plus de jeux, personnages arrondis avec une vraie carrure par animal, eau refaite, voix qui dépend de la distance.
 Légende : **[choisi]** = décidé par le porteur du projet. **[proposé]** = choix de conception, modifiable.
 
 ## Pourquoi
@@ -8,9 +8,9 @@ Légende : **[choisi]** = décidé par le porteur du projet. **[proposé]** = ch
 Se retrouver en ligne entre potes, dans un jeu où on est vraiment « chez soi », pour discuter et déconner. Les mini-jeux sont le prétexte, pas le but. **[choisi]**
 
 Le jeu complet se fait en trois étapes **[proposé]** :
-1. **La première soirée** (ce document) : un logement qu'on meuble, des invités, un bar, deux tables de jeu.
+1. **La première soirée** (ce document) : un logement qu'on meuble, des invités, un bar, de quoi fumer, cinq jeux.
 2. **Le quartier** : les maisons dans une rue, voiture et moto, station-service, night shop.
-3. **La suite** : billard, fléchettes, plus de cosmétiques, construction des murs.
+3. **La suite** : construction des murs, plus de cosmétiques, plus de jeux.
 
 ## C'est réussi si
 
@@ -27,7 +27,7 @@ Le jeu complet se fait en trois étapes **[proposé]** :
 
 ## Hors de cette étape
 
-Quartier, véhicules, magasins, billard, construction des murs, version téléphone, mise en vente sur Steam, parties avec des inconnus, achats en argent réel.
+Quartier, véhicules, magasins, construction des murs, version téléphone, mise en vente sur Steam, parties avec des inconnus, achats en argent réel.
 
 ## Le parcours
 
@@ -35,7 +35,7 @@ Quartier, véhicules, magasins, billard, construction des murs, version téléph
 2. **Seul chez soi** : on meuble, on change de tenue devant le miroir, on s'entraîne au blackjack.
 3. **Inviter** : on ouvre la porte d'entrée et on invite des amis depuis la liste d'amis Steam.
 4. **Arriver** : l'invité apparaît sur le palier et sonne. L'hôte ou un invité déjà présent ouvre.
-5. **La soirée** : bar, tables, canapé, musique, bêtises.
+5. **La soirée** : bar, clope en terrasse, tables, billard, canapé, musique, bêtises.
 6. **Partir** : on ressort par la porte et on se retrouve chez soi. Si l'hôte quitte, tout le monde est prévenu puis renvoyé chez soi.
 
 ## Ce que contient l'étape 1
@@ -61,7 +61,7 @@ On peut en changer quand on veut. L'aménagement de chaque logement est gardé s
 
 - Réservé au propriétaire, porte fermée et sans invités.
 - Vue libre. On choisit dans un catalogue, on pose, on tourne, on déplace, on supprime, on annule. Accroche aux murs, aux sols et aux dessus de meubles.
-- Environ 60 objets **[proposé]** : assises, tables, rangements, lits, luminaires, tapis, plantes, tableaux, cuisine, bar, jukebox, table de poker, table de blackjack.
+- Environ 60 objets **[proposé]** : assises, tables, rangements, lits, luminaires, tapis, plantes, tableaux, cuisine, bar, jukebox, cendrier, table de poker, table de blackjack, billard, cible de fléchettes, table à dés.
 - Chaque meuble existe en plusieurs couleurs. Murs et sols ont chacun une douzaine de finitions, choisies pièce par pièce.
 - Tous les meubles sont gratuits à cette étape.
 - Les lampes posées éclairent vraiment la pièce. En quittant le mode déco, la lumière se recalcule en quelques secondes derrière un écran « On allume les lumières... ».
@@ -70,6 +70,9 @@ On peut en changer quand on veut. L'aménagement de chaque logement est gardé s
 ### Personnages **[choisi : drôles, tailles non standard, animaux, beaucoup de cosmétiques]**
 
 - On repart du vestiaire de la scène test : humain, canard, chat, ours, lapin, cochon ; six gabarits ; nez, coupes, moustaches, chapeaux, lunettes, tenues, accessoires.
+- **Formes rondes et souples** : épaules tombantes, membres épais qui s'affinent, grosses mains, vêtements qui plissent. Plus aucune épaule carrée ni bras en tube. **[choisi]**
+- **Chaque animal a sa carrure** : l'ours est massif et dépasse tout le monde, le cochon est ventru, le canard petit avec un gros derrière et des pattes courtes, le lapin long et fin, le chat mince. **[choisi]** Le gabarit s'applique par-dessus : un petit ours reste plus large qu'un petit chat. **[proposé]**
+- Référence visuelle : les images de `spike/essai-rond/`. **[proposé]**
 - À améliorer : mouvements plus souples, vêtements plus détaillés, visages qui réagissent (parler, rire, cligner des yeux). La bouche bouge avec la voix.
 - À ajouter : trois animaux (grenouille, chien, pigeon) et assez de pièces pour atteindre environ 80 cosmétiques.
 - Une base large est gratuite. Une vingtaine de pièces rares s'achètent avec les jetons.
@@ -77,8 +80,11 @@ On peut en changer quand on veut. L'aménagement de chaque logement est gardé s
 
 ### Se parler
 
-- Voix intégrée, plus forte quand on se rapproche. Les joueurs assis à la même table s'entendent parfaitement.
-- Micro ouvert ou touche à maintenir, au choix. On peut couper ou régler chaque personne.
+- Voix intégrée, de proximité, comme dans la vraie vie. **[choisi]**
+- Jusqu'à 2 m, on entend parfaitement. **[choisi]** Au-delà, ça baisse vite **[proposé, à régler à l'oreille]** : environ la moitié du niveau à 3 m, un tiers à 4 m, un huitième à 8 m, puis plus rien à 15 m. Quelqu'un au bar s'entend donc moins bien depuis le canapé.
+- Seule la distance compte, y compris à une table. La voix vient de la bonne direction, et un mur l'étouffe. **[proposé]**
+- La distance se mesure entre les personnages, pas depuis la caméra.
+- Touche à maintenir par défaut, micro ouvert au choix. Le micro ouvert demande un casque, sinon les autres s'entendent en écho. On peut couper ou régler chaque personne.
 - Un chat écrit simple pour ceux qui n'ont pas de micro.
 
 ### Le bar **[choisi : un pote fait le barman]**
@@ -90,6 +96,15 @@ On peut en changer quand on veut. L'aménagement de chaque logement est gardé s
 - On clique sur les ingrédients dans la scène, et on maintient pour verser. Un mauvais ingrédient ou un mauvais dosage donne un cocktail raté : buvable, mais il fait grimacer. Pas de chronomètre. **[proposé]**
 - Boire de l'alcool fait tituber le personnage et donne le hoquet, de plus en plus. L'eau et le temps font redescendre. L'effet sur la caméra est léger et peut être coupé.
 - Le stock est illimité à cette étape. Le night shop lui donnera un sens à l'étape 2.
+
+### Fumer **[choisi : cigarettes et cigares dès cette étape]**
+
+- Un paquet et une boîte à cigares se posent dans le logement, comme un meuble. On se sert, on allume, on tire une bouffée, on tapote la cendre, on écrase.
+- On peut tendre son briquet : deux personnages proches s'allument l'un l'autre.
+- Le bout rougit à chaque bouffée et la fumée reste discrète. Maintenir la touche fait des ronds de fumée.
+- Une cigarette dure environ 3 minutes, un cigare environ 10. On peut fumer en jouant, en buvant et en parlant. **[proposé]**
+- Marques inventées uniquement. Aucun effet positif sur le personnage ni bonus. Tout le tabac se désactive par un seul réglage, en prévision d'une vente. **[proposé]**
+- Le stock est illimité à cette étape, comme le bar.
 
 ### Jetons
 
@@ -111,6 +126,13 @@ On peut en changer quand on veut. L'aménagement de chaque logement est gardé s
 - De 1 à 5 joueurs, contre un croupier automatique, donc jouable seul.
 - Six jeux de cartes, le croupier s'arrête à 17, blackjack payé 3 pour 2. Tirer, rester, doubler, séparer une fois. Pas d'assurance.
 - Mises de 10 à 200.
+
+### Billard, fléchettes, dés menteurs **[choisi : plus de jeux ; ces trois-là sont proposés]**
+
+- **Billard** : jeu de la 8, à deux ou en deux équipes. On vise à la souris, on dose la force en reculant la queue. Les autres peuvent regarder, commenter et s'accouder.
+- **Fléchettes** : 301, de 1 à 4 joueurs, fin libre. La main tremble un peu, et beaucoup plus après quelques verres.
+- **Dés menteurs** : de 2 à 6 joueurs, cinq dés chacun sous un gobelet. On annonce, on bluffe, on crie « menteur ». C'est le jeu qui fait le plus parler pour le moins de travail.
+- Ces trois jeux se jouent pour rire ou avec une mise égale pour tous, de 0 à 200 jetons.
 
 ### Bêtises physiques
 
@@ -138,6 +160,7 @@ Verres, bouteilles, coussins et ballon peuvent être pris, posés et lancés. On
 
 - Décors, meubles et personnages fabriqués par script, comme dans la scène test. Aucun achat prévu, pas de date limite.
 - L'ambiance de la scène test est le niveau visuel minimum attendu.
+- **L'eau de la piscine est refaite** : turquoise, claire, éclairée par des lampes sous l'eau, avec le carrelage visible au fond et des reflets calmes. Plus de filet blanc à la surface. **[choisi]** Référence : `spike/essai-rond/3-piscine.jpg`.
 - Musiques et bruitages : uniquement libres de droits pour un usage commercial, ou créés pour le jeu. Le jukebox joue la même chose pour tout le monde.
 - Pour la première version jouable, environ 25 meubles et les cosmétiques existants suffisent. Les 60 et 80 sont la cible de fin d'étape.
 
@@ -178,24 +201,26 @@ L'hôte calcule la lumière et l'envoie aux invités avec la description du loge
 
 ## Deux paris à vérifier avant tout le reste
 
-1. **Connexion Steam entre deux PC réels** chez deux personnes différentes. L'identifiant de test gratuit de Valve (480) pourrait limiter les invitations. Plan B : payer dès maintenant les 100 $ d'inscription du jeu, avec l'accord du porteur du projet.
+1. **Connexion et voix par Steam entre deux PC réels**, chez deux personnes différentes. L'identifiant de test gratuit de Valve (480) pourrait limiter les invitations. Plan B : payer dès maintenant les 100 $ d'inscription du jeu, avec l'accord du porteur du projet.
 2. **Recalcul de la lumière** d'un logement meublé avec un rendu proche de la scène test, côte à côte sur les mêmes points de vue. Viser 10 secondes sur le portable, accepter jusqu'à 30. Au-delà, ou si les ombres sont tachées, plan B : lumière fixe du logement vide, ombres douces sous les meubles et halos autour des lampes.
 
 ## Ordre de construction **[proposé]**
 
 0. Mesure de la scène test sur le portable.
-1. Les deux paris ci-dessus.
-2. Chez soi, seul : logement, mode déco, vestiaire, sauvegarde.
-3. À plusieurs : invitation, déplacements, voix, gestes, objets lancés.
-4. Le bar.
-5. Le blackjack, puis le poker, puis les jetons et la plonge.
-6. Une vraie soirée test, puis corrections.
+1. **Se voir et s'entendre** : la villa, les nouveaux personnages, la nouvelle eau, deux PC reliés, la voix de proximité. Les deux paris se jouent ici.
+2. **Chez soi** : les trois logements, mode déco, vestiaire, sauvegarde.
+3. **Inviter** : sonnette, gestes, objets lancés, chat écrit, départ de l'hôte.
+4. **Le bar et la fumette.**
+5. **Les jeux** : jetons et plonge, blackjack, poker, dés menteurs, fléchettes, billard.
+6. **Une vraie soirée test**, puis corrections.
+
+La voix passe en premier parce qu'elle se teste à deux, en même temps que la connexion.
 
 Chaque palier donne une version jouable.
 
 ## Vérification
 
-- Règles du poker, du blackjack et des jetons : tests automatiques, dont tapis multiples, égalités et déconnexions.
+- Règles du poker, du blackjack, des dés, des fléchettes, du billard et des jetons : tests automatiques, dont tapis multiples, égalités et déconnexions.
 - Réseau : plusieurs copies du jeu sur une machine, avec retard et pertes simulés.
 - Cartes cachées : un test vérifie qu'elles ne sont jamais envoyées aux autres joueurs.
 - Performance : le test de la touche B, sur un logement rempli au maximum et 8 personnages.
