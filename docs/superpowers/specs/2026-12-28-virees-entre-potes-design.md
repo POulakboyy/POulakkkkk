@@ -8,10 +8,11 @@ Les décisions marquées **[demandé]** viennent du porteur du projet. Celles ma
 
 Rouler à moto ou en voiture avec ses potes, se voir en direct, se rejoindre, se lancer de petits défis, organiser des sorties, et garder les statistiques de chaque trajet. **[demandé]**
 
-Liberty Rider fait déjà le partage de position et les itinéraires. Ce qui doit distinguer Virée :
+Liberty Rider fait déjà le partage de position et les itinéraires. L'ambition : un Waze amélioré pour une communauté qui aime rouler et veut s'entraider. **[demandé]** Ce qui doit distinguer Virée :
 
 1. le groupe de potes : se voir, se rejoindre, se défier, partir ensemble ;
-2. la station habituelle, proposée toute seule dès qu'on planifie un trajet qui passe par là. Waze n'accepte qu'un arrêt par trajet, ajouté à la main.
+2. la station habituelle, proposée toute seule dès qu'on planifie un trajet qui passe par là. Waze n'accepte qu'un arrêt par trajet, ajouté à la main ;
+3. les infos sur les virages et l'état des routes, partagées entre gens qui roulent. Elles restent utiles longtemps, même avec peu d'utilisateurs.
 
 **C'est réussi si** une bande de 3 à 10 potes fait une sortie complète avec l'appli, sans trou dans leur tracé et sans avoir à toucher le téléphone en roulant.
 
@@ -19,7 +20,7 @@ Liberty Rider fait déjà le partage de position et les itinéraires. Ce qui doi
 
 ## Périmètre
 
-**Dans la première version :** suivi de trajet, bilan et statistiques, points, groupes, carte en direct, rejoindre un pote, planificateur avec arrêts habituels, sorties, défis.
+**Dans la première version :** suivi de trajet, bilan et statistiques, points, groupes, carte en direct, rejoindre un pote, planificateur avec arrêts habituels, signalements, sorties, défis.
 
 **Pas dans la première version :**
 
@@ -29,7 +30,7 @@ Liberty Rider fait déjà le partage de position et les itinéraires. Ce qui doi
 | Détection de chute | Peu fiable, elle donnerait une fausse sécurité |
 | CarPlay | Demande l'accord d'Apple ; à faire ensuite, sans rien bloquer d'ici là |
 | Publication sur Android | Le code la permet ; à adapter et tester dans un second temps |
-| Messagerie, photos, communauté publique, radars, abonnement | Hors de l'idée de départ |
+| Messagerie, photos, profils publics, commentaires libres, abonnement | Hors de l'idée de départ, et à modérer |
 
 **Jamais :** de points, de défi ou de classement fondés sur la vitesse. La règle 1.4.5 d'Apple permet de refuser les applis dont les défis poussent à prendre des risques.
 
@@ -101,6 +102,44 @@ La proposition se fait en planifiant, jamais en roulant. À chaque calcul d'itin
 
 « Toujours l'ajouter » la met d'office dans les prochains trajets, avec un bouton pour la retirer. Elle est placée au bon endroit entre les autres arrêts.
 
+### Signalements
+
+**Trois familles [demandé] :**
+
+| Famille | Exemples | Durée de vie sans confirmation |
+|---|---|---|
+| Virage et route | virage qui se referme, mauvais revêtement, belle route | permanente, jusqu'à contradiction |
+| Danger | gravillons, gasoil, trou, animaux, accident | 3 h (accident), 3 jours (gravillons, gasoil, animaux), 30 jours (trou) |
+| Contrôle | police, radar mobile, radar fixe | 45 min (police), 2 h (radar mobile), permanente (radar fixe) |
+
+**Signaler sans se mettre en danger [proposé].** L'écran de route a deux très gros boutons, utilisables avec des gants si le téléphone est sur un support :
+
+- **Attention** envoie tout de suite un danger à cet endroit ;
+- **Contrôle** envoie tout de suite un contrôle.
+
+Le détail (gravillons, virage qui se referme, radar ou police) se précise à l'arrêt suivant. Téléphone en poche, on ajoute ses signalements après coup, en touchant le tracé du bilan.
+
+**Être prévenu.** Annonce vocale dans le casque, environ 10 s avant, même téléphone verrouillé ou avec Waze devant : « Gravillons dans 200 mètres ». Seulement dans le bon sens de circulation. Chaque famille peut être coupée. « Belle route » n'est pas annoncée : elle s'affiche sur la carte et dans le planificateur.
+
+**Fiabilité.** Chacun peut confirmer, ou toucher « Plus là ». Deux avis contraires de personnes différentes masquent le signalement. 20 signalements au plus par jour et par personne. Aucun texte libre, donc rien à modérer à la main.
+
+**Qui voit quoi.** Les signalements sont visibles par tous les utilisateurs de l'appli, sans le nom de l'auteur. Les positions et les statistiques restent réservées aux groupes.
+
+**Radars et police selon le pays.** Cette famille ne s'active que dans les pays d'une liste autorisée, d'après la position ; ailleurs, ni boutons, ni affichage, ni annonce. Au lancement : **Belgique et Pays-Bas**.
+
+| Pays | Règle trouvée le 28 décembre 2026, à revérifier avant publication |
+|---|---|
+| Belgique | Applis communautaires autorisées ; seuls les détecteurs d'ondes sont interdits ([SPF Mobilité](http://mobilit.belgium.be/fr/faq/la-recidive-sapplique-lusage-dun-detecteur-de-radar-puis-je-utiliser-mon-coyote)) |
+| Pays-Bas | Autorisées, selon l'ANWB (source indirecte) |
+| France | Emplacement exact des radars interdit ; le signalement de certains contrôles peut être bloqué (Code de la route, L130-11) |
+| Allemagne, Luxembourg | Usage interdit au conducteur, avec une exception partielle au Luxembourg ([ADAC](https://www.adac.de/verkehr/recht/verkehrsvorschriften-deutschland/radarwarner/)) |
+
+Apple interdit d'afficher les contrôles d'alcoolémie non publiés par la police (règle 1.4.4). L'appli ne propose donc que « contrôle », sans jamais en préciser le motif. Virages et dangers fonctionnent dans tous les pays.
+
+**Données de départ.** Les radars fixes sont repris d'OpenStreetMap, à la couverture inégale. Les signalements de Waze ne sont pas repris.
+
+**Limite connue.** La police en direct n'est fiable qu'avec beaucoup d'utilisateurs au même endroit. Au début, Waze restera meilleur sur ce point.
+
 ### Sorties
 
 Dans l'onglet Potes, par groupe : titre, lieu et heure de rendez-vous, trajet planifié (facultatif), réponses oui, peut-être ou non. Rappel une heure avant. Le jour J, **Démarrer avec le groupe** lance le trajet, partagé avec ce groupe et rattaché à la sortie.
@@ -137,12 +176,16 @@ Tous les seuils sont des réglages de départ **[proposé]**, regroupés à un s
 | Chaque km | 1 |
 | Km sur une route jamais faite | +1 |
 | Km sinueux | +1 |
-| Sortie en groupe (au moins deux membres partis pour la même sortie) | total × 1,2 |
+| Sortie en groupe (au moins deux membres partis pour la même sortie) | points de route × 1,2 |
+| Signaler un virage ou une route **[demandé : plus de points]** | +10 |
+| Signaler un danger ou un contrôle | +5 |
+| Chaque confirmation de mon signalement par quelqu'un d'autre | +2, jusqu'à +10 |
 
-- Au-delà de 400 km dans la journée, plus aucun point : l'appli ne doit pas récompenser la fatigue.
+- Au-delà de 400 km dans la journée, plus aucun point de route : l'appli ne doit pas récompenser la fatigue.
 - **Route jamais faite :** la carte est découpée en cases d'environ 50 m ; un km est neuf si ses cases et leurs voisines n'ont jamais été traversées. Calcul fait sur le téléphone, à partir de ses propres trajets.
 - **Km sinueux :** d'après la forme du tracé (somme des changements de direction par km), jamais d'après la façon de prendre le virage. Les demi-tours, ronds-points et rues de ville ne doivent pas compter comme sinueux.
-- Les points sont calculés sur le téléphone. Tricher est possible ; entre potes, c'est accepté.
+- **Signalements :** 10 au plus rapportent des points par jour, et deux avis contraires annulent les points. Signaler au hasard ne paie pas. Ces points sont comptés par le serveur.
+- Les points de route sont calculés sur le téléphone. Tricher est possible ; entre potes, c'est accepté.
 
 ## Vie privée
 
@@ -154,9 +197,10 @@ Tous les seuils sont des réglages de départ **[proposé]**, regroupés à un s
 | Arrêts habituels | Téléphone | Moi, sauf quand j'en mets un dans un trajet partagé |
 | Position en direct | Transmise, **jamais enregistrée** sur le serveur | Les groupes choisis au départ |
 | Résumé du trajet (date, véhicule, km, durée, moyenne, points) | Serveur | Les groupes choisis au départ ; les totaux de points et de défis, tous mes groupes |
+| Signalements | Serveur, avec leur auteur | Tout le monde, sans l'auteur |
 | Trajets planifiés partagés, sorties, défis | Serveur | Le groupe |
 
-- **Zones privées :** domicile et autres lieux, 300 m de rayon, centre légèrement décalé pour ne pas trahir l'adresse. À l'intérieur, aucune position n'est transmise ; les potes voient « position masquée ». L'appli propose d'en créer une avant le premier partage.
+- **Zones privées :** domicile et autres lieux, 300 m de rayon, centre légèrement décalé pour ne pas trahir l'adresse. À l'intérieur, aucune position ni aucun signalement n'est transmis ; les potes voient « position masquée ». L'appli propose d'en créer une avant le premier partage.
 - **Trajet partagé qui commence, finit ou passe dans une zone privée :** cette partie est coupée sur le téléphone avant l'envoi. Le groupe voit « départ masqué » et le reste du tracé.
 - Un trajet roulé sans partage n'envoie aucun résumé et ne compte pas pour les défis.
 - Les tracés suivent la sauvegarde iPhone. Sans sauvegarde, ils sont perdus avec le téléphone : l'appli le dit.
@@ -182,17 +226,18 @@ Chaque lot a son propre plan et donne une appli utilisable.
 1. **Rouler seul :** suivi, bilan, pointe, statistiques, points. Sans serveur ni compte.
 2. **Potes en direct :** compte, groupes, partage, zones privées, rejoindre.
 3. **Planifier :** arrêts, arrêts habituels, ouverture dans Plans et Waze.
-4. **Sorties et défis.**
+4. **Signalements :** virages, dangers, contrôles, annonces vocales.
+5. **Sorties et défis.**
 
 **À fournir par le porteur du projet :** un compte Expo (gratuit, 15 compilations iPhone comprises) et un compte développeur Apple (99 $ par an) pour installer le lot 1 sur un iPhone ; un projet Supabase et une clé openrouteservice à partir des lots 2 et 3.
 
-**Installation chez les potes :** par TestFlight, l'outil de test d'Apple, avec un lien. Aucune publication publique n'est nécessaire. Les versions de test expirent au bout de 90 jours : il faut en renvoyer une avant.
+**Installation chez les potes :** par TestFlight, l'outil de test d'Apple, avec un lien. Aucune publication publique n'est nécessaire à ce stade. Ouvrir l'appli à toute la communauté demandera de la publier sur l'App Store, une fois les cinq lots éprouvés entre potes. Les versions de test expirent au bout de 90 jours : il faut en renvoyer une avant.
 
 **Vérification.** Calculs : tests automatiques. Écrans : captures dans un navigateur. Suivi en poche, batterie, notifications et qualité du GPS : uniquement sur un vrai iPhone, en roulant. Un lot n'est annoncé « terminé » qu'après cet essai. Objectif batterie : moins de 10 % par heure, écran éteint.
 
 ## Question ouverte
 
-**Y a-t-il des potes sur Android dans la bande ?** Par défaut, la première version est réservée à l'iPhone. Si oui, Android et une deuxième façon de se connecter entrent dans le lot 2. Le lot 1 est identique dans les deux cas.
+**Y a-t-il des potes sur Android dans la bande ?** Par défaut, la première version est réservée à l'iPhone. Si oui, Android et une deuxième façon de se connecter entrent dans le lot 2. Le lot 1 est identique dans les deux cas. Pour une vraie communauté, Android deviendra de toute façon nécessaire.
 
 ## Laissé au constructeur
 
