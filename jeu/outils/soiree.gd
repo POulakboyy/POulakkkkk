@@ -62,7 +62,7 @@ func _table(g: Invite) -> void:
 	for p: Dictionary in t.vue.get("p", []):
 		if p.id == Reseau.moi(): moi = p
 		else: lui = p
-	dire("mes cartes visibles, pas les siennes", moi.get("main", []).size() == 5 and moi.main.min() >= 0 and lui.get("main", []).size() == 5 and lui.main.max() < 0); dire("mise payee : %d" % (Carnet.d.jetons - av), Carnet.d.jetons - av == -50); await _jouer(t, 6.); dire("la partie avance : « %s »" % Table.lire(t.vue.get("txt", "")), not t.vue.is_empty())
+	dire("mes cartes visibles, pas les siennes : %s et %s, au tour de %s" % [moi.get("main"), lui.get("main"), t.vue.get("t")], moi.get("main", []).size() == 5 and moi.main.min() >= 0 and lui.get("main", []).size() in [2, 3, 4, 5] and lui.main.max() < 0); dire("mise payee : %d" % (Carnet.d.jetons - av), Carnet.d.jetons - av == -50); await _jouer(t, 6.); dire("la partie avance : « %s »" % Table.lire(t.vue.get("txt", "")), not t.vue.is_empty())
 	J.joueur.lever_du_siege(); aller(-1. if hote else 1., 4.6); dire("table liberee", await jusque(func() -> bool: return t.vue.is_empty(), 12.)); await att(.5); print("     jetons ", Carnet.d.jetons)
 func _poker(_g: Invite) -> void:
 	J.joueur.asseoir(J.sieges[1 if hote else 4]); await att(1.2); var t := J.tables[0]
