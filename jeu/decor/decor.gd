@@ -10,11 +10,12 @@ func _init() -> void:
 	var b := FileAccess.get_file_as_bytes(DOS + "villa.bin"); var n := b.decode_s32(0); var h: Dictionary = JSON.parse_string(b.slice(4, 4 + n).get_string_from_utf8())
 	infos = JSON.parse_string(FileAccess.get_file_as_string(DOS + "villa.json"))
 	for k: String in ["surf", "obj_mat", "obj_mod"]:
-		var mi := MeshInstance3D.new(); mi.name = k; mi.mesh = maille(b, 4 + n + int(h[k].o), int(h[k].nv), int(h[k].ni), k == "surf"); mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		var m := ShaderMaterial.new(); m.shader = load("res://decor/mur.gdshader" if k == "surf" else "res://decor/objet.gdshader"); var t := "mod" if k == "obj_mod" else "mat"
 		m.set_shader_parameter("ta", Textures.lire(t + "_a")); m.set_shader_parameter("tb", Textures.lire(t + "_b"))
 		if k == "surf": m.set_shader_parameter("lum", Textures.lire("lum")); m.set_shader_parameter("dir", Textures.lire("dir"))
-		m.set_shader_parameter("nuance", NUANCES); reflets(m); mi.material_override = m; add_child(mi); materiaux.append(m); murs.append(m)
+		m.set_shader_parameter("nuance", NUANCES); reflets(m); materiaux.append(m); murs.append(m)
+		for c: String in h:
+			if c.begins_with(k + "_"): var mi := Objets.piece(maille(b, 4 + n + int(h[c].o), int(h[c].nv), int(h[c].ni), k == "surf", true, Allege.niveaux("villa", c)), m); mi.name = c; add_child(mi)
 	_collisions(); _ciel(); vallee = Vallee.new(); add_child(vallee)
 
 static func reflets(m: ShaderMaterial) -> void:
@@ -23,7 +24,7 @@ static func reflets(m: ShaderMaterial) -> void:
 
 static func couleurs(c: PackedByteArray) -> PackedColorArray:   # octets -> couleurs, par le convertisseur d'images : cent fois plus vite qu'une boucle
 	var n := c.size() / 4; var h := ceili(n / 1024.); var x := c.duplicate(); x.resize(1024 * h * 4); var i := Image.create_from_data(1024, h, false, Image.FORMAT_RGBA8, x); i.convert(Image.FORMAT_RGBAF); return i.get_data().slice(0, n * 16).to_color_array()
-func maille(b: PackedByteArray, o: int, nv: int, ni: int, surf: bool, cartes := true) -> ArrayMesh:
+func maille(b: PackedByteArray, o: int, nv: int, ni: int, surf: bool, cartes := true, lods := {}) -> ArrayMesh:
 	var a := []; a.resize(Mesh.ARRAY_MAX)
 	var p := [o]; var prendre := func(t: int) -> PackedByteArray: var r := b.slice(p[0], p[0] + nv * t); p[0] += nv * t; return r
 	a[Mesh.ARRAY_VERTEX] = prendre.call(12).to_vector3_array(); a[Mesh.ARRAY_NORMAL] = prendre.call(12).to_vector3_array(); a[Mesh.ARRAY_TANGENT] = prendre.call(16).to_float32_array(); a[Mesh.ARRAY_TEX_UV] = prendre.call(8).to_vector2_array()
@@ -35,7 +36,9 @@ func maille(b: PackedByteArray, o: int, nv: int, ni: int, surf: bool, cartes := 
 		elif absi(z - 176) < 5 and absi(y - 98) < 5 and absi(x - 42) < 9: x = 24; y = 56; z = 104
 		col[i] = Color8(x, y, z, c[k + 3])
 	a[Mesh.ARRAY_COLOR] = col; a[Mesh.ARRAY_CUSTOM0] = prendre.call(4 if surf else 16).to_float32_array(); var f := (Mesh.ARRAY_CUSTOM_R_FLOAT if surf else Mesh.ARRAY_CUSTOM_RGBA_FLOAT) << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT
-	var ix := b.slice(p[0], p[0] + ni * 4).to_int32_array(); a[Mesh.ARRAY_INDEX] = ix if surf or not cartes else _debarrasser(a[Mesh.ARRAY_VERTEX], ix, a[Mesh.ARRAY_CUSTOM0]); var m := ArrayMesh.new(); m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a, [], {}, f); return m
+	var ix := b.slice(p[0], p[0] + ni * 4).to_int32_array(); a[Mesh.ARRAY_INDEX] = ix if surf or not cartes else _debarrasser(a[Mesh.ARRAY_VERTEX], ix, a[Mesh.ARRAY_CUSTOM0]); var m := ArrayMesh.new()
+	for e: float in (lods if cartes else {}): lods[e] = _debarrasser(a[Mesh.ARRAY_VERTEX], lods[e], a[Mesh.ARRAY_CUSTOM0])
+	m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a, [], lods, f); return m
 
 func _debarrasser(v: PackedVector3Array, ix: PackedInt32Array, mt: PackedFloat32Array) -> PackedInt32Array:   # cartes et jetons figes sur les tapis : les vrais les remplacent
 	var pose := PackedByteArray(); pose.resize(v.size())

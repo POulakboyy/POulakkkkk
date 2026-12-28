@@ -213,7 +213,7 @@ func _tableau() -> void:   # la photo de groupe, puis le tableau de liege
 	P.hud.visible = false; J.renvoyer_les_habitues(); await poser_a(-6., -3.8, 0.); _cam(Vector3(.55, 1.42, 3.55), Vector3(.6, 1.42, 4.98), 52.); await photo("ta_liege")
 func _temps() -> void:   # combien coute chaque morceau du decor, en rendu logiciel : seules les proportions comptent
 	P.hud.visible = false; await poser_a(-6.5, -4., 0.); _cam(Vector3(-2.6, 1.9, 2.6), Vector3(5.2, .9, -2.2), 72.); await photo("no_0"); RenderingServer.render_loop_enabled = true; for k in 2: await RenderingServer.frame_post_draw
-	for x: Array in [["tout", null], ["sans quartier", J.quartier], ["sans maison", J.maison], ["sans eau", J.eau], ["sans surf", J.decor.get_node("surf")], ["sans obj_mat", J.decor.get_node("obj_mat")], ["sans obj_mod", J.decor.get_node("obj_mod")], ["sans gens", J.joueur]]:
+	for x: Array in [["tout", null], ["sans quartier", J.quartier], ["sans maison", J.maison], ["sans eau", J.eau], ["sans decor", J.decor], ["sans gens", J.joueur]]:
 		if x[1] != null: x[1].visible = false
 		await RenderingServer.frame_post_draw; var t := Time.get_ticks_msec(); await RenderingServer.frame_post_draw; print("  %s : %d ms, %d objets, %d triangles" % [x[0], Time.get_ticks_msec() - t, RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_OBJECTS_IN_FRAME), RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME)])
 		if x[1] != null: x[1].visible = true

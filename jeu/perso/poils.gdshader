@@ -10,7 +10,7 @@ void vertex() {   // chaque couche decoupe la meme touffe un peu plus haut ; les
 }
 void fragment() {
 	float px = length(fwidth(rp)) * finesse, f = smoothstep(.02, .10, px);   // au loin, les brins se fondent au lieu de scintiller
-	float t = texture(fil, rp * finesse).r; if (t < h * mix(.92, .75, f)) discard;
+	float t = texture(fil, rp * finesse).r; float co = t - h * mix(.92, .75, f); if (h > .001) { ALPHA = clamp(co / max(fwidth(t) * 1.4, .004) + .5, 0., 1.); ALPHA_SCISSOR_THRESHOLD = .5; ALPHA_ANTIALIASING_EDGE = .3; ALPHA_TEXTURE_COORDINATE = rp.xy * finesse * 64.; }
 	float w = clamp(fwidth(mo.x) * .8, .03, .5); float k = smoothstep(.5 - w, .5 + w, mo.x + (t - .5) * .10); vec3 al = mix(pal[sl.x], pal[sl.y], k).rgb; float v = texture(fil, rp * finesse * .23 + .41).r;
 	vec3 N = normalize(wn), V = normalize(CAMERA_POSITION_WORLD - wp); float nv = clamp(dot(N, V), 0., 1.); al *= mix(mix(.42, .80, f), mix(1.10, .98, f), h) * (.80 + .5 * v);
 	vec3 e = irr(la, lb, lc, normalize(N + V * .25)) * mo.y; e += phares(wp, N) * .8; if (fete.w > .01) e = e * tamise() + facettes(wp, N) * eclat; vec3 T = normalize(N + vec3(0., -.7, 0.)); vec3 D = normalize(vec3(dot(vec3(la.y, lb.y, lc.y), LUMI), dot(vec3(la.z, lb.z, lc.z), LUMI), dot(vec3(la.w, lb.w, lc.w), LUMI)) + projecteur_dir * dot(projecteur, LUMI) + vec3(0., .02, 0.)); float th = dot(T, normalize(D + V)); float br = pow(max(1. - th * th, 0.), 14.) * h;

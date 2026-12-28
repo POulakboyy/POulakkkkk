@@ -9,7 +9,7 @@ func _init(j: Jeu) -> void:
 	for k: String in h:
 		if int(h[k].ni) == 0: continue
 		var m := ms if k == "surf" else mo; if k.begins_with("obj_mod"): mp = _matiere("objet", "mod") if mp == null else mp; m = mp
-		var i := Objets.piece(decor.maille(b, 4 + n + int(h[k].o), int(h[k].nv), int(h[k].ni), k == "surf", false), m); add_child(i); morceaux.append(i)
+		var i := Objets.piece(decor.maille(b, 4 + n + int(h[k].o), int(h[k].nv), int(h[k].ni), k == "surf", false, Allege.niveaux("quartier", k)), m); add_child(i); morceaux.append(i)
 	_solide(); _porte(); _halos(); _emballages()
 func _matiere(sh: String, t: String) -> ShaderMaterial:
 	var m := ShaderMaterial.new(); m.shader = load("res://decor/%s.gdshader" % sh); m.set_shader_parameter("ta", Textures.lire(t + "_a")); m.set_shader_parameter("tb", Textures.lire(t + "_b")); m.set_shader_parameter("nuance", Decor.NUANCES); Decor.reflets(m); decor.materiaux.append(m); return m
