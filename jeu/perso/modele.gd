@@ -23,7 +23,7 @@ func poils(pieces: Array, couches: int) -> ArrayMesh:
 func _sous_ourlet(t: PackedInt32Array, v: PackedVector3Array, base: int) -> PackedInt32Array:   # la tige cachee dans le jean n'existe pas : elle ne peut plus le traverser
 	var d: Array = infos.pieces.b_jean; var o := _o + int(d[0]); var j := _b.slice(o, o + int(d[1]) * 12).to_vector3_array(); var bas := 9.; var r := PackedInt32Array()
 	for q in j: bas = minf(bas, q.y)
-	bas += .030
+	bas += .070
 	for i in range(0, t.size(), 3):
 		if minf(v[base + t[i]].y, minf(v[base + t[i + 1]].y, v[base + t[i + 2]].y)) < bas: r.append(t[i]); r.append(t[i + 1]); r.append(t[i + 2])
 	return r

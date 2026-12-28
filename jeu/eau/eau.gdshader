@@ -1,13 +1,14 @@
 shader_type spatial;
 render_mode unshaded, cull_disabled, shadows_disabled, ambient_light_disabled, fog_disabled, depth_draw_always;
 #include "res://decor/lumiere.gdshaderinc"
-uniform sampler2D ondes : filter_linear, repeat_disable; uniform sampler2D houle : filter_linear_mipmap_anisotropic, repeat_enable; uniform sampler2D ecran : hint_screen_texture, filter_linear, repeat_disable; uniform sampler3D fil : filter_linear, repeat_enable;
+uniform sampler2D ondes : filter_linear, repeat_disable; uniform float entre = 1.; uniform sampler2D houle : filter_linear_mipmap_anisotropic, repeat_enable; uniform sampler2D ecran : hint_screen_texture, filter_linear, repeat_disable; uniform sampler3D fil : filter_linear, repeat_enable;
 varying vec3 wp;
 vec2 bassin(vec2 p) { return vec2((p.x + 5.) / 10., (p.y + 13.8) / 4.8); }
-void vertex() { wp = (MODEL_MATRIX * vec4(VERTEX, 1.)).xyz; float h = textureLod(ondes, bassin(wp.xz), 0.).r + (textureLod(houle, wp.xz / 2.4 + TIME * .03, 0.).b - .5) * .03; VERTEX.y += h; wp.y += h; }
+float haut(vec2 u) { vec2 o = textureLod(ondes, u, 0.).rg; return mix(o.g, o.r, entre); }
+void vertex() { wp = (MODEL_MATRIX * vec4(VERTEX, 1.)).xyz; float h = haut(bassin(wp.xz)) + (textureLod(houle, wp.xz / 2.4 + TIME * .03, 0.).b - .5) * .03; VERTEX.y += h; wp.y += h; }
 void fragment() {
 	vec2 u = bassin(wp.xz); vec2 t = vec2(1. / 256., 1. / 124.); vec3 o = texture(ondes, u).rgb;
-	vec2 g = vec2(texture(ondes, u + vec2(t.x, 0.)).r - texture(ondes, u - vec2(t.x, 0.)).r, texture(ondes, u + vec2(0., t.y)).r - texture(ondes, u - vec2(0., t.y)).r) / (2. * .039);
+	vec2 g = vec2(haut(u + vec2(t.x, 0.)) - haut(u - vec2(t.x, 0.)), haut(u + vec2(0., t.y)) - haut(u - vec2(0., t.y))) / (2. * .039);
 	vec2 a = (texture(houle, wp.xz / 2.4 + vec2(TIME * .021, TIME * .013)).rg + texture(houle, wp.zx / 1.9 - vec2(TIME * .017, -TIME * .024)).gr - 1.) / 3.; vec2 p = a * .62 + g * .9;
 	vec3 N = normalize(vec3(-p.x, 1., -p.y)), V = normalize(CAMERA_POSITION_WORLD - wp); float nv = max(dot(N, V), .02);
 	// lumiere qui traverse : on suit le rayon plie jusqu'au fond du bassin

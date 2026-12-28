@@ -1,6 +1,6 @@
 extends Node3D
 ## Photos du decor pour verifier : -- --vues=a,b --sortie=dossier [--voir=expression|expression]
-const VUES := {"a": [Vector3(-3.0, 1.8, -4.6), Vector3(1.6, 1.05, 3.4)], "b": [Vector3(6.4, 1.8, -4.3), Vector3(-5.4, 1.1, 1.8)], "c": [Vector3(-2.6, 1.5, 2.8), Vector3(-6.6, 1.25, .4)], "f": [Vector3(-7.5, 1.8, -5.8), Vector3(3.5, .4, -14)], "p": [Vector3(-3.4, 1.7, -7.6), Vector3(1., -.6, -12.)], "q": [Vector3(4.6, .55, -14.6), Vector3(-1.5, -.2, -10.6)], "h": [Vector3(3.4, 1.7, -1.6), Vector3(8, 1.2, -1.2)], "e": [Vector3(2.2, 1.6, -4.6), Vector3(7, .8, -.6)]}
+const VUES := {"poker": [Vector3(1., 1.9, .2), Vector3(1., .76, 1.7)], "bj": [Vector3(5.3, 1.9, 1.3), Vector3(5.3, .85, 3.0)], "cible": [Vector3(7.2, 1.7, -9.), Vector3(9.4, 1.3, -5.05)], "ter": [Vector3(0., 2.4, -5.6), Vector3(7., .4, -8.6)], "a": [Vector3(-3.0, 1.8, -4.6), Vector3(1.6, 1.05, 3.4)], "b": [Vector3(6.4, 1.8, -4.3), Vector3(-5.4, 1.1, 1.8)], "c": [Vector3(-2.6, 1.5, 2.8), Vector3(-6.6, 1.25, .4)], "f": [Vector3(-7.5, 1.8, -5.8), Vector3(3.5, .4, -14)], "p": [Vector3(-3.4, 1.7, -7.6), Vector3(1., -.6, -12.)], "q": [Vector3(4.6, .55, -14.6), Vector3(-1.5, -.2, -10.6)], "h": [Vector3(3.4, 1.7, -1.6), Vector3(8, 1.2, -1.2)], "e": [Vector3(2.2, 1.6, -4.6), Vector3(7, .8, -.6)]}
 var d: Decor
 
 func _ready() -> void:

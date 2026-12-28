@@ -1,6 +1,6 @@
 # Crédits
 
-Tout ce qui n'est pas listé ici (personnages, vêtements, bar, billard, table de poker, piscine, eau, sons, musique, plaques du menu, images de chargement) est fabriqué par les scripts du dossier `fabrique/`.
+Tout ce qui n'est pas listé ici (personnages, vêtements, bar, billard, table de poker, piscine, eau, sons de verre et de vagues, morceau du juke-box, cartes à jouer, plaques du menu, images de chargement) est fabriqué par les scripts du dossier `fabrique/`.
 
 ## Meubles et matières
 
@@ -51,6 +51,14 @@ Poly Haven, licence CC0 1.0 (domaine public, usage commercial libre) : https://p
 | colormass, Rico Cilliers | https://polyhaven.com/a/rough_linen |
 | colormass, Rico Cilliers | https://polyhaven.com/a/velour_velvet |
 | colormass, Rico Cilliers | https://polyhaven.com/a/wool_boucle |
+
+## Bruitages
+
+Enregistrements CC0 1.0 (domaine public, usage commercial libre) réunis par le paquet npm `game-sound-effects` 0.2.6, dont l'origine fichier par fichier est donnée dans `more-sounds.json` de ce paquet : Kenney (https://kenney.nl), auteurs d'OpenGameArt (https://opengameart.org), et Freesound (https://freesound.org) par FSD50K pour les seuls fichiers marqués CC0. La sélection, les découpes et le mixage sont dans `fabrique/bruitages.py`.
+
+## Radio
+
+Les huit morceaux de `sons/radio/` et les annonces de `sons/animateur/` ont été générés pour ce jeu avec ElevenLabs (Eleven Music et voix de la bibliothèque ElevenLabs). Paroles et annonces originales. À relire avant une vente : les conditions ElevenLabs de la formule utilisée.
 
 ## Polices
 

@@ -58,21 +58,21 @@ func _process(dt: float) -> void:
 		if a.size() < ombre_max: var r: float = (o.get_child(0) as CollisionShape3D).shape.radius; a.append(Vector4(o.position.x, o.position.y, o.position.z, r)); b.append(Vector4(o.position.x, o.position.y + .001, o.position.z, 0)); n.append(1)
 	decor.ombres(a, b, n)
 	if _sillage < 0.:
-		_sillage = .05
+		_sillage = .033
 		for g in gens:
-			if g.dans_eau: var v := g.get_real_velocity().length(); eau.remuer(g.p.monde(g.p.P[g.p.N.poitrine]), .26, -.010 - .022 * minf(v, 1.6)); if randf() < v * .10: eau.eclabousser(g.p.monde(g.p.P[g.p.N["mainG" if randf() < .5 else "mainD"]]), .16)
+			if g.dans_eau: var v := g.p.vitesse; eau.fendre(g.p.monde(g.p.P[g.p.N.poitrine]), v, .20 + .3 * g.large); var c: String = "mainG" if randf() < .5 else "mainD"; if randf() < v.length() * .05: eau.eclabousser(g.p.monde(g.p.P[g.p.N[c]]), .14); if son != null and randf() < .3: son.jouer("nage", g.global_position, .35)
 		for o in ballons:
-			if _flotte(o) and o.linear_velocity.length() > .15: eau.remuer(o.global_position, .2, -.008)
+			if _flotte(o): eau.fendre(o.global_position, o.linear_velocity, .17)
 	_choisir(dt)
 
 func _flotte(o: RigidBody3D) -> bool: return absf(o.position.x) < 5. and absf(o.position.z + 11.4) < 2.4 and o.position.y < 0.05
 func _physics_process(dt: float) -> void:
 	for o in ballons:
 		if _flotte(o):
-			var r: float = (o.get_child(0) as CollisionShape3D).shape.radius; var im := clampf((Eau.Y + r * .75 - o.position.y) / r, 0., 2.)
-			if im > 0.:
-				if o.linear_velocity.y < -1.2: eau.eclabousser(Vector3(o.position.x, Eau.Y, o.position.z), clampf(-o.linear_velocity.y * .12, .1, .8)); if son != null: son.jouer("plouf", o.position, .4)
-				o.apply_central_force(Vector3.UP * o.mass * 9.8 * im * 2.2); o.linear_velocity *= 1. - minf(dt * 2.4, 1.); o.angular_velocity *= 1. - minf(dt * 1.5, 1.)
+			var r: float = (o.get_child(0) as CollisionShape3D).shape.radius; var f := clampf((Eau.Y + .008 * sin(o.position.x * 2.1 + Time.get_ticks_msec() * .0013) - o.position.y + r) / (2. * r), 0., 1.)   # part immergee
+			if f > 0.:   # Archimede sur le volume immerge, puis la trainee de l'eau
+				var v := o.linear_velocity; if v.y < -1.2 and f < .5: eau.eclabousser(Vector3(o.position.x, Eau.Y, o.position.z), clampf(-v.y * .12, .1, .8)); if son != null: son.jouer("plouf", o.position, clampf(-v.y * .1, .15, .6))
+				var vol := 4.19 * r * r * r * f * f * (3. - 2. * f); var a := minf(1000. * vol * 9.8 / o.mass, 42.); var k := exp(-dt * (1.6 + v.length() * .9) * f); o.linear_velocity = Vector3(v.x * k, (v.y + a * dt) * exp(-dt * 7. * f), v.z * k); o.angular_velocity *= exp(-dt * 1.4 * f)
 
 # ------------------------------------------------------------------ ce qu'on peut faire ici
 func _choisir(dt: float) -> void:
