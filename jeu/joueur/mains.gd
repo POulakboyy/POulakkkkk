@@ -7,16 +7,16 @@ func _tenir(o: Node3D, c: String, pos: Vector3, y: Vector3) -> void: var a := Bo
 func _prise(c: String, fin: bool) -> Vector3: var r := p.main_repos(c); return (p.R[p.N["doigts" + c]] - p.R[p.N["main" + c]]) + (r[0] as Vector3) * .03 + (r[2] as Vector3) * .014 if fin else p.creux(c) + (r[2] as Vector3) * (.035 / p.ech + .03)
 func servir() -> void:
 	if verre != null: verre.get_parent().queue_free()
-	verre = Objets.biere(); niveau = 1.; _tenir(verre, "D", _prise("D", false), p.main_repos("D")[1]); _niveau()
+	verre = Objets.biere(); niveau = 1.; _tenir(verre, "D", _prise("D", false), p.main_repos("D")[1]); _niveau(); Son.bruit("verse", q.global_position + Vector3.UP, .7 if q.is_inside_tree() and not auto else 0.)
 func poser() -> void:
 	if verre != null: verre.get_parent().queue_free(); verre = null; p.buts.D = null
 func allumer(gros := false) -> void:
 	if fume != null: fume.get_parent().queue_free(); fume = null; p.buts.G = null; return
-	cigare = gros; fume = Objets.cigare() if gros else Objets.cigarette(); _tenir(fume, "G", _prise("G", true), -(p.main_repos("G")[2] as Vector3)); var b: MeshInstance3D = fume.get_node("braise"); braise = b.material_override.duplicate(); b.material_override = braise; t_fume = 0.
+	cigare = gros; fume = Objets.cigare() if gros else Objets.cigarette(); _tenir(fume, "G", _prise("G", true), -(p.main_repos("G")[2] as Vector3)); var b: MeshInstance3D = fume.get_node("braise"); braise = b.material_override.duplicate(); b.material_override = braise; t_fume = 0.; Son.bruit("briquet", q.global_position + Vector3.UP, 0. if auto else .8)
 func boire() -> void:
-	if verre != null and t_boire < 0. and niveau > .05: t_boire = 0.
+	if verre != null and t_boire < 0. and niveau > .05: t_boire = 0.; await q.get_tree().create_timer(.75).timeout; Son.bruit("gorgee", p.levres(), .35 if auto else .7)
 func tirer() -> void:
-	if fume != null and t_fume < 0.: t_fume = 0.
+	if fume != null and t_fume < 0.: t_fume = 0.; await q.get_tree().create_timer(2.).timeout; Son.bruit("souffle", p.levres(), .3 if auto else .6)
 func _niveau() -> void: var h := maxf(niveau, .02); (verre.get_node("liquide") as Node3D).scale = Vector3(lerpf(.80, 1., h), h, lerpf(.80, 1., h)); var m: Node3D = verre.get_node("mousse"); m.position.y = -.0565 + .108 * h; m.scale = Vector3(lerpf(.80, 1., h), 1. if niveau > .05 else .1, lerpf(.80, 1., h))
 
 func _process(dt: float) -> void:

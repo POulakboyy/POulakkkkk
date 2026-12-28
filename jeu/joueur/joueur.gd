@@ -1,6 +1,6 @@
 class_name Joueur extends Marcheur
 ## Clavier, souris ou manette, et camera qui suit par-dessus l'epaule.
-var cam := Camera3D.new(); var lacet := 0.0; var tangage := -.12; var recul := 2.9; var _r := 2.9; var _c := Vector3.INF; var actif := true; var vise := false; var sensible := .0024
+var cam := Camera3D.new(); var lacet := 0.0; var tangage := -.12; var recul := 2.9; var _r := 2.9; var _c := Vector3.INF; var actif := true; var vise := false; var sensible := .0024; var _pousse := 0.0
 func _ready() -> void: cam.fov = 58.; cam.near = .06; cam.far = 900.; cam.top_level = true; cam.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF; add_child(cam); cam.make_current()
 func _unhandled_input(e: InputEvent) -> void:
 	if not actif: return
@@ -9,7 +9,10 @@ func _unhandled_input(e: InputEvent) -> void:
 	if e.is_action_pressed("zoom_moins"): recul = minf(recul + .3, 4.6)
 	if e.is_action_pressed("sauter"): veut_sauter = .13
 func _physics_process(dt: float) -> void:
-	var v := Input.get_vector("gauche", "droite", "avancer", "reculer") if actif else Vector2.ZERO; envie = Basis(Vector3.UP, lacet) * Vector3(v.x, 0, v.y); courir = actif and Input.is_action_pressed("courir"); maintient = actif and Input.is_action_pressed("sauter"); accroupir = actif and Input.is_action_pressed("accroupir"); super(dt)
+	var v := Input.get_vector("gauche", "droite", "avancer", "reculer") if actif else Vector2.ZERO; envie = Basis(Vector3.UP, lacet) * Vector3(v.x, 0, v.y); courir = actif and Input.is_action_pressed("courir"); maintient = actif and Input.is_action_pressed("sauter"); accroupir = actif and Input.is_action_pressed("accroupir")
+	_pousse = _pousse + dt if siege != null and v.length() > .5 else 0.
+	if _pousse > .22: lever_du_siege()
+	super(dt)
 func _process(dt: float) -> void:
 	var s := Input.get_vector("vue_gauche", "vue_droite", "vue_haut", "vue_bas") if actif else Vector2.ZERO; lacet -= s.x * dt * 2.8; tangage = clampf(tangage - s.y * dt * 2., -1.15, .75)
 	var b := Basis(Vector3.UP, lacet) * Basis(Vector3.RIGHT, tangage); p.regard = p.global_position + Vector3(0, p.R[p.N.tete].y * p.ech + .12, 0) - b.z * 5.; super(dt)

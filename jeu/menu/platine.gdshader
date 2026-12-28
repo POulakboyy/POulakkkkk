@@ -3,7 +3,7 @@ render_mode unshaded, cull_back, shadows_disabled, ambient_light_disabled, fog_d
 #include "res://perso/perso.gdshaderinc"
 #include "res://decor/lumiere.gdshaderinc"
 // Laiton, email : relief au dixieme de millimetre, eclaire par l'applique et par les reflets de la terrasse.
-uniform sampler2D ta : filter_linear_mipmap_anisotropic; uniform sampler2D tb : filter_linear_mipmap_anisotropic; uniform vec3 lampe = vec3(9.2, 2.05, -5.45); uniform vec3 couleur_lampe = vec3(1., .52, .22); uniform float force = .42; uniform float brosse = 1.;
+uniform sampler2D ta : filter_linear_mipmap_anisotropic; uniform sampler2D tb : filter_linear_mipmap_anisotropic; uniform vec3 lampe = vec3(-9.2, 2.05, -5.45); uniform vec3 couleur_lampe = vec3(1., .52, .22); uniform float force = .42; uniform float brosse = 1.;
 varying vec3 wp; varying vec3 wn; varying vec3 wt;
 void vertex() { wp = (MODEL_MATRIX * vec4(VERTEX, 1.)).xyz; wn = normalize(mat3(MODEL_MATRIX) * NORMAL); wt = normalize(mat3(MODEL_MATRIX) * vec3(1., 0., 0.)); }
 void fragment() {

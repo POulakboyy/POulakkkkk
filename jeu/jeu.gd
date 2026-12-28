@@ -2,10 +2,10 @@ class_name Jeu extends Node3D
 ## La soiree : assemble la villa, l'eau, les potes, les objets, et ce qu'on peut y faire.
 const POTES := {"ours": {"role": "bar", "ou": Vector3(-6.55, 0, .9), "cap": PI / 2}, "cochon": {"role": "canape", "siege": 8, "fume": "cigare"}, "chat": {"role": "poker", "siege": 1, "fume": "cigarette", "verre": true}, "lapin": {"role": "balade", "ou": Vector3(-1.6, 0, 1.2), "cap": 2.4, "chemin": [Vector3(-2.3, 0, 3.7), Vector3(-1.2, 0, 3.6), Vector3(2.6, 0, -4.4), Vector3(3.2, 0, -.6), Vector3(-2.6, 0, .4)]}, "canard": {"role": "nage", "ou": Vector3(2.4, -.4, -11.2), "cap": 0., "chemin": [Vector3(3.6, 0, -10.2), Vector3(3.4, 0, -12.6), Vector3(-1., 0, -12.8), Vector3(-3.4, 0, -11.6), Vector3(-.6, 0, -10.1)]}}
 var decor: Decor; var eau: Eau; var fumee: Fumee; var billard: Billard; var joueur: Joueur; var mains: Mains; var potes: Array[Pote] = []; var gens: Array[Marcheur] = []; var sieges: Array[Transform3D] = []; var ballons: Array[RigidBody3D] = []; var queue: Node3D
-var invite := ""; var _faire := Callable(); var tir := 0.0; var au_billard := false; var angle := 0.0; var recharge := 0.0; var son: Node = null; var ligne: MeshInstance3D; var _sillage := 0.0; var ombre_max := 24
+var invite := ""; var invite_ou := Vector3.INF; var _faire := Callable(); var tir := 0.0; var au_billard := false; var angle := 0.0; var recharge := 0.0; var son: Node = null; var ligne: MeshInstance3D; var _sillage := 0.0; var ombre_max := 24
 
 static func touches() -> void:
-	var T := {"avancer": [KEY_W, KEY_UP], "reculer": [KEY_S, KEY_DOWN], "gauche": [KEY_A, KEY_LEFT], "droite": [KEY_D, KEY_RIGHT], "courir": [KEY_SHIFT], "sauter": [KEY_SPACE], "accroupir": [KEY_CTRL], "utiliser": [KEY_E], "fumer": [KEY_F], "cigare": [KEY_G], "tomber": [KEY_X], "pause": [KEY_ESCAPE]}; var B := {"sauter": JOY_BUTTON_A, "utiliser": JOY_BUTTON_X, "fumer": JOY_BUTTON_Y, "accroupir": JOY_BUTTON_B, "courir": JOY_BUTTON_LEFT_STICK, "tomber": JOY_BUTTON_DPAD_DOWN, "cigare": JOY_BUTTON_DPAD_UP, "pause": JOY_BUTTON_START}; var A := {"gauche": [JOY_AXIS_LEFT_X, -1.], "droite": [JOY_AXIS_LEFT_X, 1.], "avancer": [JOY_AXIS_LEFT_Y, -1.], "reculer": [JOY_AXIS_LEFT_Y, 1.], "vue_gauche": [JOY_AXIS_RIGHT_X, -1.], "vue_droite": [JOY_AXIS_RIGHT_X, 1.], "vue_haut": [JOY_AXIS_RIGHT_Y, -1.], "vue_bas": [JOY_AXIS_RIGHT_Y, 1.], "agir": [JOY_AXIS_TRIGGER_RIGHT, 1.]}; var S := {"agir": MOUSE_BUTTON_LEFT, "pousser": MOUSE_BUTTON_RIGHT, "zoom_plus": MOUSE_BUTTON_WHEEL_UP, "zoom_moins": MOUSE_BUTTON_WHEEL_DOWN}
+	var T := {"avancer": [KEY_W, KEY_UP], "reculer": [KEY_S, KEY_DOWN], "gauche": [KEY_A, KEY_LEFT], "droite": [KEY_D, KEY_RIGHT], "courir": [KEY_SHIFT], "sauter": [KEY_SPACE], "accroupir": [KEY_CTRL], "utiliser": [KEY_E], "fumer": [KEY_F], "cigare": [KEY_G], "tomber": [KEY_X], "pause": [KEY_ESCAPE], "aide": [KEY_TAB]}; var B := {"sauter": JOY_BUTTON_A, "utiliser": JOY_BUTTON_X, "fumer": JOY_BUTTON_Y, "accroupir": JOY_BUTTON_B, "courir": JOY_BUTTON_LEFT_STICK, "tomber": JOY_BUTTON_DPAD_DOWN, "cigare": JOY_BUTTON_DPAD_UP, "pause": JOY_BUTTON_START}; var A := {"gauche": [JOY_AXIS_LEFT_X, -1.], "droite": [JOY_AXIS_LEFT_X, 1.], "avancer": [JOY_AXIS_LEFT_Y, -1.], "reculer": [JOY_AXIS_LEFT_Y, 1.], "vue_gauche": [JOY_AXIS_RIGHT_X, -1.], "vue_droite": [JOY_AXIS_RIGHT_X, 1.], "vue_haut": [JOY_AXIS_RIGHT_Y, -1.], "vue_bas": [JOY_AXIS_RIGHT_Y, 1.], "agir": [JOY_AXIS_TRIGGER_RIGHT, 1.]}; var S := {"agir": MOUSE_BUTTON_LEFT, "pousser": MOUSE_BUTTON_RIGHT, "zoom_plus": MOUSE_BUTTON_WHEEL_UP, "zoom_moins": MOUSE_BUTTON_WHEEL_DOWN}
 	for n: String in T.keys() + A.keys() + S.keys():
 		if not InputMap.has_action(n): InputMap.add_action(n, .2)
 	for n: String in T:
@@ -16,14 +16,22 @@ static func touches() -> void:
 
 func _siege(x: float, y: float, h: float, cap: float) -> void: sieges.append(Transform3D(Basis(Vector3.UP, cap), Vector3(x, h, -y)))
 
+func monter_doucement(dire: Callable) -> void:   # la meme chose en laissant respirer l'ecran de chargement
+	decor = Decor.new(); add_child(decor); dire.call(.6); await get_tree().process_frame; monter(); dire.call(1.); await get_tree().process_frame
 func monter() -> void:   # le lourd, une seule fois
-	decor = Decor.new(); add_child(decor); eau = Eau.new(decor); add_child(eau); fumee = Fumee.new(); add_child(fumee); billard = Billard.new(decor.infos.billard); add_child(billard)
+	if decor == null: decor = Decor.new(); add_child(decor)
+	_tableaux(); eau = Eau.new(decor); add_child(eau); fumee = Fumee.new(); add_child(fumee); billard = Billard.new(decor.infos.billard); add_child(billard)
 	for s: Array in decor.infos.seats: _siege(s[0] + cos(s[2]) * .02, s[1] + sin(s[2]) * .02, .49, float(s[2]) + PI / 2)   # chaises de poker
 	_siege(6.82, 2.85, .47, -PI / 2); _siege(6.82, 2.2, .47, -PI / 2); _siege(6.82, 1.55, .47, -PI / 2) 
 	for y: float in [-3.3, -2.3, -1.2, -.1, .9]: _siege(-4.55, y, .77, -PI / 2)
 	queue = Objets.queue(); add_child(queue); queue.visible = false; ligne = Objets.piece(BoxMesh.new(), Objets.matiere("vivant", {"teinte": Color("fff6df"), "emission": .8})); ligne.visible = false; add_child(ligne)
 	for d: Array in [[Vector3(-3.4, .3, -7.2), .21, .16, true], [Vector3(4.6, .3, -6.6), .125, .43, false], [Vector3(-1.5, .1, -11.6), .21, .16, true]]: var b := Objets.ballon(d[1], d[2], d[3]); b.position = d[0]; add_child(b); ballons.append(b); b.body_entered.connect(func(_x: Node) -> void: if son != null and b.linear_velocity.length() > 1.: son.jouer("ballon", b.global_position, clampf(b.linear_velocity.length() / 6., .1, 1.))); b.contact_monitor = true; b.max_contacts_reported = 2
 	eau.actif = true; billard.choc.connect(func(o: Vector3, f: float) -> void: if son != null and f > .02: son.jouer("bille", o, f))
+
+func _tableaux() -> void:   # aux murs du salon : les habitues, et le plongeon de l'annee derniere
+	for t: Array in [["portrait_ours", Vector3(7.980, 2.385, 1.35), Vector2(.522, .776), Vector4(.079, .02, .842, 1.)], ["portrait_chat", Vector3(7.980, 2.385, .55), Vector2(.522, .776), Vector4(.079, .02, .842, 1.)], ["plongeon", Vector3(7.970, 2.47, -2.2), Vector2(1.180, .692), Vector4(.0, .02, .96, .98)]]:
+		if not ResourceLoader.exists("res://menu/ecrans/%s.jpg" % t[0]): continue
+		var q := QuadMesh.new(); q.size = t[2]; var m := Objets.matiere("vivant", {}).duplicate() as ShaderMaterial; m.shader = load("res://decor/tableau.gdshader"); m.set_shader_parameter("image", load("res://menu/ecrans/%s.jpg" % t[0])); var c: Vector4 = t[3]; m.set_shader_parameter("cadre", Vector4(c.x, c.y * .5, c.z, minf(c.w, .98))); var o := Objets.piece(q, m); o.position = t[1]; o.rotation.y = -PI / 2; add_child(o)
 
 func peupler(espece: String, tenue: Variant = null, teintes := {}) -> void:
 	for g in gens: g.queue_free()
@@ -67,7 +75,7 @@ func _physics_process(dt: float) -> void:
 
 # ------------------------------------------------------------------ ce qu'on peut faire ici
 func _choisir(dt: float) -> void:
-	invite = ""; _faire = Callable(); var j := joueur
+	invite = ""; invite_ou = Vector3.INF; _faire = Callable(); var j := joueur
 	if j.p.chute != null or not j.actif: ligne.visible = false; return
 	if au_billard: _jouer_billard(dt); return
 	var q := j.global_position; var av := j.p.global_basis.orthonormalized().z
@@ -77,12 +85,12 @@ func _choisir(dt: float) -> void:
 		for i in sieges.size():
 			var e := Vector2(sieges[i].origin.x - q.x, sieges[i].origin.z - q.z); var pris := gens.any(func(g: Marcheur) -> bool: return g.siege != null and (g.siege as Transform3D).origin.is_equal_approx(sieges[i].origin))
 			if e.length() < d and not pris: d = e.length(); k = i
-		if k >= 0: invite = "S'asseoir"; _faire = func() -> void: j.asseoir(sieges[k])
+		if k >= 0: invite = "S'asseoir"; invite_ou = sieges[k].origin + Vector3(0, .32, 0); _faire = func() -> void: j.asseoir(sieges[k])
 		var bd := (Vector2(q.x, q.z) - Vector2(billard.position.x, billard.position.z)).abs() - Vector2(billard.a, billard.b)
-		if maxf(bd.x, bd.y) < .75 and k < 0: invite = "Jouer au billard"; _faire = _au_billard
-	if absf(q.x + 4.7) < 1.1 and q.z > -1.6 and q.z < 4. and (j.siege != null or invite == "" or mains.verre == null): if mains.verre == null or mains.niveau < .1: invite = "Prendre une bière"; _faire = mains.servir
+		if maxf(bd.x, bd.y) < .75 and k < 0: invite = "Jouer au billard"; invite_ou = Vector3(clampf(q.x, billard.position.x - billard.a, billard.position.x + billard.a), 1.08, clampf(q.z, billard.position.z - billard.b, billard.position.z + billard.b)); _faire = _au_billard
+	if absf(q.x + 4.7) < 1.1 and q.z > -1.6 and q.z < 4. and (j.siege != null or invite == "" or mains.verre == null): if mains.verre == null or mains.niveau < .1: invite = "Prendre une bière"; invite_ou = Vector3(-5.35, 1.45, q.z); _faire = mains.servir
 	for o in ballons:
-		if o.global_position.distance_to(q + Vector3(0, .2, 0)) < 1.0 and invite == "": invite = "Lancer le ballon"; _faire = func() -> void: o.linear_velocity = av * 5.2 + Vector3.UP * 4.4; o.angular_velocity = j.p.global_basis.x * 6.
+		if o.global_position.distance_to(q + Vector3(0, .2, 0)) < 1.0 and invite == "": invite = "Lancer le ballon"; invite_ou = o.global_position + Vector3(0, .45, 0); _faire = func() -> void: o.linear_velocity = av * 5.2 + Vector3.UP * 4.4; o.angular_velocity = j.p.global_basis.x * 6.
 	if Input.is_action_just_pressed("utiliser") and _faire.is_valid(): _faire.call()
 	if Input.is_action_just_pressed("fumer"): if mains.fume != null and not mains.cigare: mains.allumer() 
 	elif Input.is_action_just_pressed("cigare"): if mains.fume != null and mains.cigare: mains.allumer()
@@ -119,6 +127,6 @@ func _jouer_billard(dt: float) -> void:
 	var bout := b - d * (.045 + .20 * maxf(tir, 0.) - (.10 if tir < -.2 else 0.)); var haut := (d + Vector3(0, -.10, 0)).normalized(); queue.visible = pret or tir < 0.; queue.global_transform = Transform3D(Basis(Quaternion(Vector3.UP, haut)), bout); var L := (j.p.la + j.p.lb) * j.p.ech
 	var chev := bout - haut * minf(.24, k * .45) + Vector3(0, -.012, 0); var tal := bout - haut * minf(k + .12, 1.2); j.p.buts.G = {"pos": chev - d * .06 + Vector3(0, .03, 0), "doigts": (d + Vector3(0, -.35, 0)).normalized(), "pouce": -g if false else g * -1., "w": 1., "serre": .15}; j.p.buts.D = {"pos": tal + Vector3(0, .03, 0) - g * -.02, "doigts": (Vector3(0, -1, 0) + g * .3).normalized(), "pouce": d, "w": 1., "serre": .95}
 	var v := billard.viser(Vector2(cos(angle), sin(angle))); ligne.visible = pret and tir >= 0.; var lg: float = v[0]; ligne.global_transform = Transform3D(Basis(Vector3.UP, atan2(d.x, d.z)).scaled_local(Vector3(.0022, .0008, lg)), b + d * lg * .5 - Vector3(0, Billard.R - .001, 0))
-	var cp := b - d * (.46 + .16 * maxf(tir, 0.)) + Vector3(0, .40, 0); j.cam.global_position = j.cam.global_position.lerp(cp, 1. - exp(-dt * 6.)); j.cam.global_basis = j.cam.global_basis.slerp(Basis.looking_at(b + d * .75 - j.cam.global_position), 1. - exp(-dt * 7.)).orthonormalized()
+	var cp := b - d * (.60 + .14 * maxf(tir, 0.)) + Vector3(0, .47, 0); j.cam.global_position = j.cam.global_position.lerp(cp, 1. - exp(-dt * 6.)); j.cam.global_basis = j.cam.global_basis.slerp(Basis.looking_at(b + d * .42 - j.cam.global_position), 1. - exp(-dt * 7.)).orthonormalized()
 	if billard.bouge and tir >= 0.: j.p.buts = {"G": null, "D": null}   # le coup est parti : on se redresse et on regarde
 	if Input.is_action_just_pressed("utiliser"): quitter_billard()

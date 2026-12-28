@@ -5,7 +5,7 @@ var a := 1.12; var b := .56; var p: Array[Vector2] = []; var v: Array[Vector2] =
 signal choc(ou: Vector3, force: float)
 signal empochee(n: int)
 func _init(d: Array) -> void:
-	position = Vector3(d[0], d[2] + R, -float(d[1])); a = d[3]; b = d[4]; poches = [Vector2(-a, -b), Vector2(0, -b - .012), Vector2(a, -b), Vector2(-a, b), Vector2(0, b + .012), Vector2(a, b)]; mm.transform_format = MultiMesh.TRANSFORM_3D; mm.use_colors = true; mm.use_custom_data = true; var s := SphereMesh.new(); s.radius = R; s.height = 2 * R; s.radial_segments = 28; s.rings = 14; mm.mesh = s; mm.instance_count = 16; var mi := MultiMeshInstance3D.new(); mi.multimesh = mm; mi.material_override = Objets.matiere("vivant", {"motif_type": 1, "rug": .09, "chiffres": Textures.lire("chiffres")}); mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; add_child(mi)
+	position = Vector3(d[0], d[2] + R, -float(d[1])); a = d[3]; b = d[4]; poches = [Vector2(-a, -b), Vector2(0, -b - .012), Vector2(a, -b), Vector2(-a, b), Vector2(0, b + .012), Vector2(a, b)]; mm.transform_format = MultiMesh.TRANSFORM_3D; mm.use_colors = true; mm.use_custom_data = true; var s := SphereMesh.new(); s.radius = R; s.height = 2 * R; s.radial_segments = 28; s.rings = 14; mm.mesh = s; mm.instance_count = 16; var mi := MultiMeshInstance3D.new(); mi.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF; mi.multimesh = mm; mi.material_override = Objets.matiere("vivant", {"motif_type": 1, "rug": .09, "chiffres": Textures.lire("chiffres")}); mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; add_child(mi)
 	for i in 16: mm.set_instance_color(i, Color(COULEURS[i if i <= 8 else i - 8])); mm.set_instance_custom_data(i, Color(i, 0, 0, 0))
 	placer()
 func placer() -> void:

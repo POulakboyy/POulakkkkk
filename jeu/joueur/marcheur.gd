@@ -68,7 +68,12 @@ func _au_tapis(_dt: float) -> void:
 
 func _assis() -> void: velocity = Vector3.ZERO; p.vitesse = Vector3.ZERO; p.au_sol = true
 func asseoir(s: Transform3D) -> void: siege = s; p.assise = s; cap = s.basis.get_euler().y; forme.disabled = true; global_position = Vector3(s.origin.x, 0.0, s.origin.z)
-func lever_du_siege() -> void: var s: Transform3D = siege; siege = null; p.assise = null; global_position = Vector3(s.origin.x, .02, s.origin.z) + s.basis.z.normalized() * .55; forme.disabled = false; reset_physics_interpolation()
+func lever_du_siege() -> void:   # se releve du cote libre : devant un canape, a cote ou derriere un tabouret de bar
+	var s: Transform3D = siege; siege = null; p.assise = null; forme.disabled = false; var av := s.basis.z.normalized(); var co := s.basis.x.normalized(); var haut := s.origin.y > .65; var ou := Vector3(s.origin.x, .02, s.origin.z) + av * .55
+	for d: Vector3 in ([co * .62 - av * .12, co * -.62 - av * .12, av * -.70, av * .55] if haut else [av * .55, av * .75, co * .7, co * -.7, av * -.8]):
+		var q := PhysicsShapeQueryParameters3D.new(); q.shape = forme.shape; q.transform = Transform3D(Basis(), Vector3(s.origin.x, .04, s.origin.z) + d + forme.position); q.collision_mask = 1 | 2; q.exclude = [get_rid()]
+		if get_world_3d().direct_space_state.intersect_shape(q, 1).is_empty(): ou = Vector3(s.origin.x, .02, s.origin.z) + d; break
+	global_position = ou; reset_physics_interpolation()
 
 func _process(dt: float) -> void:
 	if p.chute == null: p.global_position = get_global_transform_interpolated().origin if siege == null else Vector3(siege.origin.x, 0, siege.origin.z); p.global_rotation = Vector3(0, lerp_angle(p.global_rotation.y, cap, 1. - exp(-dt * 24.)), 0)

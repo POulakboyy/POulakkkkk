@@ -2,25 +2,26 @@ class_name Menu extends Node3D
 ## Le menu est un lieu : la facade, le soir, face au parlophone. Rien ne flotte devant l'image.
 signal entrer
 signal quitter
+const LAMPE := Vector3(-9.2, 2.05, -5.45)
 const COULEURS := {"vert mousse": "56663a", "bordeaux": "7a2330", "pétrole": "1f5f6b", "ocre": "d9952f", "brique": "b03a30", "marine": "22335a", "crème": "e4d9bf", "anthracite": "33343a", "lilas": "84729c"}
 const ANIMAUX := {"ours": "ours", "chat": "chat", "lapin": "lapin", "cochon": "cochon", "canard": "canard"}
 const HAUTS := {"sweat": "h_hoodie", "teddy": "h_veste", "chemise": "h_chemise", "t-shirt": "h_tshirt"}
 const BAS := {"jean": "b_jean", "short": "b_short"}
 const TETES := {"rien": "", "casquette": "c_casquette", "feutre": "c_feutre", "bonnet": "c_bonnet"}
 const VISAGES := {"rien": "", "rondes": "l_rondes", "soleil": "l_soleil", "moustache": "m_guidon"}
-const VUES := {"porte": [Vector3(9.25, 1.52, -6.62), Vector3(8.30, 1.475, -5.0), 34.], "reglages": [Vector3(9.55, 1.44, -6.22), Vector3(9.82, 1.435, -5.1), 34.], "vestiaire": [Vector3(6.35, 1.12, -9.7), Vector3(6.05, .98, -5.6), 30.]}
+const VUES := {"porte": [Vector3(-9.02, 1.52, -6.72), Vector3(-7.92, 1.46, -5.1), 43.], "reglages": [Vector3(-9.55, 1.44, -6.50), Vector3(-9.78, 1.435, -5.1), 37.], "vestiaire": [Vector3(-6.35, 1.02, -10.3), Vector3(-6.10, .86, -5.6), 31.]}
 var jeu: Jeu; var cam := Camera3D.new(); var porte: Platine; var regl: Platine; var vest: Platine; var titre: Node3D; var vue := ""; var _p := Vector3.ZERO; var _v := Vector3.ZERO; var _f := 34.0; var _t := 0.0; var ouvert := false; var modele: Marcheur = null; var _tourne := .35; var en_partie := false; var _clavier := false; var _vise := -1
 
 func _init(j: Jeu) -> void:
 	jeu = j; add_child(cam); cam.near = .04; cam.far = 900.; cam.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
-	porte = Platine.new([{"texte": "Entrer", "main": "pinceau"}, {"texte": "Vestiaire", "main": "plume", "encre": Color("2b2f6b")}, {"texte": "Réglages", "main": "stylo", "encre": Color("16161a")}, {"texte": "Partir", "main": "feutre", "encre": Color("7a1c1c")}], Vector3(9.2, 2.05, -5.45)); _mur(porte, 8.72, 1.40)
-	titre = Platine.relief("titre", Vector2(.36, .1646), .005, Vector3(9.2, 2.05, -5.45), .42, 0.); _mur(titre, 8.72, 1.40 + porte.haut * .5 + .118); titre.rotation.z = -.012
+	porte = Platine.new([{"texte": "Entrer", "main": "pinceau"}, {"texte": "Vestiaire", "main": "plume", "encre": Color("2b2f6b")}, {"texte": "Réglages", "main": "stylo", "encre": Color("16161a")}, {"texte": "Partir", "main": "feutre", "encre": Color("7a1c1c")}], LAMPE); _mur(porte, -8.50, 1.36)
+	titre = Platine.relief("titre", Vector2(.36, .1646), .005, LAMPE, .42, 0.); _mur(titre, -8.50, 1.36 + (porte.haut * .5 + .105) * 1.5); titre.rotation.z = -.012
 	var d := Reglages.d; var dix: Array = range(11).map(func(i: int) -> String: return "coupé" if i == 0 else str(i))
-	regl = Platine.new([{"nom": "Image", "valeurs": Reglages.QUALITES, "i": d.qualite}, {"nom": "Son", "valeurs": dix, "i": d.son}, {"nom": "Musique", "valeurs": dix, "i": d.musique}, {"nom": "Souris", "valeurs": range(1, 11).map(func(i: int) -> String: return str(i)), "i": d.souris - 1}, {"nom": "Écran", "valeurs": ["fenêtre", "plein écran"], "i": d.plein}, {"texte": "C'est bon", "main": "pinceau"}], Vector3(9.2, 2.05, -5.45)); _mur(regl, 9.82, 1.435)
-	var couls := COULEURS.keys(); vest = Platine.new([{"nom": "Animal", "valeurs": ANIMAUX.keys(), "i": 0}, {"nom": "Haut", "valeurs": HAUTS.keys(), "i": 0}, {"nom": "Teinte", "valeurs": couls, "i": 0}, {"nom": "Bas", "valeurs": BAS.keys(), "i": 0}, {"nom": "Tête", "valeurs": TETES.keys(), "i": 0}, {"nom": "Visage", "valeurs": VISAGES.keys(), "i": 0}, {"texte": "Je sors comme ça", "main": "stylo"}], Vector3(6.9, 1.9, -9.6), .22); add_child(vest); vest.get_child(0).get_node("ombre").visible = false; vest.visible = false
+	regl = Platine.new([{"nom": "Image", "valeurs": Reglages.QUALITES, "i": d.qualite}, {"nom": "Son", "valeurs": dix, "i": d.son}, {"nom": "Musique", "valeurs": dix, "i": d.musique}, {"nom": "Souris", "valeurs": range(1, 11).map(func(i: int) -> String: return str(i)), "i": d.souris - 1}, {"nom": "Écran", "valeurs": ["fenêtre", "plein écran"], "i": d.plein}, {"texte": "C'est bon", "main": "pinceau"}], LAMPE); _mur(regl, -9.86, 1.435)
+	var couls := COULEURS.keys(); vest = Platine.new([{"nom": "Animal", "valeurs": ANIMAUX.keys(), "i": 0}, {"nom": "Haut", "valeurs": HAUTS.keys(), "i": 0}, {"nom": "Teinte", "valeurs": couls, "i": 0}, {"nom": "Bas", "valeurs": BAS.keys(), "i": 0}, {"nom": "Tête", "valeurs": TETES.keys(), "i": 0}, {"nom": "Visage", "valeurs": VISAGES.keys(), "i": 0}, {"texte": "Adjugé !", "main": "pinceau"}], Vector3(6.9, 1.9, -9.6), 1.15); add_child(vest); vest.get_child(0).get_node("ombre").visible = false; vest.visible = false
 	porte.choisi.connect(_porte); regl.choisi.connect(_regl); vest.choisi.connect(_vest); _relire()
 
-func _mur(n: Node3D, x: float, y: float) -> void: n.position = Vector3(x, y, -5.152); n.rotation.y = PI; add_child(n)
+func _mur(n: Node3D, x: float, y: float) -> void: n.position = Vector3(x, y, -5.152); n.rotation.y = PI; n.scale = Vector3.ONE * 1.5; add_child(n)
 func ouvrir(v: String, saut := false) -> void:
 	ouvert = true; vue = v; porte.survol = -1; regl.survol = -1; vest.survol = -1; Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	if saut: _p = VUES[v][0]; _v = VUES[v][1]; _f = VUES[v][2]
@@ -70,7 +71,7 @@ func tenue() -> Array:
 	return [p, c]
 func _modele() -> void:
 	if modele != null: modele.queue_free()
-	var e: String = Reglages.d.animal; var t: Array = Reglages.d.tenue.get(e, Perso.TENUES[e]); modele = Marcheur.new(e, t[0], t[1]); modele.set_physics_process(false); add_child(modele); modele.collision_layer = 0; modele.aller(Transform3D(Basis(Vector3.UP, PI + _tourne), Vector3(5.72, .01, -6.35))); modele.p.qualite(3)
+	var e: String = Reglages.d.animal; var t: Array = Reglages.d.tenue.get(e, Perso.TENUES[e]); modele = Marcheur.new(e, t[0], t[1]); modele.set_physics_process(false); add_child(modele); modele.collision_layer = 0; modele.aller(Transform3D(Basis(Vector3.UP, PI + _tourne), Vector3(-5.80, .01, -6.35))); modele.p.qualite(3)
 	for m: ShaderMaterial in [modele.p.mc, modele.p.mp]: m.set_shader_parameter("projecteur", Vector3(.62, .40, .24)); m.set_shader_parameter("projecteur_dir", Vector3(.75, .55, -.75))
 func _vest(i: int, _s: int) -> void:
 	_bruit("bouton" if i == 6 else "cran")
@@ -101,10 +102,10 @@ func _unhandled_input(e: InputEvent) -> void:
 
 func _process(dt: float) -> void:
 	if not ouvert: return
-	_t += dt; var a := active()
+	_t += dt; var a := active(); if jeu.joueur != null: jeu.joueur.p.visible = en_partie and vue != "vestiaire"
 	if a.survol != _vise: _vise = a.survol; if _vise >= 0 and not _clavier: _bruit("effleure")
 	Input.set_default_cursor_shape(Input.CURSOR_POINTING_HAND if a.survol >= 0 else Input.CURSOR_ARROW)
 	var c: Array = VUES[vue]; var k := 1. - exp(-dt * 4.2); _p = _p.lerp(c[0], k); _v = _v.lerp(c[1], k); _f = lerpf(_f, c[2], k); var t := get_viewport().get_visible_rect().size; var s := (get_viewport().get_mouse_position() / t - Vector2(.5, .5)).clamp(Vector2(-.5, -.5), Vector2(.5, .5))
 	var b := Basis.looking_at(_v - _p); cam.global_transform = Transform3D(b, _p + b * Vector3(s.x * .045 + sin(_t * .31) * .006, -s.y * .03 + sin(_t * .43) * .004, 0)); cam.look_at(_v); cam.fov = _f
-	if vue == "vestiaire": vest.global_transform = cam.global_transform * Transform3D(Basis(Vector3.UP, .26) , Vector3(-.40, .0, -1.12)); vest.lampe = cam.global_position
+	if vue == "vestiaire": vest.global_transform = cam.global_transform * Transform3D(Basis(Vector3.UP, .26) , Vector3(-.50, .0, -1.32)); vest.lampe = cam.global_position
 	if modele != null: modele.cap = PI + _tourne; modele.p.regard = cam.global_position + Vector3(s.x * 1.2, -s.y * .6, 0)

@@ -3,7 +3,7 @@ class_name Platine extends Node3D
 signal choisi(i: int, sens: int)
 const W := .27; const HT := .088; const RO := .058; const BA := .024
 const MAINS := {"plume": "main-plume", "pinceau": "main-pinceau", "feutre": "main-feutre", "stylo": "main-stylo", "machine": "machine"}
-var lignes: Array = []; var haut := 0.0; var survol := -1; var _et: Array[ShaderMaterial] = []; var _bt: Array[Node3D] = []; var _vp: Array[SubViewport] = []; var _val: Array[Label] = []; var _al := PackedFloat32Array(); var _enf := PackedFloat32Array(); var _tour := PackedFloat32Array(); var _tv := PackedFloat32Array(); var lampe := Vector3(9.2, 2.05, -5.45)
+var lignes: Array = []; var haut := 0.0; var survol := -1; var _et: Array[ShaderMaterial] = []; var _bt: Array[Node3D] = []; var _vp: Array[SubViewport] = []; var _val: Array[Label] = []; var _al := PackedFloat32Array(); var _enf := PackedFloat32Array(); var _tour := PackedFloat32Array(); var _tv := PackedFloat32Array(); var lampe := Vector3.ZERO
 static var _polices := {}
 static func police(n: String) -> Font:
 	if not _polices.has(n): _polices[n] = load("res://polices/%s.ttf" % n)
@@ -16,8 +16,8 @@ func _init(l: Array, lampe_: Vector3, force := .42) -> void:   # ligne : {texte,
 	lignes = l; lampe = lampe_; var n := l.size(); haut = HT + RO * n + BA; add_child(relief("plat%d" % n, Vector2(W, haut), .006, lampe, force)); _al.resize(n); _enf.resize(n); _tour.resize(n); _tv.resize(n)
 	for i in n:
 		var d: Dictionary = l[i]; var y := haut * .5 - HT - RO * (i + .5); var v := SubViewport.new(); v.size = Vector2i(704, 184); v.transparent_bg = true; v.disable_3d = true; v.render_target_update_mode = SubViewport.UPDATE_ONCE; add_child(v); _vp.append(v); var tx := Label.new(); v.add_child(tx); _val.append(tx); tx.position = Vector2(34, -6); tx.size = Vector2(640, 196); tx.vertical_alignment = VERTICAL_ALIGNMENT_CENTER; tx.add_theme_color_override("font_color", d.get("encre", Color("1d2440")))
-		var ma: String = d.get("main", "feutre"); tx.add_theme_font_override("font", police(MAINS[ma])); tx.add_theme_font_size_override("font_size", {"plume": 74, "pinceau": 112, "feutre": 112, "stylo": 136, "machine": 70}[ma])
-		if d.has("nom"): var ti := Label.new(); v.add_child(ti); ti.position = Vector2(26, 0); ti.size = Vector2(240, 184); ti.vertical_alignment = VERTICAL_ALIGNMENT_CENTER; ti.add_theme_font_override("font", police("machine")); ti.add_theme_font_size_override("font_size", 50); ti.add_theme_color_override("font_color", Color("3a332c")); ti.text = d.nom; tx.position.x = 262; tx.size.x = 430
+		var ma: String = d.get("main", "feutre"); tx.add_theme_font_override("font", police(MAINS[ma])); tx.add_theme_font_size_override("font_size", int(({"plume": 98, "pinceau": 124, "feutre": 120, "stylo": 150, "machine": 74}[ma] as int) * d.get("corps", .86 if d.has("nom") else 1.)))
+		if d.has("nom"): var ti := Label.new(); v.add_child(ti); ti.position = Vector2(26, 0); ti.size = Vector2(240, 184); ti.vertical_alignment = VERTICAL_ALIGNMENT_CENTER; ti.add_theme_font_override("font", police("machine")); ti.add_theme_font_size_override("font_size", 56); ti.add_theme_color_override("font_color", Color("2a231d")); ti.text = d.nom; tx.position.x = 274; tx.size.x = 424
 		var q := QuadMesh.new(); q.size = Vector2(.1755, .0455); var m := Objets.matiere("vivant", {}).duplicate() as ShaderMaterial; m.shader = load("res://menu/etiquette.gdshader"); m.set_shader_parameter("papier", Textures.lire("papier")); m.set_shader_parameter("encre", v.get_texture()); m.set_shader_parameter("decale", fmod(i * .37, .04)); m.set_shader_parameter("lampe", lampe); m.set_shader_parameter("force", force); var e := Objets.piece(q, m); e.position = Vector3(-.031, y, .0063); add_child(e); _et.append(m)
 		var b := Node3D.new(); b.position = Vector3(.098, y, .006); b.rotation.x = PI / 2; add_child(b); _bt.append(b)
 		if d.has("nom"):

@@ -130,7 +130,7 @@ def ceinture(p, off, y, larg, serre):
     d = np.abs(haut_corps(p)-off+serre)-.007-.0018*np.cos(np.arctan2(p[..., 0], p[..., 2])*90); return I(np.maximum(d, np.abs(p[..., 0])-sx*1.15), np.abs(p[..., 1]-y)-larg, .006)
 def tshirt(p): return vet_haut(p, .017, .72, BH, .008, pl=.75)
 def hoodie(p):
-    o = vet_haut(p, .030, 1.86, BH+.03, .012, nx=1.10, pl=1.2); o = U(o, poignet(p, .026, .020, .026, .008), .010); o = U(o, ceinture(p, .030, BH+.012, .030, .004), .012); e = lisse(.012, 0, np.abs(np.abs(p[..., 0])-.105*sx/.158*.8)); q = sym(p); f = haut_corps(p)-.030-plis(p, 1.2)
+    o = vet_haut(p, .030, 1.86, BH+.03, .012, nx=1.10, pl=1.2, encol=lambda p: caps(p, (0, sy+rn*.74, -.012), (0, sy+.5, .06), rn*1.05, rn*1.3)); o = U(o, poignet(p, .026, .020, .026, .008), .010); o = U(o, ceinture(p, .030, BH+.012, .030, .004), .012); e = lisse(.012, 0, np.abs(np.abs(p[..., 0])-.105*sx/.158*.8)); q = sym(p); f = haut_corps(p)-.030-plis(p, 1.2)
     w = sx*.66; y0, y1 = hy+.045, hy+.045+.55*(sy-hy)*.62; m = np.maximum(np.maximum(q[..., 0]-w+.35*np.maximum(p[..., 1]-(y0+y1)/2, 0)*1., y0-p[..., 1]), np.maximum(p[..., 1]-y1, -p[..., 2])); o = U(o, I(np.abs(f-.006)-.007, m, .008), .003)
     c = ell(p, (0, sy+.030, -.05-rn*.55), (rn*1.42, .085+rn*.22, rn*1.05), rot('x', .35)); c = S(c, ell(p, (0, sy+.085+rn*.1, -.030-rn*.35), (rn*1.10, .085+rn*.2, rn*.92), rot('x', .35)), .016); c = c-.006*bruit(p*V(14, 30, 14)); o = U(o, c, .022); t = tore(p, (0, sy+.018, -.01), rn*1.19, .021, .8, rot('x', 1.571-.32)); return U(o, S(t, I(-p[..., 2]*0-1, p[..., 2]*0-1, .1)*0+9, .01), .018)
 def veste(p):
@@ -282,7 +282,7 @@ if ESP != "canard":
 # --- accessoires, tailles sur la tete de chaque animal
 bh = (T+V(-.40, -.02, -.42), T+V(.40, .46, .46))
 habit("c_casquette", casquette, *bh, 2600, [(None, 21, 22, lambda v: ln((v-T-V(0, 0, CR[0][2]))[:, [0, 2]]/V(CR[1][0], CR[1][2]))*.15-.15-.027)], None, .0045, rig="tete"); habit("c_envers", lambda p: casquette(p, True), *bh, 2600, [(None, 21, 22, lambda v: ln((v-T-V(0, 0, CR[0][2]))[:, [0, 2]]/V(CR[1][0], CR[1][2]))*.15-.15-.027)], None, .0045, rig="tete")
-habit("c_bonnet", bonnet, *bh, 4200, [(None, 21, 22, lambda v: .046-ln(v-T-V(0, CR[0][1]+CR[1][1]+.075, CR[0][2]-.01)))], None, .0045, rig="tete"); habit("c_feutre", feutre, *bh, 3400, [(lambda v: ln((v-T-V(0, 0, CR[0][2]))[:, [0, 2]]/V(CR[1][0], CR[1][2])) > 1.09, 21, 21, None), (None, 21, 22, lambda v: .017-np.abs((v-T)[:, 1]-yb-.024))], None, .0045, rig="tete")
+habit("c_bonnet", bonnet, *bh, 4200, [(None, 21, 22, lambda v: .046-ln(v-T-V(0, CR[0][1]+CR[1][1]+.075, CR[0][2]-.01)))], None, .0045, rig="tete"); habit("c_feutre", feutre, *bh, 14000, [(lambda v: ln((v-T-V(0, 0, CR[0][2]))[:, [0, 2]]/V(CR[1][0], CR[1][2])) > 1.09, 21, 21, None), (None, 21, 22, lambda v: .017-np.abs((v-T)[:, 1]-yb-.024))], None, .0045, rig="tete")
 def lunettes(nom, r, ep, form, plein):
     c = OEIL.copy(); cx = max(c[0], r*1.06+.006); zf_ = OEIL[2]+RO*1.12+.006
     for s in (1, -1):
@@ -293,7 +293,8 @@ def lunettes(nom, r, ep, form, plein):
     a = V(cx-r*.98, c[1]+.004, zf_); zn = max(zf_, np.interp(0, *(lambda zs: (tete(np.stack([zs*0, zs*0+c[1]+.008, zs], 1)), zs))(np.linspace(0, .4, 200).astype('f4')))+.006); v, t, n = tubev([T+a, T+V(a[0]*.5, c[1]+.011, (zf_+zn)/2+.002), T+V(0, c[1]+.013, zn), T+V(-a[0]*.5, c[1]+.011, (zf_+zn)/2+.002), T+a*V(-1, 1, 1)], ep*1.15, 7); poser(nom, v, t, n, 23, bw=rigide(v, "tete"))
 rl = max(RO*1.32, .040); lunettes("l_rondes", rl, .0026, lambda a: 1., False); lunettes("l_soleil", rl*1.12, .0046, lambda a: 1/(np.abs(np.cos(a))**3.2+np.abs(np.sin(a))**3.2)**(1/3.2), True)
 # moustache en guidon, collee sur le museau
-zm = lambda x, y: np.interp(0, *(lambda zs: ((tete(np.stack([zs*0+x, zs*0+y, zs], 1)) if ESP != "canard" else np.minimum(tete(np.stack([zs*0+x, zs*0+y, zs], 1)), bec(np.stack([zs*0+x, zs*0+y, zs], 1), True)))[::-1], zs[::-1]))(np.linspace(0, .4, 260).astype('f4')))
+def zm(x, y):   # derniere surface rencontree en venant de l'avant
+    zs = np.linspace(0, .5, 420).astype('f4'); q = np.stack([zs*0+x, zs*0+y, zs], 1); f = tete(q); f = np.minimum(f, bec(q, True)) if ESP == "canard" else f; i = np.where(f < 0)[0]; return float(zs[i[-1]]) if len(i) else .1
 ym = {"ours": -.050, "chat": -.044, "lapin": -.044, "cochon": -.078, "canard": .012}[ESP]; wm = {"ours": .090, "chat": .070, "lapin": .068, "cochon": .092, "canard": .080}[ESP]
 for s in (1, -1): X = np.linspace(.002, 1, 12); pts = [T+V(s*u*wm, ym-.012*np.sin(u*np.pi)+.020*max(0, u-.6)/.4, zm(min(u*wm, wm*.62), ym)+.006-.030*max(0, u-.62)) for u in X]; v, t, n = tubev(pts, .0135*np.sin(np.clip(1-X*.96, 0, 1)*np.pi*.5)**.8*(wm/.08)+.0012, 9); poser("m_guidon", v, t, n, 26, poil=.008, bw=rigide(v, "tete"), occ=.95)
 # chaine posee sur le vetement

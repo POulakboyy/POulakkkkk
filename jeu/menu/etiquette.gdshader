@@ -3,7 +3,7 @@ render_mode unshaded, cull_back, shadows_disabled, ambient_light_disabled, fog_d
 #include "res://perso/perso.gdshaderinc"
 #include "res://decor/lumiere.gdshaderinc"
 // Etiquette de papier derriere une petite vitre ; une ampoule s'allume derriere quand on la vise.
-uniform sampler2D papier : filter_linear_mipmap_anisotropic; uniform sampler2D encre : filter_linear_mipmap_anisotropic; uniform float allume = 0.; uniform vec3 lampe = vec3(9.2, 2.05, -5.45); uniform vec3 couleur_lampe = vec3(1., .52, .22); uniform float force = .42; uniform float decale = 0.;
+uniform sampler2D papier : filter_linear_mipmap_anisotropic; uniform sampler2D encre : filter_linear_mipmap_anisotropic; uniform float allume = 0.; uniform vec3 lampe = vec3(-9.2, 2.05, -5.45); uniform vec3 couleur_lampe = vec3(1., .52, .22); uniform float force = .42; uniform float decale = 0.;
 varying vec3 wp; varying vec3 wn;
 void vertex() { wp = (MODEL_MATRIX * vec4(VERTEX, 1.)).xyz; wn = normalize(mat3(MODEL_MATRIX) * NORMAL); }
 void fragment() {

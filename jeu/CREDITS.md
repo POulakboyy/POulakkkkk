@@ -1,0 +1,70 @@
+# Crédits
+
+Tout ce qui n'est pas listé ici (personnages, vêtements, bar, billard, table de poker, piscine, eau, sons, musique, plaques du menu, images de chargement) est fabriqué par les scripts du dossier `fabrique/`.
+
+## Meubles et matières
+
+Poly Haven, licence CC0 1.0 (domaine public, usage commercial libre) : https://polyhaven.com/license
+
+| Auteur | Source |
+|---|---|
+| Amal Kumar | https://polyhaven.com/a/clay_plaster |
+| Amal Kumar | https://polyhaven.com/a/dark_wooden_planks |
+| Amal Kumar | https://polyhaven.com/a/terrazzo_tiles |
+| Caspian Fortune | https://polyhaven.com/a/Ottoman_01 |
+| Charlotte Baglioni | https://polyhaven.com/a/interior_tiles |
+| Charlotte Baglioni | https://polyhaven.com/a/marble_tiles |
+| Charlotte Baglioni | https://polyhaven.com/a/whitewashed_brick |
+| Dimitrios Savva | https://polyhaven.com/a/concrete_slab_wall |
+| Dimitrios Savva | https://polyhaven.com/a/oak_wood_planks |
+| Dimitrios Savva | https://polyhaven.com/a/smooth_concrete_floor |
+| Fran Calvente | https://polyhaven.com/a/sofa_03 |
+| James Ray Cock | https://polyhaven.com/a/ceramic_vase_01 |
+| James Ray Cock | https://polyhaven.com/a/ceramic_vase_03 |
+| James Ray Cock | https://polyhaven.com/a/dining_chair_02 |
+| James Ray Cock | https://polyhaven.com/a/hanging_picture_frame_01 |
+| James Ray Cock | https://polyhaven.com/a/hanging_picture_frame_02 |
+| James Ray Cock | https://polyhaven.com/a/modern_ceiling_lamp_01 |
+| James Ray Cock | https://polyhaven.com/a/outdoor_table_chair_set_01 |
+| James Ray Cock | https://polyhaven.com/a/planter_box_02 |
+| James Ray Cock | https://polyhaven.com/a/potted_plant_04 |
+| James Ray Cock | https://polyhaven.com/a/side_table_01 |
+| James Ray Cock | https://polyhaven.com/a/steel_frame_shelves_02 |
+| Jenelle van Heerden | https://polyhaven.com/a/grey_oak_veneer_01 |
+| Jenelle van Heerden | https://polyhaven.com/a/walnut_veneer |
+| Jenelle van Heerden | https://polyhaven.com/a/white_oak_veneer |
+| Jenelle van Heerden, Sergej Majboroda | https://polyhaven.com/a/herringbone_parquet |
+| John Malcolm | https://polyhaven.com/a/book_encyclopedia_set_01 |
+| Kuutti Siitonen | https://polyhaven.com/a/mid_century_lounge_chair |
+| Patrik Pangerl | https://polyhaven.com/a/modern_wooden_cabinet |
+| Rico Cilliers | https://polyhaven.com/a/brass_vase_01 |
+| Rico Cilliers | https://polyhaven.com/a/potted_plant_01 |
+| Rico Cilliers | https://polyhaven.com/a/potted_plant_02 |
+| Rob Tuytel | https://polyhaven.com/a/brown_leather |
+| Rob Tuytel | https://polyhaven.com/a/large_red_bricks |
+| Rob Tuytel | https://polyhaven.com/a/marble_01 |
+| Rob Tuytel | https://polyhaven.com/a/white_plaster_02 |
+| Ulan Cabanilla | https://polyhaven.com/a/coffee_table_round_01 |
+| Ulan Cabanilla | https://polyhaven.com/a/steel_frame_shelves_03 |
+| Vibrant Nordic | https://polyhaven.com/a/modern_arm_chair_01 |
+| colormass, Rico Cilliers | https://polyhaven.com/a/poly_wool_herringbone |
+| colormass, Rico Cilliers | https://polyhaven.com/a/rough_linen |
+| colormass, Rico Cilliers | https://polyhaven.com/a/velour_velvet |
+| colormass, Rico Cilliers | https://polyhaven.com/a/wool_boucle |
+
+## Polices
+
+| Police | Auteur | Licence |
+|---|---|---|
+| Sansita (titre, textes à l'écran) | The Sansita Project Authors, Omnibus-Type | SIL Open Font License 1.1 |
+| Caveat Brush | Google Inc. | SIL Open Font License 1.1 |
+| Covered By Your Grace | Kimberly Geswein | SIL Open Font License 1.1 |
+| Nothing You Could Do | Kimberly Geswein | SIL Open Font License 1.1 |
+| Reenie Beanie | James Grieshaber | SIL Open Font License 1.1 |
+| Special Elite | Astigmatic | Apache License 2.0 |
+
+Les textes complets sont dans `polices/licences/`.
+
+## Moteur
+
+Godot Engine 4.7 (licence MIT), https://godotengine.org/license. Physique : Jolt (licence MIT).

@@ -100,7 +100,7 @@ func affiches() -> void:   # met en scene les images de chargement
 	if q == "poker":
 		var s := func(i: int) -> Transform3D: return j.sieges[i]
 		fixer(C, s.call(3), true); fixer(D, s.call(2), true); fixer(K, s.call(4), true); C.mains.allumer(false) if C.mains.fume == null else null; C.mains.poser(); K.mains.allumer(true) if K.mains.fume == null else null; cacher(["ours", "lapin"]); await attendre(3.4); C.mains.tirer(); for i in 22: C.p.regard = D.p.levres(); K.p.regard = C.p.levres(); D.p.regard = Vector3(1., .8, 1.7); await attendre(.05)
-		await exporter(q, Vector3(.12, 1.10, .22), Vector3(1.05, 1.24, 2.2), 23., C.p.levres(), 2.)
+		await exporter(q, Vector3(.10, 1.13, .10), Vector3(1.28, 1.20, 2.2), 27., C.p.levres(), 2.)
 	if q == "plongeon":
 		fixer(L, tr.call(-1.3, .02, -6.9, PI)); fixer(D, tr.call(1.7, -.45, -11.2, .5)); cacher(["ours", "chat", "cochon"]); await attendre(1.2); j.joueur.set_process(true); L.envie = Vector3(0, 0, -1); L.velocity = Vector3(0, 5.6, -4.6); L.p.tomber(Vector3(.3, 5.3, -4.4), Vector3(-1.6, .3, .4)); D.p.regard = L.p.levres(); await attendre(.52); D.p.regard = L.p.chute.centre(); await attendre(.12)
 		await exporter(q, Vector3(3.6, .30, -12.9), Vector3(-.6, .85, -8.2), 30., L.p.chute.centre(), 4.)
@@ -112,3 +112,10 @@ func affiches() -> void:   # met en scene les images de chargement
 	if q.begins_with("portrait_"):
 		var e := q.substr(9); var g: Marcheur = L if e == L.p.espece else pote(e); fixer(g, tr.call(0, 0, -6.5, 0)); cacher(["ours", "chat", "lapin", "cochon", "canard"].filter(func(x: String) -> bool: return x != e)); await attendre(1.); var h := g.p.levres(); for i in 20: g.p.regard = h + Vector3(.5, .12, 2.); await attendre(.05)
 		h = g.p.levres(); await exporter(q, h + Vector3(.22, .03, 1.75), h + Vector3(0, -.04, 0), 46., h, 4.)
+func facade() -> void:
+	var k := 0; await attendre(1.)
+	for v: Array in [[Vector3(-8.9, 1.5, -6.6), Vector3(-8.0, 1.45, -5.), 40.], [Vector3(-9.0, 1.5, -6.9), Vector3(-7.6, 1.4, -5.), 44.], [Vector3(-7.9, 1.5, -7.2), Vector3(-7.6, 1.4, -5.), 46.], [Vector3(8., 1.5, -7.4), Vector3(7.4, 1.4, -5.), 48.]]: await photo("fa%d" % k, v[0], v[1], v[2]); k += 1
+func moustaches() -> void:
+	for e: String in ["ours", "chat", "lapin", "cochon", "canard"]:
+		var g := Marcheur.new(e, ["h_hoodie", "b_jean", "chaussures", "m_guidon"] if e != "canard" else ["h_hoodie", "b_jean", "pieds", "m_guidon"], {}); add_child(g); g.set_physics_process(false); g.aller(Transform3D(Basis(), Vector3(0, .02, -6.5))); await attendre(.6); g.p.regard = g.p.levres() + Vector3(.1, .1, 2); await attendre(.7); await photo("m_" + e, g.p.levres() + Vector3(.16, .03, .85), g.p.levres(), 34.); g.queue_free()
+func tableaux() -> void: await attendre(.5); await photo("ta1", Vector3(5.2, 1.7, -2.2), Vector3(8., 1.9, -2.2), 50.); await photo("ta2", Vector3(5.6, 1.7, .95), Vector3(8., 1.9, .95), 45.); await photo("ta3", Vector3(-3.0, 1.45, .3), Vector3(-6.6, 1.25, .8), 45.)
