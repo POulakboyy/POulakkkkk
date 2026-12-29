@@ -127,10 +127,33 @@ print("terrain : %d sommets, %d triangles" % (len(VT), len(T)))
 def grille(a, p): return map_coordinates(a, [(p[:, 1]-Z0)/PAS, (p[:, 0]-X0)/PAS], order=1, mode='nearest')
 def foret(p):   # densite d'arbres, 0 a 1
     x, z = p[:, 0], p[:, 1]; n = grille(b2, p); f = np.exp(-((x-620)/360)**2-((z-90)/440)**2)*1.5+np.exp(-((x-1480)/330)**2-((z-60)/900)**2)*1.25+np.exp(-((x-700)/330)**2-((z+800)/260)**2)*1.1+np.exp(-((x+420)/230)**2-((z-560)/330)**2)*.9+np.exp(-((x+1000)/260)**2-((z+1250)/330)**2)*.9; return lisse(.42, .85, f+n*.22)
-gp = rg.uniform((X0, Z0), (X1, Z1), (900, 2)); GP = cKDTree(gp); GC = rg.random(900)
-def culture(p): x, z = p[:, 0], p[:, 1]; d, k = GP.query(p, k=2); m = lisse(300, 520, z)*lisse(-1250, -1050, x)*(1-foret(p))+lisse(-1080, -1250, z)*lisse(-900, -700, x)*(1-foret(p)); return np.where(m > .5, GC[k[:, 0]], 0)
+def cultivable(p): x, z = p[:, 0], p[:, 1]; f = foret(p); return (lisse(230, 420, z)*lisse(-1290, -1100, x)*(1-lisse(.25, .6, f))+lisse(-1050, -1150, z)*lisse(-900, -700, x)*(1-lisse(.25, .6, f))+lisse(-250, -420, x)*lisse(-420, -300, z)*(1-lisse(.25, .6, f))*lisse(-1290, -1100, x))
+# les parcelles : on coupe la campagne en deux, puis chaque moitie, jusqu'a des champs d'un hectare environ ; les coupes suivent a peu pres la meme direction, comme un vrai cadastre
+def couper(q, n, an):
+    c = q-q.mean(0); ax = np.array((math.cos(an), math.sin(an))); e = [np.ptp(c@ax), np.ptp(c@np.array((-ax[1], ax[0])))]; aire = .5*abs(np.dot(q[:, 0], np.roll(q[:, 1], 1))-np.dot(q[:, 1], np.roll(q[:, 0], 1)))
+    if aire < rg.uniform(6500, 21000) or n > 14: return [(q, an+(P/2 if e[1] > e[0] else 0.))]
+    d = an+(0. if e[0] > e[1] else P/2)+rg.normal(0, .07); no = np.array((math.cos(d), math.sin(d))); s = c@no; k = s.min()+np.ptp(s)*rg.uniform(.36, .64); A, B_ = [], []
+    for i in range(len(q)):
+        j = (i+1) % len(q); (A if s[i] < k else B_).append(q[i])
+        if (s[i] < k) != (s[j] < k): u = q[i]+(q[j]-q[i])*(k-s[i])/(s[j]-s[i]); A.append(u); B_.append(u)
+    an2 = an+rg.normal(0, .10); return couper(np.array(A), n+1, an2)+couper(np.array(B_), n+1, an+rg.normal(0, .10))
+import cv2
+NT = 2048; TC, TO, TB = np.zeros((NT, NT), 'u1'), np.zeros((NT, NT), 'u1'), np.zeros((NT, NT), 'u1'); PARC = couper(np.array([(X0, Z0), (X1, Z0), (X1, Z1), (X0, Z1)], 'f8'), 0, .22); tx = lambda q: (np.asarray(q)-(X0, Z0))/((X1-X0)/NT); HAIES = []; TT = np.zeros((NT, NT), 'u1')
+for q, an in PARC:   # 1 prairie, 2 ble, 3 labour, 4 colza, 5 chaume, 6 jeunes pousses
+    ge = 1+int(rg.choice(6, p=(.25, .25, .13, .12, .13, .12))); w = np.round(tx(q)*16).astype('i4'); cv2.fillPoly(TC, [w], ge, cv2.LINE_8, 4); cv2.fillPoly(TO, [w], int((an % P)/P*255), cv2.LINE_8, 4); cv2.fillPoly(TT, [w], int(rg.integers(0, 256)), cv2.LINE_8, 4)
+    for i in range(len(q)):
+        a_, b_ = q[i], q[(i+1) % len(q)]
+        if rg.random() < .20 and np.linalg.norm(b_-a_) > 25: HAIES.append((a_, b_))
+for q, an in PARC: cv2.polylines(TB, [np.round(tx(q)*16).astype('i4')], True, 1, 1, cv2.LINE_8, 4)
+u_, v_ = np.meshgrid((np.arange(NT//2)+.5)*(X1-X0)/NT*2+X0, (np.arange(NT//2)+.5)*(Z1-Z0)/NT*2+Z0); qt = np.c_[u_.ravel(), v_.ravel()]; g_ = np.gradient(gaussian_filter(H, 2), PAS); pe_ = np.hypot(*g_); ok = (cultivable(qt) > .5) & (grille(pe_, qt) < .34) & (grille(COTE, qt) > 170) & (TOUT.query(qt)[0] > 8.) & ~((np.abs(qt[:, 0]-PISTE[0]) < PISTE[2]+20) & (np.abs(qt[:, 1]-PISTE[1]) < PISTE[3]+16)) & ~((grille(LAC, qt) < 260))
+for s_ in SITES: ok &= ~((np.abs(qt[:, 0]-s_[1]-3) < 27) & (np.abs(qt[:, 1]-s_[2]+1) < 29))
+ok = cv2.resize(ok.reshape(NT//2, NT//2).astype('u1'), (NT, NT), interpolation=cv2.INTER_NEAREST); ok = cv2.morphologyEx(ok, cv2.MORPH_OPEN, np.ones((9, 9), 'u1')); TD = np.minimum(cv2.distanceTransform(1-TB, cv2.DIST_L2, 5), cv2.distanceTransform(ok, cv2.DIST_L2, 5))*(X1-X0)/NT; TD = np.minimum(TD, 20)*ok; TC = TC*ok
+ident = lambda p: (np.clip(((p[:, 1]-Z0)/(Z1-Z0)*NT).astype(int), 0, NT-1), np.clip(((p[:, 0]-X0)/(X1-X0)*NT).astype(int), 0, NT-1))
+def champ(p): return TC[ident(np.atleast_2d(p))]
+def bord(p): return TD[ident(np.atleast_2d(p))]
+HAIES = [h for h in HAIES if champ((h[0]+h[1])/2+rg.normal(0, 6, (8, 2))).any()]; print("parcelles", len(PARC), "haies", len(HAIES), "cultive %.0f %%" % (100*ok.mean()))
 def matieres(v, n):
-    p = v[:, [0, 2]]; pe = 1-n[:, 1]; ro = lisse(.16, .34, pe+.05*grille(b4, p))+lisse(70, 110, v[:, 1])*.6; sa = np.maximum(lisse(150, 70, grille(COTE, p)+14*grille(b4, p)), lisse(EAU_LAC+1.6, EAU_LAC+.5, v[:, 1])*(grille(LAC, p) < 300)); return np.clip(np.c_[ro, sa, foret(p), (culture(p) > 0)*(1-lisse(.03, .08, pe))*lisse(9, 13, TOUT.query(p)[0])], 0, 1)
+    p = v[:, [0, 2]]; pe = 1-n[:, 1]; ro = lisse(.16, .34, pe+.05*grille(b4, p))+lisse(70, 110, v[:, 1])*.6; sa = np.maximum(lisse(150, 70, grille(COTE, p)+14*grille(b4, p)), lisse(EAU_LAC+1.6, EAU_LAC+.5, v[:, 1])*(grille(LAC, p) < 300)); return np.clip(np.c_[ro, sa, foret(p), lisse(1.2, 0, TOUT.query(p)[0]-rout(p)[2]-.9)], 0, 1)
 MA = matieres(VT, NO)
 # ---------------------------------------------------------------- fichiers
 class Boite:
@@ -146,10 +169,22 @@ B = Boite(); f4 = lambda a: np.asarray(a, '<f4'); u1 = lambda a: (np.clip(a, 0, 
 CH = 280.; ci = np.floor((VT[T].mean(1)[:, 0]-X0)/CH).astype(int)*100+np.floor((VT[T].mean(1)[:, 2]-Z0)/CH).astype(int)
 for c_ in np.unique(ci): t = T[ci == c_]; u, i = np.unique(t, return_inverse=True); B.mets("t%04d" % c_, v=f4(VT[u]), n=f4(NO[u]), c=u1(MA[u]), i=i.reshape(-1, 3)[:, ::-1].astype('<i4'))
 # de loin : une grille large, un peu enfoncee
-pl = 56.; u, v = np.meshgrid(np.arange(X0-900, X1+900+pl, pl), np.arange(Z0-900, Z1+900+pl, pl)); q = np.c_[u.ravel(), v.ravel()]; qc = np.c_[np.clip(q[:, 0], X0, X1), np.clip(q[:, 1], Z0, Z1)]; h = np.min([sol(qc+o, False) for o in ((0, 0), (20, 0), (-20, 0), (0, 20), (0, -20))], 0)-2.2; e = ecart(q[:, 0], q[:, 1]); h = np.where(e < 40, h-6, h); h = np.where((q[:, 0] > VX0-60) & (q[:, 0] < VX1+60) & (q[:, 1] > VZ0-60) & (q[:, 1] < VZ1+60), h-5, h); h = np.where(grille(LAC, qc) < 300, h-4, h); vl = np.c_[q[:, 0], h, q[:, 1]]; a, b = u.shape; id_ = np.arange(a*b).reshape(a, b); tl = np.concatenate([np.c_[id_[:-1, :-1].ravel(), id_[:-1, 1:].ravel(), id_[1:, 1:].ravel()], np.c_[id_[:-1, :-1].ravel(), id_[1:, 1:].ravel(), id_[1:, :-1].ravel()]]); tl = tl[~perce(vl[tl], 60.)]; hh = h.reshape(a, b); g0, g1 = np.gradient(hh, pl); nl = np.dstack([-g1, np.ones_like(hh), -g0]).reshape(-1, 3); nl /= np.linalg.norm(nl, axis=1)[:, None]
+def glisser(h, a, b, m=8):   # pres d'une falaise, la grille large coupait la vallee en biais, par-dessus la route : on l'enfonce jusqu'a ce qu'elle passe sous le vrai sol partout
+    t = (np.arange(m)+.5)/m; fx, fz = np.meshgrid(t, t); gx = X0-900+pl*(np.arange(b-1)[None, :, None, None]+fx); gz = Z0-900+pl*(np.arange(a-1)[:, None, None, None]+fz); gx, gz = np.broadcast_arrays(gx, gz)
+    vrai = sol(np.c_[np.clip(gx.ravel(), X0, X1), np.clip(gz.ravel(), Z0, Z1)], False).reshape(gx.shape)-1.; h = h.reshape(a, b).copy(); bas = fz > fx   # deux triangles par case
+    P = np.stack([np.where(bas, 1-fz, 1-fx), np.where(bas, 0, fx-fz), np.minimum(fx, fz), np.where(bas, fz-fx, 0)])   # poids des quatre coins : (0,0) (0,1) (1,1) (1,0)
+    for tour in range(60):
+        c = np.stack([h[:-1, :-1], h[:-1, 1:], h[1:, 1:], h[1:, :-1]]); ex = np.maximum(np.einsum('kij,kab->abij', P, c)-vrai, 0)
+        if ex.max() < .05: break
+        d = np.zeros_like(h); w = (P[:, None, None]*ex[None]/(P*P).sum(0)).max((3, 4))
+        for k, (i, j) in enumerate(((0, 0), (0, 1), (1, 1), (1, 0))): np.maximum.at(d, (slice(i, a-1+i), slice(j, b-1+j)), w[k])
+        h -= d
+    print("grille large : %d tours, depasse encore de %.2f m" % (tour, ex.max())); return h.ravel()
+pl = 56.; u, v = np.meshgrid(np.arange(X0-900, X1+900+pl, pl), np.arange(Z0-900, Z1+900+pl, pl)); q = np.c_[u.ravel(), v.ravel()]; qc = np.c_[np.clip(q[:, 0], X0, X1), np.clip(q[:, 1], Z0, Z1)]; h = np.min([sol(qc+o, False) for o in ((0, 0), (20, 0), (-20, 0), (0, 20), (0, -20))], 0)-2.2; e = ecart(q[:, 0], q[:, 1]); h = np.where(e < 40, h-6, h); h = np.where((q[:, 0] > VX0-60) & (q[:, 0] < VX1+60) & (q[:, 1] > VZ0-60) & (q[:, 1] < VZ1+60), h-5, h); h = np.where(grille(LAC, qc) < 300, h-4, h); a, b = u.shape; h = glisser(h, a, b); vl = np.c_[q[:, 0], h, q[:, 1]]; id_ = np.arange(a*b).reshape(a, b); tl = np.concatenate([np.c_[id_[:-1, :-1].ravel(), id_[:-1, 1:].ravel(), id_[1:, 1:].ravel()], np.c_[id_[:-1, :-1].ravel(), id_[1:, 1:].ravel(), id_[1:, :-1].ravel()]]); tl = tl[~perce(vl[tl], 60.)]; hh = h.reshape(a, b); g0, g1 = np.gradient(hh, pl); nl = np.dstack([-g1, np.ones_like(hh), -g0]).reshape(-1, 3); nl /= np.linalg.norm(nl, axis=1)[:, None]
 B.mets("loin", v=f4(vl), n=f4(nl), c=u1(matieres(vl, nl)), i=tl.astype('<i4'))
 exec(open(__file__.replace("monde.py", "monde_choses.py")).read())
 B.ecris(DST+"/monde.bin")
+np.dstack([TC*32, TO, (TD/20*255+.5).astype("u1"), TT]).astype("u1").tofile(DST+"/terres_2048x2048.rgba"); cv2.imwrite(DST+"/terres.png", np.dstack([TC*36, TO, (TD*12).astype("u1")]))
 if len(sys.argv) > 2:
     import cv2; g = np.gradient(H, PAS); om = np.clip(.62-.9*(g[1]*.6+g[0]*.6), 0, 1.3); c = np.stack([.45+.004*(H+70)]*3, -1); c = np.where((H < MER)[..., None], [.7, .45, .25], c); c = np.where(((LAC < 165) & (H < EAU_LAC))[..., None], [.7, .5, .3], c); im = (np.clip(c*om[..., None], 0, 1)*255).astype('u1').copy(); f = lambda p: tuple(int(v) for v in ((p[0]-X0)/PAS, (p[1]-Z0)/PAS))
     for r in R.values(): cv2.polylines(im, [np.array([f(p) for p in r["p"]])], False, (60, 220, 255), 2)

@@ -27,7 +27,7 @@ func _bouquet() -> void:
 	if not Catalogue.payer(PRIX * 4): return
 	for i in 9: lance.rpc(i % 3, randi() % 9999); await get_tree().create_timer(randf_range(.25, .7)).timeout
 func _process(dt: float) -> void:
-	var h := Reseau.horloge(); var u := posmod(h, VILLE); if u < 42000 and jeu.joueur != null:   # la ville, de l'autre cote de la vallee
+	var h := Reseau.horloge(); var u := posmod(h, VILLE); if u < 42000 and jeu.joueur != null and jeu.decor.ciel.heure > .2 and jeu.decor.ciel.heure < .93:   # la ville, de l'autre cote de la vallee
 		var k := int(u / (900. if u < 34000 else 350.)) + int(h / VILLE) * 1000
 		if k != _dernier: _dernier = k; var r := RandomNumberGenerator.new(); r.seed = k; tirer(Vector3(r.randf_range(-70., 70.), r.randf_range(-24., -12.), r.randf_range(-190., -140.)), r.randf_range(48., 78.), r.randf_range(34., 52.), r.randi() % 9999)
 	if _g.is_empty(): return

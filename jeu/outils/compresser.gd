@@ -28,7 +28,7 @@ func _un(src: String, f: String) -> void:
 	else:
 		var q := p[1].split("x"); var w := int(q[0]); var h := int(q[q.size() - 1]); var hdr := f.ends_with("h"); var g := Image.create_from_data(w, h, false, Image.FORMAT_RGBAH if hdr else Image.FORMAT_RGBA8, d)
 		if hdr: g.convert(Image.FORMAT_RGBH)
-		im.append(_bc(g, true))
+		im.append(g if f.begins_with("terres") or f.begins_with("relief") else (_deux(g) if f.begins_with("ombre") or f.begins_with("bords") else _bc(g, true)))   # la carte des champs porte des numeros : jamais compressee
 	var s := FileAccess.open_compressed("res://donnees/%s.dat" % nom, FileAccess.WRITE, FileAccess.COMPRESSION_ZSTD); s.store_var([type, im[0].get_width(), im[0].get_height(), im[0].has_mipmaps(), im[0].get_format(), im.size()])
 	for g in im: s.store_buffer(g.get_data())
 	s.close(); print("ok ", nom, " ", im[0].get_format())
@@ -36,3 +36,6 @@ func _un(src: String, f: String) -> void:
 func _bc(g: Image, mip: bool) -> Image:
 	if mip: g.generate_mipmaps(false)
 	g.compress(Image.COMPRESS_BPTC); return g
+
+func _deux(g: Image) -> Image:   # deux valeurs sans rapport entre elles : chacune compressee a part (BC5)
+	g.compress_from_channels(Image.COMPRESS_S3TC, Image.USED_CHANNELS_RG); return g

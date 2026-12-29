@@ -34,11 +34,16 @@ for e in q["vert"]:
     r = couper(v[:2], v[3]/2, v[6]) if abs(v[0]) > 50 else None
     if r is None: vert.append(e); continue
     n[1] += 1; vert += [[t, [float(m[0]), float(m[1]), v[2], 2*float(L), *v[4:]]]+e[2:] for m, L in r]
+# les arbres du quartier sont maintenant de vrais arbres (monde/bois.gd) : ici on enleve les anciennes couronnes et les anciens troncs
+AR = np.array([(a[0], -a[1]) for a in q["arbres"]]); pres = lambda p: np.linalg.norm(np.asarray(p, float).reshape(-1, 1, 2)-AR[None], axis=2).min(1)
+CY = np.array([(e[1][0], -e[1][1]) for e in vert if e[0] == 'b' and e[2] == 1]); cypr = lambda p: np.linalg.norm(np.asarray(p, float).reshape(-1, 1, 2)-CY[None], axis=2).min(1)
+nb = len(vert); vert = [e for e in vert if not (e[0] == "b" and e[2] == 0 and e[1][2] > 1.6 and pres((e[1][0], -e[1][1]))[0] < 3.4)]; print("couronnes enlevees", nb-len(vert))
 q["col"], q["vert"] = col, vert
 b = open(D+"/quartier.bin", "rb").read(); k0 = struct.unpack("<i", b[:4])[0]; h = json.loads(b[4:4+k0]); o0 = 4+k0; sortie = bytearray(b); f = lambda o, m: np.frombuffer(b, "<f4", m*3, o0+o).reshape(-1, 3)
 for k, d in h.items():
     if d["ni"] == 0: continue
     nv, ni = d["nv"], d["ni"]; v = f(d["o"], nv); fin = d["o"]+nv*(12+12+16+8+(8 if k.startswith("surf") else 0)+4+(4 if k.startswith("surf") else 16)); i = np.frombuffer(b, "<i4", ni, o0+fin).reshape(-1, 3); T = v[i]; c = T.mean(1); hors = (np.abs(c[:, 0]) > 50) & (T[:, :, 1].max(1) > .09) & (c[:, 1] < 2.2); g = np.where(hors)[0]; g = g[ecart(c[g][:, [0, 2]]) < LARGE]
+    if not k.startswith('surf'): co = np.frombuffer(b, 'u1', nv*4, o0+d['o']+nv*48).reshape(-1, 4)[i[:, 0], :3]; t_ = np.where((np.abs(co.astype(int)-(164, 137, 111)).max(1) < 2) & (pres(c[:, [0, 2]]) < 2.6))[0]; g = np.union1d(g, t_); co = np.abs(co.astype(int)-(28, 41, 22)).max(1) < 2; g = np.union1d(g, np.where(co & (c[:, 1] > 1.9) & (pres(c[:, [0, 2]]) < 4.4) & (cypr(c[:, [0, 2]]) > 1.))[0])
     if len(g) == 0: continue
     j = i.copy(); j[g] = j[g][:, :1]; n[2] += len(g); sortie[o0+fin:o0+fin+ni*4] = j.astype("<i4").tobytes()   # triangles reduits a rien : la mise en page du fichier ne bouge pas
 open(D+"/quartier.bin", "wb").write(sortie); json.dump(q, open(D+"/quartier.json", "w"), separators=(",", ":")); print("degage : %d obstacles, %d plantes, %d triangles" % tuple(n))

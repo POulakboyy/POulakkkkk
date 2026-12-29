@@ -20,5 +20,5 @@ vec3 eclairer(vec2 uv, vec3 teinte, vec3 e0, vec2 g, vec3 N, vec3 oeil, out floa
 	bool de = dedans(wp); e = oeil_(e * (de ? tamise() : 1.) + phares(wp, n) * mix(1., o, .6)); if (fete.w > .01 && wp.z > -9. && wp.z < 5.2 && abs(wp.x) < 11.) e += facettes(wp, n) * o; vec3 V = normalize(oeil - wp); float nv = max(dot(n, V), 1e-3), ro = max(clamp(b.b * cl.y, .05, 1.), cl.x < 21. && cl.z < .5 ? .2 : .05), me = cl.z > .995 ? b.a : cl.z;
 	vec3 f0 = mix(vec3(.04), al, me); vec2 f = brdf(ro, nv); vec3 R = reflect(-V, normalize(mix(N, n, .45))); float so = clamp(dot(e, LUM) * 5. + .3, 0., 1.);
 	vec3 s = oeil_c(reflet(wp, R, ro)) * (f0 * f.x + f.y) * mix(so, 1., .25) * mix(1., o, .5);
-	return al * (1. - me) * e + s;
+	return de ? al * (1. - me) * e + s : jour(al * (1. - me) * e + s);
 }

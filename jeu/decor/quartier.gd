@@ -44,7 +44,7 @@ static func _enroulee() -> ArrayMesh:   # demi-cylindre de rayon 1, l'image face
 func _halos() -> void:
 	var l: Array = infos.glow; halos = MultiMeshInstance3D.new(); var m := MultiMesh.new(); m.transform_format = MultiMesh.TRANSFORM_3D; m.use_colors = true; m.mesh = QuadMesh.new(); m.instance_count = l.size()
 	for i in l.size(): var g: Array = l[i]; m.set_instance_transform(i, Transform3D(Basis().scaled(Vector3.ONE * float(g[1])), Vector3(g[0][0], g[0][2], -g[0][1]))); m.set_instance_color(i, Color(g[2]).srgb_to_linear())
-	halos.multimesh = m; var s := ShaderMaterial.new(); s.shader = load("res://objets/halo.gdshader"); halos.material_override = s; halos.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; halos.custom_aabb = AABB(Vector3(-90, -1, -20), Vector3(180, 20, 110)); add_child(halos)
+	halos.multimesh = m; var s := ShaderMaterial.new(); s.shader = load("res://objets/halo.gdshader"); s.set_shader_parameter("solaire", 1.); halos.material_override = s; halos.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; halos.custom_aabb = AABB(Vector3(-90, -1, -20), Vector3(180, 20, 110)); add_child(halos)
 
 static func _ecart_route(x: float, z: float) -> float:   # distance a l'axe de la rue, un rectangle aux coins ronds
 	var q := Vector2(absf(x) - 48., absf(z - 38.5) - 6.); return absf(Vector2(maxf(q.x, 0.), maxf(q.y, 0.)).length() + minf(maxf(q.x, q.y), 0.) - 14.)

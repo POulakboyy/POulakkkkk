@@ -11,5 +11,5 @@ void vertex() {
 }
 void fragment() {
 	vec4 a = texture(feuil, UV); vec2 d = fwidth(UV * 1024.); ALPHA = a.a * (1. + max(log2(max(d.x, d.y)), 0.) * .28); ALPHA_SCISSOR_THRESHOLD = .5; ALPHA_ANTIALIASING_EDGE = .3; ALPHA_TEXTURE_COORDINATE = UV * 1024.;
-	vec3 al = lin(a.rgb); ALBEDO = sortie(al * (te + phares(wp, normalize(wn)) * .7));
+	vec3 al = lin(a.rgb); ALBEDO = sortie(al * (te + phares(wp, normalize(wn)) * .9));
 }

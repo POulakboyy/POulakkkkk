@@ -58,6 +58,22 @@ air_l={
 "type": "vec4",
 "value": Vector4(0.5, 0.6, -0.6, 0)
 }
+air_c={
+"type": "vec4",
+"value": Vector4(0, 0, 0, 1)
+}
+carte_relief={
+"type": "sampler2D",
+"value": ""
+}
+carte_bords={
+"type": "sampler2D",
+"value": ""
+}
+carte_ombre={
+"type": "sampler2D",
+"value": ""
+}
 carte_lampes={
 "type": "sampler2D",
 "value": ""

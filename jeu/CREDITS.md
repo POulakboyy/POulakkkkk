@@ -52,6 +52,35 @@ Poly Haven, licence CC0 1.0 (domaine public, usage commercial libre) : https://p
 | colormass, Rico Cilliers | https://polyhaven.com/a/velour_velvet |
 | colormass, Rico Cilliers | https://polyhaven.com/a/wool_boucle |
 
+## Grande carte : arbres, champs, routes, façades
+
+- Feuillages et écorces des arbres : photographies du projet ez-tree, © 2024 Daniel Greenheck, licence MIT (https://github.com/dgreenheck/ez-tree). Les arbres eux-mêmes sont fabriqués par `fabrique/arbres.py`.
+- Herbes, fleurs des champs et buissons (images découpées et recolorées) : LOLIPOP (@lolipop_1707), licence CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/) :
+  - Grass Pack : https://sketchfab.com/3d-models/grass-pack-lowpoly-game-ready-422f42f618d342c6958b02613dc57403
+  - Undergrowth Pack : https://sketchfab.com/3d-models/undergrowth-pack-lowpoly-game-ready-c98b4c1a15aa447a97cb76df127c1c78
+  - Bush Models Pack : https://sketchfab.com/3d-models/bush-models-pack-gameready-lods-f2d9ffd3e6a94cf0b9464ccd66a4c2f8
+- Sols, roche, labour, paille, asphalte, tuiles, ardoises, crépi, briques et pavés : Poly Haven (https://polyhaven.com) et ambientCG (https://ambientcg.com), licence CC0 1.0, par les paquets `aframe-enviropacks` (MIT, © Zach Capalbo) et `com.mavrodiev.asset-library`.
+
+Texte de la licence MIT (ez-tree, © 2024 Daniel Greenheck ; aframe-enviropacks, © Zach Capalbo) :
+
+> Permission is hereby granted, free of charge, to any person obtaining a copy
+> of this software and associated documentation files (the "Software"), to deal
+> in the Software without restriction, including without limitation the rights
+> to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+> copies of the Software, and to permit persons to whom the Software is
+> furnished to do so, subject to the following conditions:
+>
+> The above copyright notice and this permission notice shall be included in all
+> copies or substantial portions of the Software.
+>
+> THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+> IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+> FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+> AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+> LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+> OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+> SOFTWARE.
+
 ## Bruitages
 
 Enregistrements CC0 1.0 (domaine public, usage commercial libre) réunis par le paquet npm `game-sound-effects` 0.2.6, dont l'origine fichier par fichier est donnée dans `more-sounds.json` de ce paquet : Kenney (https://kenney.nl), auteurs d'OpenGameArt (https://opengameart.org), et Freesound (https://freesound.org) par FSD50K pour les seuls fichiers marqués CC0. La sélection, les découpes et le mixage sont dans `fabrique/bruitages.py`.

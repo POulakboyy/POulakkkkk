@@ -1,3 +1,4 @@
+import json, os
 # Tout ce qui est pose sur le terrain de monde.py (execute dans son espace de noms) : rubans de route, glissieres, lampadaires, ville, maisons, arbres, carte des lumieres.
 from collections import defaultdict
 class Tas:   # un maillage : position, normale, metres sur la face, teinte (alpha : hasard), nature
@@ -91,8 +92,8 @@ def immeuble(T_, x, z, a, L, D, et, g, boutique=True, y0=yt, style=None):   # fa
     for (ax, az), (bx, bz), f in (((-x0, z0), (x0, z0), 1), ((x0, z0), (x0, -z0), 0), ((x0, -z0), (-x0, -z0), 0), ((-x0, -z0), (-x0, z0), 0)): T_.quad(M(ax, -.6, az), M(bx, -.6, bz), M(bx, H_, bz), M(ax, H_, az), c4, (MUR, st+(8 if boutique and f else 0), min(et, 60), f), 0., -.6, None, True)
     cl = (*np.clip(co*1.18+.05, 0, 1), .5)
     if boutique:   # bandeau, store, enseigne lumineuse
-        T_.boite(M, (0, 4.05, z0+.12), (L+.1, .28, .26), cl, ni(UNI)); en = ENS[r_.integers(len(ENS))]
-        if r_.random() < .75: T_.boite(M, (0, 3.52, z0+.10), (min(L*.55, 6.), .62, .12), (*en, 1.), (NEONN, 2, int(r_.integers(0, 24)), 0))
+        T_.boite(M, (0, 4.10, z0+.12), (L+.1, .20, .30), cl, ni(UNI)); en = ENS[r_.integers(len(ENS))]
+        ew = min(L*.62, 5.4)/2; eh = ew*.125*1.12; T_.quad(M(-ew, 3.62-eh, z0+.035), M(ew, 3.62-eh, z0+.035), M(ew, 3.62+eh, z0+.035), M(-ew, 3.62+eh, z0+.035), (*en, c4[3]), (NEONN, 2, int(r_.integers(0, 16)), int(round(ew*20))))
         if r_.random() < .55: q = min(L*.86, 9.); h_ = 3.05; T_.quad(M(-q/2, h_-.45, z0+1.35), M(q/2, h_-.45, z0+1.35), M(q/2, h_+.12, z0+.05), M(-q/2, h_+.12, z0+.05), (*en*.55, .5), (UNI, 2, 0, 0)); T_.quad(M(-q/2, h_-.72, z0+1.35), M(q/2, h_-.72, z0+1.35), M(q/2, h_-.45, z0+1.35), M(-q/2, h_-.45, z0+1.35), (*en*.6, .5), (UNI, 2, 0, 0))
     if st in (0, 2):
         for e in range(1, et): T_.boite(M, (0, h0+3.1*(e-1)+.02 if boutique else .3+3.1*e, z0+.05), (L, .12, .12), cl, ni(UNI))
@@ -124,7 +125,7 @@ for i in range(5):
         for k, (px, pz, a_) in enumerate([(x0+(x1-x0)*t, z1-.75, 0) for t in (.12, .37, .63, .88)]+[(x0+(x1-x0)*t, z0+.75, P) for t in (.25, .5, .75)]+[(x1-.75, z0+(z1-z0)*t, P/2) for t in (.2, .5, .8)]+[(x0+.75, z0+(z1-z0)*t, -P/2) for t in (.35, .65)]): lampe(px, yt, pz, a_-P/2, 1.05)
         if sp in ("place", "parc"):
             T_.plus([(a, yt+.03, b) for a, b in arrondi(x0+9, x1-9, z0+9, z1-9, 12., 8)], (0, 1, 0), [(a, b) for a, b in arrondi(x0+9, x1-9, z0+9, z1-9, 12., 8)], (.3, 0, 0, 0), (3, 0, 0, 0), [(0, k+1, k) for k in range(1, 35)])
-            for k in range(26): a_ = k*2.4; q = 14+36*math.sqrt((k+.5)/26); arbres_ville.append((cx+q*math.cos(a_)*.95, yt, cz+q*math.sin(a_), rg.uniform(6, 9.5), 0))
+            for k in range(26): a_ = k*2.4; q = 14+36*math.sqrt((k+.5)/26); arbres_ville.append((cx+q*math.cos(a_)*.95, yt, cz+q*math.sin(a_), rg.uniform(7, 11.), int(rg.integers(0, 5))))
             continue
         if sp in ("fete", "parking"): continue
         prox = math.exp(-((cx+35)/210)**2-((cz+790)/170)**2)
@@ -136,11 +137,11 @@ for i in range(5):
                 D = float(rg.uniform(11, 13.4)); et = int(rg.integers(3, 6)+prox*rg.uniform(0, 5)); 
                 if prox > .55 and rg.random() < .22 and L > 13: et = int(rg.integers(13, 24))
                 m = u+L/2; x, z, a_ = [(m, z1-TROTT-D/2, 0), (m, z0+TROTT+D/2, P), (x1-TROTT-D/2, m, P/2), (x0+TROTT+D/2, m, -P/2)][sd]; immeuble(T2, x, z, a_, L-.02, D, et, g_, rg.random() < .72); u += L
-        for k in range(7): arbres_ville.append((cx+rg.uniform(-26, 26), yt, cz+rg.uniform(-26, 26), rg.uniform(5.5, 9), 0))
+        for k in range(7): arbres_ville.append((cx+rg.uniform(-26, 26), yt, cz+rg.uniform(-26, 26), rg.uniform(5.5, 9), int(rg.integers(0, 4))))
         if j == 1 or j == 2:   # l'avenue plantee
             zz = z1-1.6 if j == 1 else z0+1.6
             for t in np.linspace(.06, .94, 9): 
-                if min(abs(t-q) for q in (.12, .37, .63, .88, .25, .5, .75)) > .035: arbres_ville.append((x0+(x1-x0)*t, yt, zz, rg.uniform(5., 6.5), 0))
+                if min(abs(t-q) for q in (.12, .37, .63, .88, .25, .5, .75)) > .035: arbres_ville.append((x0+(x1-x0)*t, yt, zz, rg.uniform(6., 7.5), 4))
 # ---------------------------------------------------------------- maisons de campagne, le long des routes
 MA_ = defaultdict(Tas); pris = []
 def maisonnette(x, z, a, g, y):
@@ -177,16 +178,36 @@ def semer(n, dens, hmin, hmax, genre, espace):
         a, b = int(q[i, 0]//espace), int(q[i, 1]//espace)
         if any(math.hypot(q[i, 0]-u, q[i, 1]-v_) < espace for da in (-1, 0, 1) for db in (-1, 0, 1) for u, v_ in occ.get((a+da, b+db), ())): continue
         occ.setdefault((a, b), []).append(q[i]); tr.append((q[i, 0], y[i]-.25, q[i, 1], h[i], genre(q[i], y[i])))
-con = lambda q, y: 1 if y > 8 or rg.random() < .30 else 0
+# essences : 0 chene, 1 chene haut, 2 frene, 3 tremble, 4 platane, 5 sapin, 6 pin, 7 buisson
+def con(q, y):   # les sapins en altitude, les pins au bord de la mer et autour des Pins, ailleurs un melange par bosquets
+    b = grille(b4, q[None])[0]+grille(b2, q[None])[0]*.6; t = rg.random()
+    if q[0] < -1050 or (380 < q[0] < 680 and -40 < q[1] < 190): return 6 if t < .72 else (0 if t < .9 else 2)
+    if y > 14 or b > 1.0: return 5 if t < .82 else 3
+    return 3 if b < -1.1 else (5 if t < .16 else (2 if t < .42 else (0 if t < .72 else 1)))
 semer(420000, lambda q: foret(q)*.55*(.22+.78*lisse(330, 90, TOUT.query(q)[0])), 6., 12.5, con, 5.2)
-semer(34000, lambda q: (1-foret(q))*np.where(culture(q) > 0, .02, .16), 5., 9.5, lambda q, y: 0 if rg.random() < .8 else 1, 9.)
-semer(60000, lambda q: lisse(120, 20, TOUT.query(q)[0])*.35, 1.2, 2.6, lambda q, y: 2, 4.5)
+semer(34000, lambda q: (1-foret(q))*np.where(champ(q) > 1.5, 0., .16), 5., 9.5, lambda q, y: (6 if q[0] < -1050 else [0, 1, 2, 2, 3, 0][rg.integers(6)]), 9.)
+semer(60000, lambda q: lisse(120, 20, TOUT.query(q)[0])*.35*(champ(q) < .5), 1.2, 2.6, lambda q, y: 7, 4.5)
 r = R["plaine"]   # la route des platanes
 for k in range(30, len(r["p"])-30, 5):
     for sg in (-1, 1):
         q = r["p"][k]+r["n"][k]*sg*(r["w"]+2.7)
-        if TOUT.query(q)[0] > r["w"]+2.2 and not any(abs(q[0]-s_[1]-3) < 21 and abs(q[1]-s_[2]) < 30 for s_ in SITES) and PR.query(q)[0] > 9: tr.append((q[0], sol(q, False)[0]-.2, q[1], rg.uniform(8.5, 10.5), 3))
+        if TOUT.query(q)[0] > r["w"]+2.2 and not any(abs(q[0]-s_[1]-3) < 21 and abs(q[1]-s_[2]) < 30 for s_ in SITES) and PR.query(q)[0] > 9: tr.append((q[0], sol(q, False)[0]-.2, q[1], rg.uniform(9.5, 12.), 4))
+q_ = json.load(open(os.path.dirname(os.path.abspath(__file__))+"/../donnees/quartier.json"))["arbres"]   # ceux du quartier
+for i, (x, z) in enumerate(q_): tr.append((x, -.05, -z, 5.6+1.9*((i*37) % 11)/10, (2, 4, 0, 1, 3, 2, 1)[i % 7]))
+# les haies : au bord de certaines parcelles, des buissons serres et un grand arbre de temps en temps
+for a_, b_ in HAIES:
+    L_ = float(np.linalg.norm(b_-a_)); n_ = int(L_/1.55); t = (np.arange(n_)+.5)/max(n_, 1); q = a_+(b_-a_)*t[:, None]+rg.normal(0, .22, (n_, 2)); d = TOUT.query(q)[0]; pr_ = PR.query(q)[0]; y = sol(q, False); tro = grille(b4, q)
+    for i in range(n_):
+        if d[i] < 9 or pr_[i] < 13 or tro[i] > 1.35 or any(abs(q[i, 0]-s_[1]-3) < 23 and abs(q[i, 1]-s_[2]+1) < 26 for s_ in SITES): continue
+        tr.append((q[i, 0], y[i]-.12, q[i, 1], rg.uniform(1.5, 2.5), 7))
+        if rg.random() < .055: tr.append((q[i, 0], y[i]-.25, q[i, 1], rg.uniform(7, 11.5), [0, 1, 2, 2, 3][rg.integers(5)]))
 tr += arbres_ville; tr = np.array(tr, '<f4'); tr_ = tr; B.mets("arbres", v=tr); print("arbres", len(tr))
+# ---------------------------------------------------------------- bottes de paille, dans les chaumes
+bo_ = []
+for q in rg.uniform((X0+100, Z0+100), (X1-100, Z1-100), (60000, 2)):
+    c_, bd = champ(q[None])[0], bord(q[None])[0]
+    if c_ == 5 and bd > 5 and all((q[0]-u[0])**2+(q[1]-u[2])**2 > 23**2 for u in bo_): y = sol(q[None], False)[0]; bo_.append((q[0], y, q[1], rg.random()*6.28))
+B.mets("bottes", v=np.array(bo_, '<f4')); print("bottes", len(bo_))
 # ---------------------------------------------------------------- lumieres au sol
 NL = 2048; LM = np.zeros((NL, NL), 'f8'); px = (X1-X0)/NL; pz = (Z1-Z0)/NL
 def tache(x, z, f, h, R_=34.):
@@ -199,7 +220,7 @@ LM += 0; lv = np.clip(LM, 0, 4); im_ = np.sqrt(lv/4);
 qx, qz = np.meshgrid((np.arange(NL//4)+.5)*px*4+X0, (np.arange(NL//4)+.5)*pz*4+Z0); qq = np.c_[qx.ravel(), qz.ravel()]; ys = sol(qq, False); import cv2
 g4 = lambda a: cv2.resize(a.reshape(NL//4, NL//4).astype('f4'), (NL, NL), interpolation=cv2.INTER_LINEAR); lac_ = grille(LAC, qq) < 300; prof = np.where(lac_, EAU_LAC-ys, MER-ys); TM = np.zeros((NL, NL)); LS = LM; LM = TM
 for i in range(k0, k1, 5): tache(p_[i, 0], p_[i, 1], 1.1, 5.5, 14)
-TM = LM; LM = LS; dens = np.zeros((NL, NL), 'f4'); np.add.at(dens, (np.clip(((tr_[:, 2]-Z0)/pz).astype(int), 0, NL-1), np.clip(((tr_[:, 0]-X0)/px).astype(int), 0, NL-1)), tr_[:, 3]**2/60); dens = 1-np.exp(-gaussian_filter(dens, 1.5)*3.2)
+TM = LM; LM = LS; dens = np.zeros((NL, NL), 'f4'); np.add.at(dens, (np.clip(((tr_[:, 2]-Z0)/pz).astype(int), 0, NL-1), np.clip(((tr_[:, 0]-X0)/px).astype(int), 0, NL-1)), tr_[:, 3]**2/60); dens = 1-np.exp(-gaussian_filter(dens, 1.5)*2.4)
 im4 = np.dstack([im_, dens, np.clip(g4(prof)/12*.5+.5, 0, 1), np.sqrt(np.clip(TM, 0, 4)/4)]); open(DST+"/lampes_%dx%d.rgba" % (NL, NL), "wb").write((np.clip(im4, 0, 1)*255+.5).astype('u1').tobytes())
 # ---------------------------------------------------------------- lampadaire et balise : un seul modele chacun, a l'origine, la crosse vers +x
 ML = Tas(); M = repere(0, 0, 0, 0); fer = (.13, .17, .17, .5)
@@ -225,3 +246,17 @@ for k_, t_ in GL.items(): t_.mets("g"+k_)
 for k_, t_ in VI.items(): t_.mets("v"+k_)
 for k_, t_ in MA_.items(): t_.mets("m"+k_)
 SOLV.mets("sv"); B.mets("lampadaires", v=np.array(lamp, '<f4')); B.mets("bornes", v=np.array(bornes, '<f4')); INFOS["col"] = [[round(float(v), 2) for v in c] for c in COLV]; INFOS["rails"] = GLC; print("lampadaires", len(lamp), "bornes", len(bornes), "glissieres", len(GLC)); json.dump(INFOS, open(DST+"/monde.json", "w"), separators=(',', ':'))
+
+np.savez(DST+"/reliefs.npz", H=sol(np.c_[GX.ravel(), GZ.ravel()], False).reshape(GX.shape).astype('f4'), arbres=tr_, col=np.array(COLV, 'f4'), cadre=np.array((X0, X1, Z0, Z1)), sites=np.array([s_[1:4] for s_ in SITES], 'f4'), lampes=np.array(lamp, 'f4'))
+# le relief pour l'herbe en volume : hauteur (2 octets) du maillage exact, densite d'herbe, sous-bois
+DT_ = Delaunay(pts); NR = 2048; u_, v_ = np.meshgrid((np.arange(NR)+.5)*(X1-X0)/NR+X0, (np.arange(NR)+.5)*(Z1-Z0)/NR+Z0); q = np.c_[u_.ravel(), v_.ravel()]
+def rel_(q):
+    t = DT_.find_simplex(q); t = np.maximum(t, 0); A = DT_.transform[t]; b = np.einsum('nij,nj->ni', A[:, :2], q-A[:, 2]); b = np.c_[b, 1-b.sum(1)]; T_ = DT_.simplices[t]; hh = (YS[T_]*b).sum(1); a_ = VS[T_]; n_ = np.cross(a_[:, 1]-a_[:, 0], a_[:, 2]-a_[:, 0]); ny = np.abs(n_[:, 1])/np.maximum(np.linalg.norm(n_, axis=1), 1e-9); m_ = matieres(np.c_[q[:, 0], hh, q[:, 1]], np.c_[ny*0, ny, ny*0]); return hh, m_
+YS = sol(pts); VS = np.c_[pts[:, 0], YS, pts[:, 1]]
+from concurrent.futures import ThreadPoolExecutor
+r_ = list(ThreadPoolExecutor(4).map(rel_, np.array_split(q, 64))); hh = np.concatenate([a[0] for a in r_]); mm_ = np.concatenate([a[1] for a in r_]); d_ = 1-np.clip(np.maximum(mm_[:, 0], mm_[:, 1])*1.6, 0, 1)
+hors = lambda x0, x1, z0, z1: (q[:, 0] > x0) & (q[:, 0] < x1) & (q[:, 1] > z0) & (q[:, 1] < z1)
+d_[hors(VX0-2, VX1+2, VZ0-2, VZ1+2) | hors(-89, 89, -18.5, 85) | (np.abs(q[:, 0]-PISTE[0]) < PISTE[2]+4) & (np.abs(q[:, 1]-PISTE[1]) < PISTE[3]+4)] = 0
+for s_ in SITES: d_[hors(s_[1]-12, s_[1]+18.5, s_[2]-18.5, s_[2]+14.5)] = 0
+k_ = np.clip((hh+100)/600*65535, 0, 65535).astype(int); np.stack([k_ >> 8, k_ & 255, (np.clip(d_, 0, 1)*255).astype(int), (np.clip(mm_[:, 2], 0, 1)*255).astype(int)], 1).astype('u1').tofile(DST+"/relief_2048x2048.rgba"); print("relief", hh.min(), hh.max(), "herbe %.2f" % d_.mean())
+np.savez(DST+"/routes.npz", p=RP[:, :2], w=RP[:, 3])

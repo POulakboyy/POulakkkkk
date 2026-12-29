@@ -7,8 +7,8 @@ varying vec3 wp; varying vec3 wm; varying vec3 wn; varying vec4 m; varying float
 void vertex() { wm = VERTEX; wp = (MODEL_MATRIX * vec4(VERTEX, 1.)).xyz; wn = NORMAL; m = COLOR; g = mod(CUSTOM0.x + .5, 16.) - .5; }
 float ligne(float d, float l, float w) { return smoothstep(l + w, l, abs(d)) * min(l / max(w, l) * 1.5, 1.); }
 void fragment() {
-	vec3 n = normalize(wn); vec3 V = normalize(CAMERA_POSITION_WORLD - wp); float l = distance(wp, CAMERA_POSITION_WORLD); vec4 k = carte(wm.xz); vec2 u = ville > .5 ? wm.xz : UV; float mat = g > 2.5 ? 22. : (g > 1.5 ? 13. : (g > .5 ? 10. : 23.)); vec3 q = vec3(u / (g > 1.5 ? 2.2 : 3.1), mat);
-	vec3 a = lin(texture(ta, q).rgb) * (g > 2.5 ? vec3(.6, .74, .36) : (g > .5 ? vec3(.62) : vec3(.42, .43, .46))); vec4 b = texture(tb, q); float ro = b.b; vec2 rn = (b.rg * 2. - 1.) * smoothstep(45., 10., l); float tache = texture(ta, vec3(u / 29., 23.)).g; a *= .75 + tache * .55; float pe = 0., oe = 0.;
+	vec3 n = normalize(wn); vec3 V = normalize(CAMERA_POSITION_WORLD - wp); float l = distance(wp, CAMERA_POSITION_WORLD); vec4 k = carte(wm.xz); vec2 u = ville > .5 ? wm.xz : UV; float mat = g > 2.5 ? 5. : (g > 1.5 ? 13. : (g > .5 ? 11. : 8.)); vec3 q = vec3(u / (g > 1.5 ? 2.2 : 2.6), mat);
+	vec3 a = lin(texture(ta, q).rgb) * (g > 2.5 ? vec3(.85, .95, .75) : (g > .5 ? vec3(.80, .78, .74) : vec3(.62, .61, .59))); vec4 b = texture(tb, q); float ro = b.b; if (g < .5) a = mix(a, lin(texture(ta, vec3(u.yx / 7.9, 8.)).rgb) * vec3(.62, .61, .59), .45); vec2 rn = (b.rg * 2. - 1.) * smoothstep(45., 10., l); float tache = texture(ta, vec3(u / 29., 8.)).g; a *= .75 + tache * .55; float pe = 0., oe = 0.;
 	if (g < .5) {
 		vec2 f = fwidth(u);
 		if (ville < .5) {
@@ -22,8 +22,8 @@ void fragment() {
 		}
 		pe *= smoothstep(.10, .42, tache + b.a * .25); a = mix(a, vec3(.60, .59, .55), pe * .85); ro = mix(ro, .6, pe);
 	}
-	n = normalize(n + vec3(rn.x, 0., rn.y) * .35); float t = smoothstep(0., .25, k.a); vec3 la = SODIUM * (k.r * k.r * 4. * (1. - t) + k.a * k.a * 4.); vec3 ph = phares(wp, n);
-	vec3 e = oeil_(soir(n)) * 2.1 * mix(1. - k.g * .35, .10, t) * b.a + la * .95 + ph * 1.2; vec3 c = a * e;
+	n = normalize(n + vec3(rn.x, 0., rn.y) * .35); float t = smoothstep(0., .25, k.a); vec3 la = SODIUM * (k.r * k.r * 4. * (1. - t) + k.a * k.a * 4.); vec3 ph = phares_(wp, n);
+	la *= mix(air_c.w, 1., t); vec4 om = cache_(wm.xz); float so = air_c.g < .01 ? 0. : max(perce(om.rg, 0.), feuillage(om, ta, wm.xz)) * (1. - t); vec3 e = oeil_(nuit_(soir(n))) * 2.3 * mix(1. - k.g * .40, .10, t) * b.a + air_c.rgb * so * max(dot(n, vers_soleil()), 0.) + la * .95 + ph * 1.2; vec3 c = a * e;
 	float mou = air_a.w * (1. - t); float fl = mou * smoothstep(.46, .30, tache) * step(g, .5); float nv = max(dot(n, V), .02); float fr = .03 + .97 * pow(1. - nv, 5.); vec3 R = reflect(-V, normalize(mix(n, wn, .6 + fl * .4))); vec3 sp = mix(horizon(R), air_z.rgb, clamp(R.y * 2., 0., 1.)) * (1. - t) + la * vec3(1.2) * pow(max(R.y, 0.), 1.5); c = c * (1. - mou * .35) + sp * fr * mix(.22 * (1. - ro), .95, max(mou * .5, fl));
-	c += oe * (ph * 9. + .02) + pe * ph * .9; ALBEDO = sortie(brume(c, wp, CAMERA_POSITION_WORLD));
+	c += oe * (ph * 9. + .02) + pe * ph * .9; ALBEDO = sortie(brume(jour(c), wp, CAMERA_POSITION_WORLD));
 }

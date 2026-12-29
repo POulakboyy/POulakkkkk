@@ -17,6 +17,7 @@ static func appliquer(v: Viewport, j: Jeu) -> void:
 	if j != null:
 		j.ombre_max = [9, 15, 24, 24][q]; for g in j.gens: g.p.qualite(q)
 		if j.quartier != null: j.quartier.jardin.densite([.35, .6, 1., 1.][q])
+		if j.decor != null: j.decor.monde.bois.regler(q); j.decor.monde.herbes.regler(q)
 		if j.joueur != null: j.joueur.sensible = .0024 * d.souris / 5.
 	AudioServer.set_bus_volume_linear(0, d.son / 10.)
 	for n: String in ["Musique", "Effets", "Ambiance", "Voix"]: AudioServer.set_bus_volume_linear(Son.bus(n), pow(d[n.to_lower()] / 10., 1.5) * (1. if n != "Musique" else 1.4))

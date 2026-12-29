@@ -1,6 +1,7 @@
 #include "res://decor/fete.gdshaderinc"
 // Dans ce moteur de rendu, les couleurs arrivent et repartent telles quelles : la conversion se fait ici.
 #include "res://decor/air.gdshaderinc"
+#include "res://decor/soleil.gdshaderinc"
 uniform sampler3D lut : filter_linear, repeat_disable; uniform float expo = 1.50;
 vec3 lin(vec3 c) { return c * (c * (c * .305306011 + .682171111) + .012522878); }
 vec3 oeil_(vec3 e) {   // l'oeil s'habitue aux lampes : leur orange se calme, le bleu du soir reste ; les coins sombres s'ouvrent

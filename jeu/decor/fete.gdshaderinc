@@ -6,7 +6,7 @@ vec3 phare(vec4 a, vec3 d, vec3 p, vec3 n) {
 	vec3 v = p - a.xyz; float l = length(v) + 1e-3; v /= l; float c = dot(v, d); if (c < .5) return vec3(0.);
 	return vec3(1., .85, .60) * a.w * (smoothstep(.80, .985, c) + .12 * smoothstep(.5, .9, c)) * (max(dot(n, -v), 0.) + .015) / (1. + l * l * .05);
 }
-vec3 phares(vec3 p, vec3 n) {
+vec3 phares_(vec3 p, vec3 n) {
 	vec3 e = vec3(0.); if (ph0.w > .01) e += phare(ph0, pd0.xyz, p, n); if (ph1.w > .01) e += phare(ph1, pd1.xyz, p, n); if (ph2.w > .01) e += phare(ph2, pd2.xyz, p, n); if (ph3.w > .01) e += phare(ph3, pd3.xyz, p, n); return e;
 }
 bool dedans(vec3 p) { return abs(p.x) < 8.12 && abs(p.z) < 5.12; }
