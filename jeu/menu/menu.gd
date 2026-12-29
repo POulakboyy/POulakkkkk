@@ -50,7 +50,8 @@ func relire_reglages() -> void:
 	for n: String in PAGES: for i in PAGES[n].size(): var c: String = PAGES[n][i][0]; plaques[n].mettre(i + int(n == "confort"), Reglages.d[c] - int(c in ["souris", "stick"]))
 	plaques.inviter.mettre(1, Reglages.d.micro); _nom_touche()
 	for x: Array in [["confort", 0], ["inviter", 0], ["rejoindre", 0]]: plaques[x[0]].saisir(x[1], Reglages.d.prenom, false)
-func _nom_touche() -> void: plaques.touches.saisir(1, Manette.mot(Jeu.touche(ACTIONS.values()[plaques.touches.lignes[0].i])), false)
+var _sur := 0.
+func _nom_touche() -> void: plaques.touches.lignes[1].nom = "Bouton" if Manette.active else "Touche"; plaques.touches.saisir(1, Manette.mot(Jeu.touche(ACTIONS.values()[plaques.touches.lignes[0].i])), false)
 func etat_porte() -> void:   # ce que disent les etiquettes depend de la soiree en cours
 	var r := Reseau.ici; porte.texte(0, "Reprendre" if en_partie else "Inviter des amis")
 	porte.texte(1, ("Copier le code" if Reglages.d.direct else "Code  " + Reseau.joli(r.code)) if r.en_ligne and r.heberge else "Rejoindre" if not r.en_ligne else "Chez " + Reseau.nom(1)); porte.texte(4, "Partir" if not r.en_ligne else "Fermer la soirée" if r.heberge else "Rentrer chez moi")
@@ -79,9 +80,11 @@ func _porte(i: int, _s: int) -> void:
 		1:
 			if r.en_ligne and r.heberge: DisplayServer.clipboard_set(Reseau.joli(r.code)); hud.dire("Code copié : colle-le à tes amis.")
 			elif not r.en_ligne: ouvrir("inviter" if en_partie else "rejoindre")
+			elif r.code != "": DisplayServer.clipboard_set(Reseau.joli(r.code)); hud.dire("Code de la soirée copié : tu peux inviter quelqu'un d'autre.")
 		2: ouvrir("vestiaire")
 		3: ouvrir("reglages")
 		4:
+			if (r.en_ligne or en_partie) and _sur <= 0.: _sur = 3.5; porte.texte(4, "Sûr ? Oui, partir" if not r.en_ligne else "Sûr ? Tout le monde sort" if r.heberge else "Sûr ? Oui, rentrer"); return
 			await get_tree().create_timer(.35).timeout; if r.en_ligne: lacher.emit()
 			else: quitter.emit()
 func _plaque_choisie(i: int, _s: int, n: String) -> void:
@@ -93,8 +96,8 @@ func _plaque_choisie(i: int, _s: int, n: String) -> void:
 		"touches":
 			if i == 0: _nom_touche()
 			elif i == 1: _ecoute = true; a.saisir(1, "appuie…", false)
-			elif i == 2: d.touches = {}; d.boutons = {}; Jeu.touches(); _nom_touche(); Reglages.ecrire()
-			else: ouvrir("commandes")
+			elif i == 2: d["boutons" if Manette.active else "touches"] = {}; Jeu.touches(); _nom_touche(); Reglages.ecrire()
+			else: ouvrir("manette" if Manette.active else "commandes")
 			return
 		"inviter":
 			if i == 1: d.micro = a.lignes[1].i; relire_reglages(); Reglages.ecrire()
@@ -188,14 +191,24 @@ func _taper_manette(b: int) -> void:   # ecrire sans clavier : haut et bas chang
 		_: return
 	a.saisir(_saisie, Reseau.joli(t) if code and t.length() == 8 else t if code else t.capitalize()); _bruit("effleure")
 func active() -> Platine: return porte if vue == "porte" else vest if vue == "vestiaire" else plaques.get(vue)
+func _changer(k: int) -> void:   # si la touche servait deja, les deux actions echangent
+	var n: String = ACTIONS.values()[active().lignes[0].i]; var avant := Jeu.code(n); if k == avant: return
+	if k >= KEY_0 and k <= KEY_9 or k == KEY_ENTER: hud.dire("Cette touche est déjà prise par les choix aux tables."); return
+	for m: String in ACTIONS.values(): if m != n and Jeu.code(m) == k: Reglages.d.touches[m] = avant; hud.dire("Échangé avec « %s »." % ACTIONS.find_key(m)); break
+	Reglages.d.touches[n] = k; Jeu.touches(); Reglages.ecrire()
 func _unhandled_input(e: InputEvent) -> void:
 	if not ouvert: return
 	var a := active(); var n := a.lignes.size()
 	if _ecoute and e is InputEventKey and e.pressed:
-		if e.keycode != KEY_ESCAPE: Reglages.d.touches[ACTIONS.values()[a.lignes[0].i]] = e.physical_keycode; Jeu.touches(); Reglages.ecrire()
+		if e.keycode != KEY_ESCAPE: _changer(e.physical_keycode)
 		_ecoute = false; _nom_touche(); _bruit("bouton"); get_viewport().set_input_as_handled(); return
-	if _ecoute and e is InputEventJoypadButton and e.pressed:
-		if e.button_index != JOY_BUTTON_START: Reglages.d.boutons[ACTIONS.values()[a.lignes[0].i]] = e.button_index; Jeu.touches(); Reglages.ecrire()
+	if _ecoute and e is InputEventMouseButton:
+		if not e.pressed: return
+		if e.button_index in [MOUSE_BUTTON_LEFT, MOUSE_BUTTON_RIGHT, MOUSE_BUTTON_MIDDLE, MOUSE_BUTTON_XBUTTON1, MOUSE_BUTTON_XBUTTON2]: _changer(-e.button_index); _ecoute = false; _nom_touche(); _bruit("bouton")
+		get_viewport().set_input_as_handled(); return
+	if _ecoute and (e is InputEventJoypadButton and e.pressed or e is InputEventJoypadMotion and e.axis >= JOY_AXIS_TRIGGER_LEFT and e.axis_value > .6):
+		var ac: String = ACTIONS.values()[a.lignes[0].i]; var b: int = e.button_index if e is InputEventJoypadButton else 100 + e.axis; if ac in ["avancer", "reculer", "gauche", "droite"]: hud.dire("À la manette, on marche au stick gauche.")
+		elif b != JOY_BUTTON_START: Manette.echanger(ac, b); Jeu.touches(); Reglages.ecrire()
 		_ecoute = false; _nom_touche(); _bruit("bouton"); get_viewport().set_input_as_handled(); return
 	if e is InputEventJoypadButton and e.pressed and _saisie >= 0: _taper_manette(e.button_index); get_viewport().set_input_as_handled(); return
 	if e is InputEventJoypadMotion: return
@@ -227,7 +240,8 @@ func _unhandled_input(e: InputEvent) -> void:
 
 func _process(dt: float) -> void:
 	if not ouvert: return
-	_t += dt; _stick(dt); if Manette.active and active().survol < 0: active().survol = 0; _clavier = true
+	_t += dt; if _sur > 0.: _sur -= dt; if _sur <= 0.: etat_porte()
+	_stick(dt); if Manette.active and active().survol < 0: active().survol = 0; _clavier = true
 	var a := active(); if jeu.joueur != null: jeu.joueur.p.visible = en_partie and vue != "vestiaire"
 	if _bascule < 1.:   # l'ancienne plaque pivote, la nouvelle arrive par l'autre face
 		_bascule = minf(_bascule + dt * 4.4, 1.); var k2 := smoothstep(0., 1., _bascule); var n2 := a if _bascule >= .5 else _d_ou
@@ -237,5 +251,5 @@ func _process(dt: float) -> void:
 	Input.set_default_cursor_shape(Input.CURSOR_POINTING_HAND if a.survol >= 0 else Input.CURSOR_ARROW)
 	var c: Array = VUES.get(vue, VUES.reglages); var k := 1. - exp(-dt * 4.2); _p = _p.lerp(c[0], k); _v = _v.lerp(c[1], k); var gros := 1. if vue == "vestiaire" and modele != null and modele.p.espece == "ours" else 0.; _f = lerpf(_f, c[2] + 5.5 * gros, k); _v.y = lerpf(_v.y, c[1].y + .10 * gros, k); var t := get_viewport().get_visible_rect().size; var s := (get_viewport().get_mouse_position() / t - Vector2(.5, .5)).clamp(Vector2(-.5, -.5), Vector2(.5, .5))
 	var b := Basis.looking_at(_v - _p); cam.global_transform = Transform3D(b, _p + b * Vector3(s.x * .045 + sin(_t * .31) * .006, -s.y * .03 + sin(_t * .43) * .004, 0)); cam.look_at(_v); cam.fov = _f
-	if vue == "vestiaire": vest.global_transform = cam.global_transform * Transform3D(Basis(Vector3.UP, .26) , Vector3(-.50, .0, -1.32)); vest.eclairer(cam.global_transform * Vector3(.35, .75, -.35))
+	if vue == "vestiaire": vest.global_transform = cam.global_transform * Transform3D(Basis(Vector3.UP, .26) , Vector3(-minf(.50, 1.32 * tan(deg_to_rad(cam.fov) * .5) * t.x / t.y - .15), .0, -1.32)); vest.eclairer(cam.global_transform * Vector3(.35, .75, -.35))
 	if modele != null: modele.cap = PI + _tourne; modele.p.regard = cam.global_position + Vector3(s.x * 1.2, -s.y * .6, 0)

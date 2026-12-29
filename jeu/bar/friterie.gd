@@ -23,7 +23,7 @@ func offres(q: Vector3) -> Array:
 	var l := []; for i in 3: l.append([["utiliser", "choix2", "choix3"][i], "%s, %d jetons" % CARTE[i], commander.bind(i)])
 	return [d * .6, OU + Vector3(0, 1.45, .7), l]
 func commander(i: int) -> void:
-	if jeu.mains.verre != null and int(jeu.mains.bois.get("r", 0)) != FRITES: Reseau.ici.dit.emit("Gustave : « Finis d'abord ton verre. »"); return
+	if jeu.mains.verre != null and jeu.mains.niveau > .05 and int(jeu.mains.bois.get("r", 0)) != FRITES: Reseau.ici.dit.emit("Gustave : « Finis d'abord ton verre. »"); return
 	if not Catalogue.payer(CARTE[i][1]): Reseau.ici.dit.emit("Gustave : « Ici on ne fait pas crédit. »"); return
 	_cuit = true; Son.bruit("caisse", OU + Vector3.UP, .6); servi.rpc(i); await get_tree().create_timer(1.7).timeout; _cuit = false; var j := jeu.joueur; if not is_instance_valid(j) or j.p.chute != null or j.global_position.distance_to(OU) > 5.: return
 	if i < 2: jeu.armes.ranger(); jeu.mains.servir(plat(i == 1)); j.p.gesticuler(7); return

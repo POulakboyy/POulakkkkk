@@ -38,11 +38,15 @@ func _pause() -> void:
 	_fondu = -1.
 	if jeu.mode != null: jeu.mode.quitter()
 	en_jeu = false; hud.actif = false; jeu.joueur.actif = false; jeu.invite = ""; jeu.offres = []; menu.ouvrir("porte")
+var _carte_t := -9999
 func _input(e: InputEvent) -> void:
 	if e is InputEventKey and e.pressed and not e.echo and e.keycode == KEY_F3: Reglages.d.ips = 0 if Reglages.d.ips else 1; Reglages.ecrire()
 	Manette.vu(e); if e is InputEventJoypadButton and e.pressed and Input.mouse_mode == Input.MOUSE_MODE_VISIBLE and en_jeu: Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 	if en_jeu and hud.carte.ouverte: return
-	if en_jeu and e.is_action_pressed("carte") and not (Manette.active and (jeu.armes.moi() >= 0 or jeu.mode != null)): hud.carte.basculer(); get_viewport().set_input_as_handled(); return
+	if en_jeu and e.is_action("carte") and jeu.mode == null:   # a la manette, appui bref : la carte ; garde : le mot
+		var t := Time.get_ticks_msec(); var manette := e is InputEventJoypadButton
+		if e.is_pressed() and not e.is_echo(): _carte_t = t
+		if manette and not e.is_pressed() and t - _carte_t < 300 or not manette and e.is_pressed() and not e.is_echo(): _carte_t = -9999; hud.carte.basculer(); get_viewport().set_input_as_handled(); return
 	if en_jeu and e.is_action_pressed("pause"): _pause(); get_viewport().set_input_as_handled()
 	elif en_jeu and e is InputEventMouseButton and e.pressed and Input.mouse_mode != Input.MOUSE_MODE_CAPTURED: Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 func _notification(q: int) -> void: if q == NOTIFICATION_APPLICATION_FOCUS_OUT and en_jeu and not o.has("sans-auto"): _pause()

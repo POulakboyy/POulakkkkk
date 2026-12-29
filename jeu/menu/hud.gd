@@ -60,6 +60,7 @@ func _dessine() -> void:
 	if actif:
 		_noms(e); if jeu.a_table != null: _table(jeu.a_table, e)
 		elif jeu.mode != null: _mode(e)
+		elif jeu.armes.genre_de(Reseau.moi()) == "revolver" and jeu.joueur.monture == null and jeu.joueur.siege == null: var m := bulle.size * .5; bulle.draw_circle(m, 5.4 * e, Color(0, 0, 0, .55), true, -1., true); bulle.draw_circle(m, 3.6 * e, CREME, true, -1., true)
 		if _a > .01 and not _l.is_empty(): _offres(e)
 		if _pan > .01 and jeu.a_table == null: _score(e)
 		_micro(e)
@@ -123,6 +124,8 @@ func _mode(e: float) -> void:
 	if p.get("force", 0.) > .0: pinte(q + Vector2(-400, 26) * e, 132 * e, p.force, 1., smoothstep(.7, 1., p.force))
 	if jeu.mode is Flechettes: var f: Flechettes = jeu.mode; if f.serre > 0.: pinte(q + Vector2(0, -52) * e, 132 * e, f.serre)
 	var b: String = p.get("bas", ""); if b != "": var lb := large(b, 28 * e) + 48 * e; bout(q - Vector2(lb * .5, 34 * e), lb, 48 * e, 1., 11); encre(q, b, 28 * e, ENCRE, .5)
+	if jeu.mode is Billard8 or jeu.mode is Petanque or jeu.mode is Flechettes or jeu.mode is Pong:
+		if jeu.triche.a_portee() and not jeu.triche.ouvert: for i in 2: _coin(["Tricher", "J'accuse"][i], Jeu.touche(["tricher", "accuser"][i]) if not Manette.active or i == 0 else Jeu.touche("roue"), i + 1, e)
 	if p.has("touches"): _rangee(p.touches, Vector2(w.x * .5, w.y - 84 * e), e * .94, 1.)
 	if p.has("pres"): var c := get_viewport().get_camera_3d(); if c != null and not c.is_position_behind(p.pres[0]): var o := c.unproject_position(p.pres[0]); _note(o, p.pres[1], 30 * e)
 	if p.has("sortir"): var ks := Jeu.touche("tomber"); signe(Vector2(w.x - 40 * e - large_signe(ks, p.sortir, e), w.y - 142 * e), ks, p.sortir, e, 1.); return
@@ -140,11 +143,16 @@ func _score(e: float) -> void:   # la feuille de score, posee en haut a gauche
 		y += 50 * e
 	if p.txt != "": bulle.draw_string(Platine.police(s), Vector2(26 * e, y + 2 * e), p.txt, HORIZONTAL_ALIGNMENT_LEFT, -1, int(34 * e), Color(.45, .12, .10))
 	bulle.draw_set_transform(Vector2.ZERO)
+const REGLES := {"Le Seau": "Le Seau : pose tes cartes en jurant que ce sont les bonnes. Pris à mentir, tu tires la chaînette.", "Dés menteurs": "Dés menteurs : annonce toujours plus haut, ou crie au menteur.", "Blackjack": "Blackjack : approche 21 sans dépasser, bats la banque."}
+func _large_rangee(l: Array, e: float) -> float:
+	var tot := -18. * e; for x: Array in l: tot += large_signe(x[0], x[1], e) + 18 * e
+	return minf(tot, bulle.size.x * .94)
 func _table(t: Table, e: float) -> void:
 	var w := bulle.size; var c := get_viewport().get_camera_3d(); var v := t.vue; var bas := w.y - 92 * e
 	_bourse(e)
 	if v.is_empty():
-		var n := t.assises().size(); if not Reseau.seul() and n < 2 and t.name != "Blackjack": _note(Vector2(w.x * .5, bas - 34 * e), "Il manque quelqu'un à cette table", 28 * e)
+		var n := t.assises().size(); var r := 0; for i in t.choix.size(): if REGLES.has(t.choix[i]): _note(Vector2(w.x * .5, bas - (96 + 52 * r) * e), REGLES[t.choix[i]], 26 * e); r += 1
+		if not Reseau.seul() and n < 2 and t.name != "Blackjack": _note(Vector2(w.x * .5, bas - 34 * e), "Il manque quelqu'un à cette table", 28 * e)
 		elif Reseau.seul(): _note(Vector2(w.x * .5, bas - 34 * e), "Seul, tu t'entraînes contre les habitués, sans jetons", 27 * e)
 		var l := []; if Reseau.seul() or n > 1 or t.name == "Blackjack": for i in t.choix.size(): l.append([Jeu.touche("n%d" % (i + 1)), t.choix[i]])
 		l.append([Jeu.touche("tomber"), "Se lever"]); _rangee(l, Vector2(w.x * .5, bas), e, 1.); return
@@ -167,11 +175,14 @@ func _table(t: Table, e: float) -> void:
 		var plus := []   # sur la meme rangee que les actions, sinon l'aide tombe sur les cartes
 		if v.has("choix") and v.choix[1] > v.choix[0]: plus = [[Jeu.paire("avancer", "reculer"), "changer la mise"]]
 		elif v.has("pari"): plus = [[Jeu.paire("avancer", "reculer"), "combien"], [Jeu.paire("gauche", "droite"), "quelle face"]]
-		elif v.get("prendre", 0) > 0: plus = [["1 à 5" if not Manette.active else "@b13", "choisir une à trois cartes"]]
+		elif v.get("prendre", 0) > 0:   # le signe est sur la carte elle-meme
+			for k in 5:
+				var o: Dictionary = t._cartes.get("%d_%d" % [Reseau.moi(), k], {}); if o.is_empty() or c == null: break
+				var s := Jeu.touche("n%d" % (k + 1)); var f := e * .74; _touche(bulle, (c.unproject_position((o.n as Node3D).global_position + (o.n as Node3D).global_basis.z.normalized() * -.055) - Vector2(large_touche(s, f) * .5, 52 * f)).round(), s, f, 1. if t.pris & 1 << k else .82)
 		l = plus + l
 		_rangee(l, Vector2(w.x * .5, bas), e, 1.); if t._reste > 0.: allumette(Vector2(w.x * .5 - 170 * e, w.y - 24 * e), 340 * e, clampf(t._reste / 30., 0., 1.), e * .9)
 	elif v.ph != "": _note(Vector2(w.x * .5, bas + 34 * e), v.get("txt2", ""), 27 * e)
-	if not l.is_empty() and v.has("txt2"): _note(Vector2(42 * e + large(v.txt2, 28 * e) * .5 + 22 * e, w.y - 42 * e), v.txt2, 28 * e)
+	if not l.is_empty() and v.has("txt2"): _note(Vector2(42 * e + large(v.txt2, 28 * e) * .5 + 22 * e, w.y - 42 * e - (62 * e if w.x * .5 - _large_rangee(l, e) * .5 < large(v.txt2, 28 * e) + 100 * e else 0.)), v.txt2, 28 * e)
 	if v.has("dit") and v.dit[0] > 0 and v.ph == "annonces": ecrit(m + Vector2(0, (76 if v.pot > 0 else 40) * e), "Dernière annonce : %d × %d" % [v.dit[0], v.dit[1]], 42 * e, CREME, .5, "main-pinceau")
 	if v.ph != "" and not jeu.triche.ouvert:
 		for i in 2: _coin(["Tricher", "J'accuse"][i], Jeu.touche(["tricher", "accuser"][i]) if not Manette.active or i == 0 else Jeu.touche("roue"), i + 1, e)
@@ -211,10 +222,10 @@ func _qr(e: float) -> void:
 	bulle.draw_string(Platine.police("sansita-gras"), o + Vector2(0, 424) * e, "Vise ce code avec ton téléphone", HORIZONTAL_ALIGNMENT_CENTER, s.x, int(25 * e), c); bulle.draw_string(Platine.police("sansita-gras"), o + Vector2(0, 456) * e, "Même Wi-Fi que ce PC", HORIZONTAL_ALIGNMENT_CENTER, s.x, int(21 * e), Color(c, .7 * a)); bulle.draw_string(Platine.police("machine"), o + Vector2(0, 492) * e, t.adresse, HORIZONTAL_ALIGNMENT_CENTER, s.x, int(16 * e), Color(c, .8 * a))
 func texte_aide() -> String:
 	var t := func(n: String) -> String: return Manette.mot(Jeu.touche(n))
-	if Manette.active: return "%s  marcher     %s  courir\n%s  sauter     %s  utiliser\n%s  frapper, boire, fumer\n%s  bousculer     %s  gifler\n%s  réactions et danses\n%s  danser     %s  se lever, tomber\n%s  revoir ce mot" % [Manette.mot("@s0h"), t.call("courir"), t.call("sauter"), t.call("utiliser"), t.call("agir"), t.call("pousser"), t.call("gifler"), t.call("roue"), t.call("danser"), t.call("tomber"), t.call("aide")]
+	if Manette.active: return "%s  marcher     %s  courir\n%s  sauter     %s  utiliser\n%s  frapper, boire, fumer\n%s  bousculer     %s  gifler\n%s  réactions et danses\n%s  danser     %s  se lever, tomber\n%s  la carte ; garde-le : ce mot" % [Manette.mot("@s0h"), t.call("courir"), t.call("sauter"), t.call("utiliser"), t.call("agir"), t.call("pousser"), t.call("gifler"), t.call("roue"), t.call("danser"), t.call("tomber"), t.call("aide")]
 	var l := "%s%s%s%s  marcher\n%s  courir     %s  sauter\n%s  utiliser     %s  se lever, tomber\n" % [t.call("avancer"), t.call("gauche"), t.call("reculer"), t.call("droite"), t.call("courir"), t.call("sauter"), t.call("utiliser"), t.call("tomber")]
 	if Reglages.d.tabac: l += "%s  cigarette     %s  cigare\n" % [t.call("fumer"), t.call("cigare")]
-	l += "clic  boire, frapper\nclic droit  bousculer\n%s  gifler     %s  poser l'arme\n%s  réactions, danses\n%s  la carte des environs\n" % [t.call("gifler"), t.call("ranger"), t.call("roue"), t.call("carte")]
+	l += "%s  boire, frapper\n%s  bousculer\n%s  gifler     %s  poser\n%s  réactions, danses\n%s  la carte des environs\n" % [t.call("agir"), t.call("pousser"), t.call("gifler"), t.call("ranger"), t.call("roue"), t.call("carte")]
 	if Reseau.ici != null and Reseau.ici.en_ligne: l += "%s  micro     code  %s" % [t.call("parler"), "caché" if Reglages.d.direct else Reseau.joli(Reseau.ici.code)]
 	else: l += "%s  revoir ce mot" % t.call("aide")
 	return l

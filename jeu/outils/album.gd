@@ -285,3 +285,10 @@ func _volant() -> void:   # au volant : compteur, copilote, pancartes, carte
 	for x in [1, 2]:
 		if J.guide.virages.size() <= x: break
 		var d: float = J.guide.virages[x].d - 31.; var a: Vector3 = J.guide._a(d); var b: Vector3 = J.guide._a(d + 3.); g.teleporte.rpc(0, Transform3D(Basis(Vector3.UP, atan2(b.x - a.x, b.z - a.z)), Voyage.ici(a) + Vector3(0, .2, 0))); J.joueur.lacet = atan2(b.x - a.x, b.z - a.z) + PI; await att(1.2); await photo("bord_v%d" % x)
+func _inter() -> void:   # l'interface, piece par piece : --quoi=inter
+	var t: Table = J.tables[0]
+	if "in_attente" in _garde: await libre(); J.joueur.asseoir(J.sieges[0]); await att(1.4); await photo("in_attente")
+	if "in_seau" in _garde: await _a_table(t, 0, 0); await _tour(t); await att(1.5); await photo("in_seau"); Manette.active = true; Manette.marque = "xbox"; await photo("in_seau_m"); Manette.active = false
+	if "in_revolver" in _garde:
+		await poser_a(-1., 3.9, PI); for k in J.armes.e.l.size(): if J.armes.e.l[k].g == "revolver": J.joueur.aller(Transform3D(Basis(), J.armes.e.l[k].ou)); await att(.2); J.armes.demander("prendre", k)
+		await att(.4); await poser_a(1., -1., PI); await photo("in_revolver"); J.armes.ranger(); await att(.4)

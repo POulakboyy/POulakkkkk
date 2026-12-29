@@ -10,10 +10,11 @@ func _unhandled_input(e: InputEvent) -> void:
 	if molette and e.is_action_pressed("zoom_moins"): recul = minf(recul + .3, 4.6)
 	if e.is_action_pressed("sauter"): veut_sauter = .13
 	if e.is_action_pressed("courir") and not e.is_echo(): _bascule_c = not _bascule_c
-	if e.is_action_pressed("accroupir") and not e.is_echo(): _bascule_a = not _bascule_a
+	if e.is_action_pressed("accroupir") and not e.is_echo() and not _pris_b(): _bascule_a = not _bascule_a
+func _pris_b() -> bool: return Manette.active and Jeu.ici != null and is_instance_valid(Jeu.ici) and Jeu.ici.pris("accroupir")   # B sert au choix affiche avant de servir a se baisser
 func _physics_process(dt: float) -> void:
 	var v := Input.get_vector("gauche", "droite", "avancer", "reculer") if actif and not (Manette.active and Roue.ici != null and Roue.ici.ouverte) else Vector2.ZERO; envie = Basis(Vector3.UP, lacet) * Vector3(v.x, 0, v.y); courir = actif and (_bascule_c if Reglages.d.courir_b else Input.is_action_pressed("courir")); if v.length() < .1: _bascule_c = false
-	; maintient = actif and Input.is_action_pressed("sauter"); accroupir = actif and (_bascule_a if Reglages.d.accroupi_b else Input.is_action_pressed("accroupir"))
+	; maintient = actif and Input.is_action_pressed("sauter"); accroupir = actif and (_bascule_a if Reglages.d.accroupi_b else Input.is_action_pressed("accroupir") and not _pris_b())
 	_pousse = _pousse + dt if siege != null and v.length() > .5 else 0.
 	if _pousse > .22: lever_du_siege()
 	super(dt)

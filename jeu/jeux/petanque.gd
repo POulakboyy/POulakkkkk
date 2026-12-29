@@ -172,4 +172,4 @@ func _process(dt: float) -> void:
 func panneau() -> Dictionary:
 	if e.l.is_empty(): return {}
 	var x := []; for i in e.l.size(): x.append(["%s  %s" % [Table.nom_de(e.l[i]), "•".repeat(e.n[i])], str(e.p[i]), i == e.t and not e.fini])
-	return {"titre": titre(), "lignes": x, "txt": e.txt, "bas": "Vise, puis maintiens le clic pour doser." if actif and sim.is_empty() else "", "force": force if actif else 0.}
+	return {"titre": titre(), "lignes": x, "txt": e.txt, "bas": "Vise, puis maintiens %s pour doser." % Manette.mot(Jeu.touche("agir")) if actif and sim.is_empty() else "", "force": force if actif else 0.}

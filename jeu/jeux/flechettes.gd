@@ -88,4 +88,4 @@ func recu(_a: Dictionary) -> void: if e.l.is_empty(): for d in _dards: d.visible
 func panneau() -> Dictionary:
 	if e.l.is_empty(): return {}
 	var l := []; for i in e.l.size(): l.append([Table.nom_de(e.l[i]) if e.l.size() > 1 else "Reste", str(e.s[i]), i == e.t and not e.fini])
-	return {"titre": titre(), "lignes": l, "txt": e.txt, "bas": ("Maintiens le clic pour stabiliser, relâche pour lancer   (%d)" % e.n) if actif else ""}
+	return {"titre": titre(), "lignes": l, "txt": e.txt, "bas": ("Maintiens %s pour stabiliser, relâche pour lancer   (%d)" % [Manette.mot(Jeu.touche("agir")), e.n]) if actif else ""}

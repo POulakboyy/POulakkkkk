@@ -1,14 +1,20 @@
 class_name Manette
 ## Toutes les manettes : les boutons sont lus par leur place, les signes affiches suivent la marque (ou un losange neutre qui montre la place du bouton).
 static var active := false; static var marque := "neutre"; static var qui := 0
-const B := {"sauter": JOY_BUTTON_A, "utiliser": JOY_BUTTON_X, "choix1": JOY_BUTTON_X, "choix2": JOY_BUTTON_B, "accroupir": JOY_BUTTON_B, "choix3": JOY_BUTTON_Y, "fumer": JOY_BUTTON_Y, "roue": JOY_BUTTON_LEFT_SHOULDER, "gifler": JOY_BUTTON_RIGHT_SHOULDER, "courir": JOY_BUTTON_LEFT_STICK, "epaule": JOY_BUTTON_RIGHT_STICK, "tomber": JOY_BUTTON_DPAD_DOWN, "danser": JOY_BUTTON_DPAD_UP, "cigare": JOY_BUTTON_DPAD_LEFT, "ranger": JOY_BUTTON_DPAD_RIGHT, "carte": JOY_BUTTON_DPAD_RIGHT, "n1": JOY_BUTTON_DPAD_LEFT, "n2": JOY_BUTTON_DPAD_UP, "n3": JOY_BUTTON_DPAD_RIGHT, "n4": JOY_BUTTON_LEFT_STICK, "n5": JOY_BUTTON_RIGHT_STICK, "tricher": JOY_BUTTON_RIGHT_SHOULDER, "parler": JOY_BUTTON_MISC1, "aide": JOY_BUTTON_BACK, "pause": JOY_BUTTON_START}
+const B := {"sauter": JOY_BUTTON_A, "utiliser": JOY_BUTTON_X, "choix1": JOY_BUTTON_X, "choix2": JOY_BUTTON_B, "accroupir": JOY_BUTTON_B, "choix3": JOY_BUTTON_Y, "fumer": JOY_BUTTON_Y, "roue": JOY_BUTTON_LEFT_SHOULDER, "gifler": JOY_BUTTON_RIGHT_SHOULDER, "courir": JOY_BUTTON_LEFT_STICK, "epaule": JOY_BUTTON_RIGHT_STICK, "tomber": JOY_BUTTON_DPAD_DOWN, "danser": JOY_BUTTON_DPAD_UP, "cigare": JOY_BUTTON_DPAD_LEFT, "ranger": JOY_BUTTON_DPAD_RIGHT, "carte": JOY_BUTTON_BACK, "n1": JOY_BUTTON_DPAD_LEFT, "n2": JOY_BUTTON_DPAD_UP, "n3": JOY_BUTTON_DPAD_RIGHT, "n4": JOY_BUTTON_LEFT_STICK, "n5": JOY_BUTTON_RIGHT_STICK, "tricher": JOY_BUTTON_RIGHT_SHOULDER, "parler": JOY_BUTTON_MISC1, "aide": JOY_BUTTON_BACK, "pause": JOY_BUTTON_START}
 const AXES := {"gauche": [JOY_AXIS_LEFT_X, -1.], "droite": [JOY_AXIS_LEFT_X, 1.], "avancer": [JOY_AXIS_LEFT_Y, -1.], "reculer": [JOY_AXIS_LEFT_Y, 1.], "vue_gauche": [JOY_AXIS_RIGHT_X, -1.], "vue_droite": [JOY_AXIS_RIGHT_X, 1.], "vue_haut": [JOY_AXIS_RIGHT_Y, -1.], "vue_bas": [JOY_AXIS_RIGHT_Y, 1.], "agir": [JOY_AXIS_TRIGGER_RIGHT, 1.], "pousser": [JOY_AXIS_TRIGGER_LEFT, 1.]}
 const MARQUES := ["auto", "xbox", "playstation", "nintendo", "neutre"]
 static func brancher() -> void:
-	for n: String in B: if InputMap.has_action(n): var e := InputEventJoypadButton.new(); e.button_index = int(Reglages.d.boutons.get(n, B[n])); e.device = -1; InputMap.action_add_event(n, e)
-	for n: String in AXES:
-		if InputMap.has_action(n) and not Reglages.d.boutons.has(n): var e := InputEventJoypadMotion.new(); e.axis = AXES[n][0]; e.axis_value = AXES[n][1]; e.device = -1; InputMap.action_add_event(n, e)
-		elif InputMap.has_action(n): var e := InputEventJoypadButton.new(); e.button_index = int(Reglages.d.boutons[n]); e.device = -1; InputMap.action_add_event(n, e)
+	for n in InputMap.get_actions():
+		var b := bouton(n); if b < 0 and not AXES.has(n) or str(n).begins_with("ui_"): continue
+		if b >= 0 and b < 100: var e := InputEventJoypadButton.new(); e.button_index = b as JoyButton; e.device = -1; InputMap.action_add_event(n, e)
+		else: var e := InputEventJoypadMotion.new(); e.axis = (b - 100 if b >= 100 else AXES[n][0]) as JoyAxis; e.axis_value = 1. if b >= 100 else AXES[n][1]; e.device = -1; InputMap.action_add_event(n, e)
+static func echanger(n: String, b: int) -> void:   # les deux boutons echangent tout ce qu'ils font : jamais deux choses incompatibles au meme endroit
+	var a := bouton(n); if a == b: return
+	if a < 0: Reglages.d.boutons[n] = b; return
+	for x: String in B.keys() + ["agir", "pousser"]:
+		var k := bouton(x); if k == a: Reglages.d.boutons[x] = b
+		elif k == b: Reglages.d.boutons[x] = a
 static func reconnaitre(nom: String) -> String:
 	var n := nom.to_lower()
 	for x: Array in [["playstation", ["ps3", "ps4", "ps5", "dualshock", "dualsense", "playstation", "sony"]], ["nintendo", ["nintendo", "switch", "joy-con", "joycon", "pro controller", "wii"]], ["xbox", ["xbox", "x-box", "xinput", "microsoft", "steam", "8bitdo", "logitech", "gamesir", "razer"]]]:
@@ -19,8 +25,9 @@ static func vu(e: InputEvent) -> void:   # le dernier appareil touche decide des
 		active = true; if qui != e.device or marque == "neutre": qui = e.device; marque = reconnaitre(Input.get_joy_name(qui))
 	elif e is InputEventKey and e.pressed or e is InputEventMouseButton and e.pressed or e is InputEventMouseMotion and e.relative.length() > 6.: active = false
 static func signes() -> String: return MARQUES[Reglages.d.signes] if Reglages.d.signes > 0 else marque
-static func bouton(n: String) -> int: return int(Reglages.d.boutons.get(n, B.get(n, -1)))
+static func bouton(n: String) -> int: return int(Reglages.d.boutons.get(n, B.get(n, 100 + int(AXES[n][0]) if n in ["agir", "pousser"] else -1)))   # 100 et plus : une gachette
 static func signe(n: String) -> String:   # "@b0" un bouton, "@a5" une gachette, "@s0v" un stick
+	if bouton(n) >= 100: return "@a%d" % (bouton(n) - 100)
 	if AXES.has(n) and not Reglages.d.boutons.has(n): var a: int = AXES[n][0]; return "@a%d" % a if a >= 4 else "@s%d%s" % [a / 2, "h" if a % 2 == 0 else "v"]
 	return "@b%d" % bouton(n) if bouton(n) >= 0 else "?"
 static func mot(s: String) -> String:   # le meme signe, en toutes lettres

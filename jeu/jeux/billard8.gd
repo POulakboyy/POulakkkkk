@@ -100,4 +100,4 @@ func panneau() -> Dictionary:
 	var x := []
 	for i in e.l.size():
 		var c: int = e.g[i]; var n := range(1, 16).filter(func(k: int) -> bool: return b.dedans[k] and k != 8 and (c == 1 and k < 8 or c == 2 and k > 8)).size() if c > 0 else 7; x.append([Table.nom_de(e.l[i]) + ["", ", pleines", ", rayées"][c], (str(n) if n > 0 else "la noire") if c > 0 or e.l.size() > 1 else "", i == e.t and not e.fini and e.l.size() > 1])
-	return {"titre": titre() if e.l.size() > 1 else "Billard, seul", "lignes": x if e.l.size() > 1 else [], "txt": e.txt, "bas": "Maintiens le clic, relâche pour tirer" if actif and not b.bouge else "", "force": maxf(jeu.tir, 0.) if actif else 0.}
+	return {"titre": titre() if e.l.size() > 1 else "Billard, seul", "lignes": x if e.l.size() > 1 else [], "txt": e.txt, "bas": "Maintiens %s, relâche pour tirer" % Manette.mot(Jeu.touche("agir")) if actif and not b.bouge else "", "force": maxf(jeu.tir, 0.) if actif else 0.}

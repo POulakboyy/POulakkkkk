@@ -17,6 +17,9 @@ func _ready() -> void:
 	dire("croix droite lance le poker", t.vue.get("j", "") == "Poker"); await b(JOY_BUTTON_RIGHT_SHOULDER); await att(.5); dire("RB ouvre la triche", J.triche.ouvert); await b(JOY_BUTTON_X); await att(.3); dire("X la tente", j.p.geste == 23 and not J.triche.ouvert); await att(4.)
 	for i in 80: if t.vue.get("act", []).is_empty(): await att(.1)
 	var tour: bool = not t.vue.get("act", []).is_empty(); await b(JOY_BUTTON_X); await att(.15); dire("X suit", tour and (t.vue.act.is_empty() or t.vue.c.size() > 0)); await b(JOY_BUTTON_DPAD_DOWN); await att(.4); dire("croix bas leve", j.siege == null)
+	await att(.3); await b(JOY_BUTTON_BACK); await att(.5); var ca: Carte = P.hud.carte; dire("Back ouvre la carte", ca.ouverte); await b(JOY_BUTTON_DPAD_UP); await att(.1); axe(JOY_AXIS_LEFT_Y, -1.); await att(.1); axe(JOY_AXIS_LEFT_Y, 0.); dire("on choisit un lieu", ca.vise >= 0); await b(JOY_BUTTON_X); await att(.5); dire("X trace la route", J.guide.actif() and not ca.ouverte and j.actif); J.guide.oublier()
+	var av: Array = [Reglages.d.boutons.duplicate(), Reglages.d.touches.duplicate()]; Manette.echanger("agir", JOY_BUTTON_B); dire("les boutons s'echangent", Manette.bouton("agir") == JOY_BUTTON_B and Manette.bouton("choix2") == 105 and Manette.bouton("accroupir") == 105); Reglages.d.boutons = av[0]
+	Reglages.d.touches = {"agir": KEY_P, "utiliser": -MOUSE_BUTTON_MIDDLE}; Jeu.touches(); Manette.active = false; dire("clavier et souris se changent", Jeu.code("agir") == KEY_P and Jeu.touche("utiliser") == "molette" and Jeu.touche("choix1") == "molette" and Jeu.touche("pousser") == "clic droit"); Reglages.d.touches = av[1]; Jeu.touches(); Manette.active = true
 	await b(JOY_BUTTON_START); await att(.4); dire("Start met en pause", P.menu.ouvert); finir()
 func finir() -> void: print("FIN ", rate, " rate"); get_tree().quit()
 func dire(t: String, ok: bool) -> void: rate += int(not ok); print("ok   " if ok else "RATE ", t)

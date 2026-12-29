@@ -58,6 +58,7 @@ func jouer(dt: float) -> void:
 	elif Input.is_action_just_pressed("choix2"): deco = (deco + 1) % 4; Son.bruit("effleure", verre_ou(), .5)
 	if Input.is_action_pressed("pousser") and total() > 1.: melange = minf(melange + dt * .9, 1.); _remue = 1.; if fmod(Time.get_ticks_msec() / 1000., .55) < dt: Son.bruit("melange", verre_ou(), .5)
 	if Input.is_action_just_pressed("choix3") and total() > 1.: envoyer_verre()
+	elif Input.is_action_just_pressed("ranger") and (total() > .1 or glace > 0): vider(); Son.bruit("verse", verre_ou(), .5)
 	if Input.is_action_just_pressed("tomber"): quitter()
 	_envoi -= dt; if _envoi < 0. and not Reseau.seul(): _envoi = .1; montrer.rpc([i, penche, Boisson.coder(boisson()), total() / c, _remue])
 func _type() -> int: var r: int = fiche()[0]; return Boisson.RECETTES[r][1] if r < Boisson.RECETTES.size() else 1
@@ -155,7 +156,8 @@ func _tenir_le_bar(dt: float) -> void:
 func panneau() -> Dictionary:
 	if not actif: return {}
 	if client: return {"titre": "La carte", "lignes": range(Boisson.RECETTES.size()).map(func(r: int) -> Array: return [Boisson.RECETTES[r][0], "" if Boisson.alcoolisee(r) else "sans alcool", r == ligne]), "txt": "", "bas": "", "touches": [[Jeu.paire("avancer", "reculer"), "choisir"], [Jeu.touche("utiliser"), "Commander"]], "sortir": "Rien, merci"}
-	var f := fiche(); var r: int = f[0]; var l := []; var i := roundi(choix); var t := [[Jeu.touche("agir") if Manette.active else "clic", "Verser"], [Jeu.touche("choix1"), "Glaçon"], [Jeu.touche("choix2"), "Décor"], [Jeu.touche("pousser") if Manette.active else "clic droit", "Mélanger"], [Jeu.touche("choix3"), "Servir"]]
+	var f := fiche(); var r: int = f[0]; var l := []; var i := roundi(choix); var t := [[Jeu.touche("agir"), "Verser"]]; if glace < 3: t.append([Jeu.touche("choix1"), "Glaçon"])
+	t.append([Jeu.touche("choix2"), "Décor"]); if total() > 1.: t.append_array([[Jeu.touche("pousser"), "Mélanger"], [Jeu.touche("ranger"), "Vider"], [Jeu.touche("choix3"), "Servir"]])
 	if total() < .1: t.push_front([Jeu.paire("avancer", "reculer"), "autre fiche"])
 	if r < Boisson.RECETTES.size():
 		var x: Array = Boisson.RECETTES[r]; for k: int in x[2]: l.append([Boisson.INGR[k][0], "%s / %d cl" % [str(snappedf(q[k], .1)).replace(".", ","), x[2][k]], k == i])

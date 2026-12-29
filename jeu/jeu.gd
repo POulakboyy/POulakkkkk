@@ -10,21 +10,32 @@ static func touches() -> void:
 	for n: String in T.keys() + Manette.AXES.keys() + S.keys():
 		if not InputMap.has_action(n): InputMap.add_action(n, .2)
 		InputMap.action_erase_events(n)
-	for n: String in Reglages.d.touches: if T.has(n): T[n] = [int(Reglages.d.touches[n])]
+	for n: String in Reglages.d.touches: if T.has(n): T[n] = [int(Reglages.d.touches[n])] + (T[n].slice(1) if n in ["avancer", "reculer", "gauche", "droite"] else [])   # les fleches marchent toujours
+	T.choix1 = T.utiliser
 	for n: String in T:
-		for k: int in T[n]: var e := InputEventKey.new(); e.physical_keycode = k; InputMap.action_add_event(n, e)
-	for n: String in S: var e := InputEventMouseButton.new(); e.button_index = S[n]; InputMap.action_add_event(n, e)
+		for k: int in T[n]: _lier(n, k)
+	for n: String in S: _lier(n, int(Reglages.d.touches.get(n, -S[n])))
 	Manette.brancher()
 
+static func _lier(n: String, k: int) -> void:   # une touche du clavier ; en negatif, un bouton de la souris
+	if k < 0: var m := InputEventMouseButton.new(); m.button_index = -k as MouseButton; InputMap.action_add_event(n, m)
+	else: var e := InputEventKey.new(); e.physical_keycode = k as Key; InputMap.action_add_event(n, e)
+static func code(n: String) -> int:   # ce qui est branche la, dans la meme ecriture
+	for e in InputMap.action_get_events(n):
+		if e is InputEventKey: return e.physical_keycode
+		if e is InputEventMouseButton: return -e.button_index
+	return 0
 static func paire(a: String, b: String) -> String: return Manette.signe(a) if Manette.active else touche(a) + " " + touche(b)
 static func touche(n: String) -> String:   # le nom de la touche telle qu'elle est ecrite sur ce clavier, ou le signe de la manette
 	if Manette.active: return Manette.signe(n)
 	for e in InputMap.action_get_events(n):
+		if e is InputEventMouseButton: return {1: "clic", 2: "clic droit", 3: "molette"}.get(e.button_index, "souris %d" % e.button_index)
 		if e is InputEventKey: var k: int = DisplayServer.keyboard_get_keycode_from_physical(e.physical_keycode) if DisplayServer.get_name() != "headless" else e.physical_keycode; var t := OS.get_keycode_string(k if k != 0 else e.physical_keycode); return {"Shift": "Maj", "Space": "Espace", "Escape": "Échap", "Up": "Haut", "Down": "Bas", "Left": "Gauche", "Right": "Droite", "Enter": "Entrée", "Ampersand": "1", "Eacute": "2", "QuoteDbl": "3", "Apostrophe": "4", "ParenLeft": "5", "Minus": "6", "Egrave": "7", "Underscore": "8", "Ccedilla": "9", "Agrave": "0", "ParenRight": ")", "Equal": "=", "Comma": ",", "Semicolon": ";", "Colon": ":", "Exclam": "!", "Asterisk": "*", "Dollar": "$", "Ugrave": "ù", "Less": "<", "Ctrl": "Ctrl", "Alt": "Alt", "BackSpace": "Retour", "Backspace": "Retour", "Delete": "Suppr", "Insert": "Inser", "Home": "Début", "End": "Fin", "PageUp": "Page haut", "PageDown": "Page bas", "CapsLock": "Verr. maj", "Kp 1": "Pavé 1", "Kp 2": "Pavé 2", "Kp 3": "Pavé 3"}.get(t, t)
 	return "?"
 func _siege(x: float, y: float, h: float, cap: float) -> void: sieges.append(Transform3D(Basis(Vector3.UP, cap), Vector3(x, h, -y)))
 
-func _init() -> void: name = "Jeu"
+static var ici: Jeu = null
+func _init() -> void: name = "Jeu"; ici = self
 func monter_doucement(dire: Callable) -> void:   # la meme chose en laissant respirer l'ecran de chargement
 	decor = Decor.new(); add_child(decor); dire.call(.6); await get_tree().process_frame; monter(); dire.call(1.); await get_tree().process_frame
 func monter() -> void:   # le lourd, une seule fois
@@ -258,15 +269,21 @@ func _offres_ici(q: Vector3, l: Array, av: Vector3) -> void:
 	for i in ballons.size(): var o := ballons[i]; var e := o.global_position.distance_to(q + Vector3(0, .2, 0)); if e < 1.0: l.append([e, o.global_position + Vector3(0, .45, 0), [["utiliser", "Lancer le ballon", func() -> void: _touche(o); j.p.gesticuler(6); o.linear_velocity = av * 5.2 + Vector3.UP * 4.4; o.angular_velocity = j.p.global_basis.x * 6.]]])
 	if mains.verre != null and mains.niveau > .8: for id: int in invites: var g: Invite = invites[id]; if g.mains.verre == null and g.global_position.distance_to(q) < 1.3: l.append([.3, g.global_position + Vector3(0, g.taille * .7, 0), [["utiliser", "Donner ton verre à %s" % g.nom, func() -> void: donne.rpc_id(id, Boisson.coder(mains.bois)); mains.poser(); j.p.gesticuler(6)]]])
 @rpc("any_peer", "reliable") func donne(c: PackedByteArray) -> void: if mains.verre == null: mains.servir(Boisson.lire(c)); joueur.p.gesticuler(7); Reseau.ici.dit.emit("%s te passe son verre." % Reseau.nom(multiplayer.get_remote_sender_id()))
+func pris(n: String) -> bool:   # a la manette, un bouton sert a plusieurs choses : ce qui est affiche passe avant
+	if not Manette.active: return false
+	if mode != null or a_table != null and (a_table.vue.is_empty() or not a_table.vue.get("act", []).is_empty()): return true
+	return offres.any(func(o: Array) -> bool: return Manette.bouton(o[0]) == Manette.bouton(n))
 func _communes(occupe: bool) -> void:   # ce qu'on fait partout : fumer, boire, saluer
 	var j := joueur; var av := j.p.global_basis.orthonormalized().z
 	if Reglages.d.tabac and not (occupe and au_billard):
-		for x: Array in [["fumer", false], ["cigare", true]]: if Input.is_action_just_pressed(x[0]) and (mains.fume == null or mains.cigare == x[1]): mains.allumer(x[1])
+		for x: Array in [["fumer", false], ["cigare", true]]: if Input.is_action_just_pressed(x[0]) and not pris(x[0]) and (mains.fume == null or mains.cigare == x[1]): mains.allumer(x[1])
 	if occupe or Roue.ici != null and Roue.ici.ouverte: return
 	if Input.is_action_just_pressed("danser") and j.siege == null: j.p.gesticuler(3)
 	if Input.is_action_just_pressed("epaule"): Reglages.d.epaule = 1 - int(Reglages.d.epaule); Reglages.ecrire()
 	if Input.is_action_just_pressed("gifler") and a_table == null and not (Manette.active and triche.a_portee()): armes.frapper(true)
-	if Input.is_action_just_pressed("ranger"): armes.ranger()
+	if Input.is_action_just_pressed("ranger"):
+		if mains.arme != null: armes.ranger()
+		elif mains.verre != null: mains.poser()
 	if Input.is_action_just_pressed("agir"):
 		if mains.arme != null: armes.frapper()
 		elif mains.verre != null and mains.niveau > .05: mains.boire()

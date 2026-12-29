@@ -187,7 +187,6 @@ func jouer(dt: float) -> void:
 		_viser(dt)
 		if _bouge != 0 and Input.is_action_just_pressed("choix3"): var u := _bouge; quitter(); demander("ranger", u); return
 		if Input.is_action_just_pressed("agir"): _poser()
-		elif _bouge == 0 and Input.is_action_just_pressed("utiliser"): acheter()
 	else:
 		var zs := Catalogue.COULEURS.keys(); if ch != 0: ligne = posmod(ligne + ch, zs.size()); Son.bruit("carte", j.global_position + Vector3.UP, .35)
 		var z: String = zs[ligne]; var n: int = (Catalogue.COULEURS[z][2] as Array).size(); var k: int = int(_essai.get(z, e.c.get(z, 0)))
@@ -213,7 +212,7 @@ func panneau() -> Dictionary:
 		for i in Catalogue.COULEURS.size(): var z: String = Catalogue.COULEURS.keys()[i]; var k := int(_essai.get(z, e.c.get(z, 0))); var c: Array = Catalogue.COULEURS[z][2][k]; l.append([Catalogue.COULEURS[z][0], "%s%s" % [c[0], "" if Catalogue.couleur_a_moi(z, k) else ", %d" % c[2]], i == ligne])
 		var z: String = Catalogue.COULEURS.keys()[ligne]; var k := int(_essai.get(z, e.c.get(z, 0))); t = [[mo, "Choisir"], [Jeu.touche("choix2"), "Autre couleur"]]; if k != int(e.c.get(z, 0)): t.append([Jeu.touche("utiliser"), "Repeindre" if Catalogue.couleur_a_moi(z, k) else "Acheter, %d jetons" % Catalogue.COULEURS[z][2][k][2]])
 		t.append([Jeu.touche("choix3"), "Objets"]); return {"titre": "Les couleurs", "lignes": l, "txt": "", "bas": "", "touches": t, "bourse": true, "sortir": "Terminé"}
-	var clic := Jeu.touche("agir") if Manette.active else "clic"
+	var clic := Jeu.touche("agir")
 	if _bouge != 0: return {"titre": Catalogue.OBJETS[_cle][0], "lignes": [], "txt": "", "bas": Catalogue.OBJETS[_cle][5] if _ok else "Ça ne tient pas ici", "touches": [[clic, "Poser"], [Jeu.touche("choix2"), "Tourner"], [Jeu.touche("choix3"), "Ranger"]], "sortir": "Laisser en place"}
 	for i in Catalogue.OBJETS.size(): var k: String = Catalogue.OBJETS.keys()[i]; var n := Catalogue.stock(k); l.append([Catalogue.OBJETS[k][0], "à poser" + (" × %d" % n if n > 1 else "") if n > 0 else Hud._nombre(Catalogue.OBJETS[k][1]), i == ligne])
 	var a := Catalogue.stock(_cle) > 0; t = [[mo, "Choisir"], [clic, "Poser" if a else "Acheter et poser"], [Jeu.touche("choix2"), "Tourner"]]; if a_moi_ici(): t.append([Jeu.touche("choix3"), "Couleurs"])

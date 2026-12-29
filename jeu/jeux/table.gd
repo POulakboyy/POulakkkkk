@@ -225,5 +225,5 @@ func _touches(dt: float) -> void:
 			match a[0]:
 				"annoncer": n = pari[0] * 10 + pari[1]
 				"relancer", "miser": n = montant
-				"poser": n = pris; if pris == 0: Reseau.ici.dit.emit("Choisis d'abord une à trois cartes avec les chiffres."); return
+				"poser": n = pris; if pris == 0: Reseau.ici.dit.emit("Choisis d'abord une à trois cartes."); return
 			demande.rpc_id(1, a[0], n); pris = 0; return

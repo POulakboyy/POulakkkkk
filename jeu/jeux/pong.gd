@@ -106,4 +106,4 @@ func panneau() -> Dictionary:
 		var n := 0
 		for k in 6: n += e.v[1 - i if e.l.size() > 1 else 1] >> k & 1
 		x.append([Table.nom_de(e.l[i]) if e.l.size() > 1 else "À vider", str(n), i == e.t and not e.fini])
-	return {"titre": titre(), "lignes": x, "txt": e.txt, "bas": ("Maintiens le clic pour doser, relâche pour lancer   (%d)" % e.n) if actif else "", "force": force if actif else 0.}
+	return {"titre": titre(), "lignes": x, "txt": e.txt, "bas": ("Maintiens %s pour doser, relâche pour lancer   (%d)" % [Manette.mot(Jeu.touche("agir")), e.n]) if actif else "", "force": force if actif else 0.}
