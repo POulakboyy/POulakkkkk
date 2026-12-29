@@ -1,6 +1,6 @@
 class_name Reseau extends Node
 ## La soiree a plusieurs. Celui qui invite heberge ; les autres entrent avec un code de huit lettres. Tout passe par ce noeud, on pourra changer de transport (Steam) sans toucher au reste.
-const PORT := 24545; const PORT_LOCAL := 24555; const VERSION := 9; const PLACES := 8; const LETTRES := "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"
+const PORT := 24545; const PORT_LOCAL := 24555; const VERSION := 10; const PLACES := 8; const LETTRES := "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"
 static var ici: Reseau = null
 signal arrivee(id: int)
 signal depart(id: int, nom: String)
@@ -12,6 +12,7 @@ var jeu: Jeu; var membres := {}; var code := ""; var code_local := ""; var heber
 
 func _init(j: Jeu) -> void: jeu = j; name = "Reseau"; ici = self; process_priority = 5
 func _ready() -> void:
+	multiplayer.peer_connected.connect(_sans_frein)
 	var m := multiplayer; m.connected_to_server.connect(func() -> void: _essai += 1; bonjour.rpc_id(1, VERSION, profil())); m.connection_failed.connect(func() -> void: _echec("Personne ne répond à ce code.")); m.server_disconnected.connect(func() -> void: _echec("La soirée est finie : l'hôte est parti.")); m.peer_disconnected.connect(_parti)
 
 static func moi() -> int: return ici.multiplayer.get_unique_id() if ici != null and ici.en_ligne else 1
@@ -20,6 +21,8 @@ static func maitre() -> bool: return ici == null or not ici.en_ligne or ici.hebe
 func bourse() -> void: if en_ligne: ma_bourse.rpc(int(Carnet.d.jetons))
 @rpc("any_peer", "call_local", "reliable") func ma_bourse(n: int) -> void: var id := multiplayer.get_remote_sender_id(); if membres.has(id): membres[id].jetons = clampi(n, 0, 99999999)
 static func nom(id: int) -> String: return ici.membres[id].nom if ici != null and ici.membres.has(id) else propre(Reglages.d.prenom, Reglages.d.animal) if id == moi() else "?"
+func _sans_frein(id: int) -> void:   # ENet jette de lui-meme jusqu'a 95 % des positions quand le temps de reponse varie (petit PC, Wi-Fi) : les amis se figeaient
+	var p := multiplayer.multiplayer_peer as ENetMultiplayerPeer; var q: ENetPacketPeer = p.get_peer(id) if p != null else null; if q != null: q.throttle_configure(5000, ENetPacketPeer.PACKET_THROTTLE_SCALE, 0)
 static func horloge() -> int: return Time.get_ticks_msec() + (ici._avance if ici != null else 0)   # la meme heure pour tous, celle de l'hote
 func profil() -> Dictionary: var e: String = jeu.joueur.p.espece if jeu.joueur != null else Reglages.d.animal; var t: Variant = Reglages.d.tenue.get(e); return {"klaxon": Carnet.d.klaxon, "neon": Carnet.d.neon, "monture": Catalogue.au_choix(int(Reglages.d.engin)), "peinture": int(Carnet.d.peintures.get(0, 0)), "adresse": int(Reglages.d.adresse), "maison": {"o": jeu.maison.chez_moi().o, "c": Carnet.d.couleurs.duplicate()} if jeu.maison != null else {}, "nom": propre(Reglages.d.prenom, e), "animal": e, "pieces": (t[0] if t != null else Perso.TENUES[e][0]), "teintes": (t[1] if t != null else Perso.TENUES[e][1]), "jetons": Carnet.d.jetons}
 static func propre(n: String, e := "lapin") -> String:
