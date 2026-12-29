@@ -13,7 +13,7 @@ def moteur(cyl, tr, d, grave, clair, souffle, irreg):   # chaque explosion est u
     x = x[int(.3*R):int(.3*R)+n]; return np.tanh(x*1.5)
 def cale(cyl, tr, tours): return 60/tr*2*tours   # duree d'un nombre entier de cycles : la boucle ne saute pas
 for nom, cyl, tr, gr, cl, so, ir in (("voiture", 4, 1500, 74, 190, .5, .10), ("moto", 2, 1300, 62, 260, .8, .22)):
-    d = cale(cyl, tr, 20); x = moteur(cyl, tr, d+.12, gr, cl, so, ir); ecrire("moteur_"+nom, boucler(x, .12), .55)
+    d = cale(cyl, tr, 20); x = moteur(cyl, tr, d+.12, gr, cl, so, ir); _ = boucler(x, .12)   # les boucles : sons_moteurs.py
     m = np.concatenate([moteur(cyl, tr*.45, .5, gr, cl, so, .3)*.7, moteur(cyl, tr*1.5, .5, gr*1.2, cl*1.2, so, ir), moteur(cyl, tr, .6, gr, cl, so, ir)*np.linspace(1, .5, int(.6*R))]); dem = bp(rng.normal(size=int(.55*R)), 400, 3000)*(1+.8*np.sign(np.sin(2*np.pi*13*T(.55))))*.25+.3*np.sin(2*np.pi*150*T(.55)); ecrire("demarre_"+nom, fin(np.concatenate([dem*(1 if nom == "voiture" else .5), m])), .7)
 def trompe(fs, d, rauque): t = T(d); x = sum(np.tanh(3*np.sin(2*np.pi*f*t+.02*np.sin(2*np.pi*5*t)))*(1/(i+1)**.4) for i, f in enumerate(fs)); return bp(x+bp(rng.normal(size=len(t)), 800, 3000)*rauque, 200, 3800)
 ecrire("klaxon_voiture", boucler(trompe((392, 494, 587), 1.35, .05), .1), .6); ecrire("klaxon_moto", boucler(trompe((466, 480), 1.35, .15), .1), .55)

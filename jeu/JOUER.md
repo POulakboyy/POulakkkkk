@@ -1,8 +1,10 @@
 # Chez toi : jouer à plusieurs
 
-1. Décompresse le dossier (`ChezToi.exe` et `ChezToi.pck` restent ensemble) et lance `ChezToi.exe`. Windows peut afficher un avertissement, car le jeu n'est pas signé : « Informations complémentaires », puis « Exécuter quand même ».
+1. Décompresse le dossier (tous les fichiers restent ensemble) et lance `ChezToi.exe`. Windows peut afficher un avertissement, car le jeu n'est pas signé : « Informations complémentaires », puis « Exécuter quand même ».
 2. **Pour inviter** : « Inviter des amis », puis « Ouvrir ma porte ». Autorise le jeu si le pare-feu de Windows le demande. Ton code de 8 lettres est copié : envoie-le à tes amis.
 3. **Pour rejoindre** : « Rejoindre », puis tape le code. Sur le même Wi-Fi, la soirée se trouve toute seule.
+
+En arrivant, chacun apparaît dans sa propre maison, quelque part sur la carte de celui qui invite, avec son engin devant la porte : il prend le volant et vient. La route s'affiche ; pour les pressés, un raccourci est proposé au volant.
 
 Tout le monde doit avoir la même version. Jusqu'à 8 joueurs. La soirée s'arrête quand celui qui invite quitte le jeu.
 
@@ -28,11 +30,22 @@ Les lettres suivent la place des touches : sur un clavier AZERTY, W A S D devien
 | V | parler, si le micro est réglé « sur touche » |
 | O | changer d'épaule pour la caméra |
 | X | se laisser tomber, ou quitter la table |
+| M | la carte des environs : on y pointe un lieu pour avoir la route |
 | Tab | l'aide-mémoire |
 
-**Au volant** : Z Q S D pour conduire, Espace pour le frein à main, H klaxon, R phares, T dépanneuse, E descendre.
+**Au volant** : Z Q S D pour conduire, Espace pour le frein à main, H klaxon, R phares, M la carte, E descendre. Si l'engin est coincé ou à l'eau, T le remet sur la route.
 
 **À la manette** : branche-la, le jeu la reconnaît (Xbox, PlayStation, Nintendo et la plupart des autres) et affiche ses boutons. La correspondance est dans Réglages, Manette.
+
+## Sur la route
+
+Quatre kilomètres sur quatre, une quinzaine de kilomètres de routes : la corniche, la ville, le littoral, la plaine, le bois, le col et son tunnel, un lac, la mer, un aérodrome. Onze engins, chacun avec son moteur, sa boîte et ses défauts.
+
+- **Les figures** : dérapages, sauts, roues arrière, frôlements, tonneaux. Tout s'enchaîne tant que tu roules ; un choc et la série est perdue.
+- **L'aérodrome** : un tremplin et un bowling géant au bout de la piste. Un autre tremplin fait face à la mer.
+- **La livraison** : Gustave cherche un livreur. Les chocs renversent des frites, les passagers en mangent.
+- **Le rallye** : pointe un lieu sur la carte et lance-le. Le dernier arrivé paie sa tournée.
+- **Les œufs et les tomates** s'achètent au night shop et se jettent, à pied ou depuis le siège passager.
 
 ## Tricher
 
@@ -83,4 +96,16 @@ Seul, on s'entraîne contre les habitués, sans jetons.
 
 ## Musique depuis le téléphone
 
-Devant l'enceinte ou le jukebox : « Relier mon téléphone ». Vise le QR code avec le téléphone, sur le même Wi-Fi que le PC, et choisis un fichier audio. Toute la soirée l'entend, depuis l'endroit où se trouve l'enceinte. Spotify, Deezer et YouTube ne laissent pas passer leur son : il faut un fichier.
+Devant l'enceinte ou le jukebox : « Relier mon téléphone ». Toute la soirée entend, depuis l'endroit où se trouve l'enceinte.
+
+- **iPhone, avec AirPlay** : lance ta musique (Apple Music ou autre), ouvre AirPlay et choisis « Enceinte de » suivi de ton pseudo. L'iPhone et le PC doivent être sur le même Wi-Fi. La première fois, Windows demande d'autoriser `enceinte.exe` : accepte, pour les réseaux privés, sinon l'iPhone ne la voit pas.
+- **Tous les téléphones, avec le QR code** : vise-le, sur le même Wi-Fi, et choisis un fichier audio.
+
+## L'écran du salon
+
+La télécommande est sur la table basse. Copie le lien d'une vidéo, prends la télécommande, et l'écran se déroule : tout le monde voit la même image au même moment. La page du téléphone (QR code de l'enceinte) permet aussi d'envoyer un lien, d'avancer et de mettre en pause.
+
+- Il faut Edge, Chrome ou Brave sur chaque PC ; Edge est déjà dans Windows. Le jeu l'ouvre hors de l'écran, avec un profil à part : tes comptes et ton historique n'y sont pas.
+- Une page demande d'accepter quelque chose ? Prends la télécommande et clique avec le curseur, comme avec une souris.
+- Netflix, Disney+ et les autres services protégés peuvent rester noirs. L'écran de l'iPhone ne peut pas être recopié : envoie plutôt le lien.
+- Pour s'en passer : Réglages, Soirée, « Écran du salon ».

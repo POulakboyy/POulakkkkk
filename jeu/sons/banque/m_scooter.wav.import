@@ -2,13 +2,13 @@
 
 importer="wav"
 type="AudioStreamWAV"
-uid="uid://grgdnxd5ue87"
-path="res://.godot/imported/moteur_moto.wav-72565d2e07b14e44e430575a1d748ffa.sample"
+uid="uid://bp4calf1yt2wi"
+path="res://.godot/imported/m_scooter.wav-938b6e798c5cd69fc9e46bac255d2a06.sample"
 
 [deps]
 
-source_file="res://sons/banque/moteur_moto.wav"
-dest_files=["res://.godot/imported/moteur_moto.wav-72565d2e07b14e44e430575a1d748ffa.sample"]
+source_file="res://sons/banque/m_scooter.wav"
+dest_files=["res://.godot/imported/m_scooter.wav-938b6e798c5cd69fc9e46bac255d2a06.sample"]
 
 [params]
 

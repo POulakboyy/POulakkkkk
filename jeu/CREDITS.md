@@ -1,6 +1,6 @@
 # Crédits
 
-Tout ce qui n'est pas listé ici (personnages, vêtements, bar, billard, table de poker, piscine, eau, sons de verre et de vagues, morceau du juke-box, cartes à jouer, plaques du menu, images de chargement) est fabriqué par les scripts du dossier `fabrique/`.
+Tout ce qui n'est pas listé ici (personnages, vêtements, bar, billard, table de poker, piscine, eau, sons de verre et de vagues, moteurs des engins, morceau du juke-box, cartes à jouer, plaques du menu, images de chargement) est fabriqué par les scripts du dossier `fabrique/`.
 
 ## Meubles et matières
 
@@ -101,6 +101,12 @@ Les huit morceaux de `sons/radio/` et les annonces de `sons/animateur/` ont ét�
 | Special Elite | Astigmatic | Apache License 2.0 |
 
 Les textes complets sont dans `polices/licences/`.
+
+## Enceinte AirPlay
+
+`enceinte.exe` est un programme à part, que le jeu lance et arrête. Il est distribué sous licence GNU GPL 3.0 ou ultérieure ; son code source est joint, dans `enceinte-source/`. Il utilise `shairplay` 0.13.0 (LGPL 3.0 ou ultérieure, https://github.com/metaneutrons/shairplay-rust, source jointe), Opus (BSD 3 clauses, par `opusic-sys`) et des bibliothèques Rust sous licences MIT, Apache 2.0 et BSD : liste et textes dans `enceinte-source/LICENCES.txt`. AirPlay, iPhone et Apple Music sont des marques d'Apple Inc. ; ce programme n'est ni fait ni approuvé par Apple.
+
+L'écran du salon se sert du navigateur déjà présent sur le PC. Aucun navigateur n'est joint.
 
 ## Moteur
 

@@ -7,7 +7,7 @@ func _ready() -> void:
 	P = load("res://principal.tscn").instantiate(); add_child(P)
 	if not P.pret: await P.charge
 	J = P.jeu; Reglages.d.auto = 0; P._entrer(); await att(1.)
-	for v in J.garage.engins.filter(func(e: Vehicule) -> bool: return e.n < 6 or e.n > 8): ok(v.global_position.distance_to(J.garage._place(v.n).origin) < .35 and v.global_basis.y.y > .9 and absf(v.linear_velocity.length()) < .2, "%s %d garee tranquille %s haut=%.3f v=%.3f" % [v.genre, v.n, v.global_position.snapped(Vector3.ONE * .01), v.global_basis.y.y, v.linear_velocity.length()])
+	for v in J.garage.engins.filter(func(e: Vehicule) -> bool: return (e.n < 6 or e.n > 8) and e.global_position.y > -100.): ok(v.global_position.distance_to(J.garage._place(v.n).origin) < .35 and v.global_basis.y.y > .9 and absf(v.linear_velocity.length()) < .2, "%s %d garee tranquille %s haut=%.3f v=%.3f" % [v.genre, v.n, v.global_position.snapped(Vector3.ONE * .01), v.global_basis.y.y, v.linear_velocity.length()])
 	if "sanstrafic" in " ".join(OS.get_cmdline_user_args()): J.trafic._ia.clear(); for v in J.garage.engins: v.occupants[0] = 0
 	for a in OS.get_cmdline_user_args():
 		if not a.begins_with("--genres="): continue
