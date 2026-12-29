@@ -16,8 +16,9 @@ func _ready() -> void:
 	await att(.6); dire("a deux : %d membres, %d habitues" % [R.membres.size(), J.potes.size()], R.membres.size() == 2 and J.potes.is_empty() and J.invites.size() == 1); if J.invites.is_empty(): finir(); return
 	autre = J.invites.keys()[0]; var g: Invite = J.invites[autre]; dire("je vois %s, %s" % [g.nom, g.p.espece], g.nom == ("Simone" if hote else "Marcel") and g.p.espece == ("chat" if hote else "ours"))
 	if not hote and o.has("seul") and not "_vehicule" in ("_" + str(o.seul)): J.voyage.aller(0); J.garage.trajet = 0; J.joueur.aller(Transform3D(Basis(), Vector3(-1.1, .02, 1.6))); await att(.4)
-	for x: String in ["_vehicule", "_dehors", "_course", "_personnel", "_maison", "_defis", "_positions", "_gestes", "_bousculer", "_coups", "_bar", "_table", "_triche", "_poker", "_flechettes", "_gobelets", "_billard", "_petard", "_ballon", "_radio", "_telephone", "_voix", "_roues", "_fermeture", "_depart"]:
+	for x: String in ["_vehicule", "_dehors", "_course", "_personnel", "_maison", "_defis", "_positions", "_gestes", "_bousculer", "_coups", "_bar", "_table", "_triche", "_poker", "_flechettes", "_gobelets", "_billard", "_petard", "_ballon", "_radio", "_telephone", "_film", "_airplay", "_voix", "_roues", "_fermeture", "_depart"]:
 		var l := ("_" + str(o.get("seul", ""))).split(","); if x == "_fermeture" and not x in l or x == "_depart" and "_fermeture" in l: continue
+		if x in ["_film", "_airplay"] and not x in l: continue   # demandent un vrai navigateur, ou un faux iPhone
 		if o.has("seul") and not x in l and x != "_depart": continue
 		await rdv(); print("-- ", x.substr(1)); await call(x, g if is_instance_valid(g) else null)
 	finir()
@@ -261,6 +262,26 @@ func _telephone(_g: Invite) -> void:
 		for i in 32000 * 6: var v := int(sin(i * .08) * 9000.); b.encode_s16(i * 4, v); b.encode_s16(i * 4 + 2, v)
 		w.data = b; w.save_to_wav(o.rdv + "/chanson.wav"); h.request_raw("http://127.0.0.1:%d/%s/musique?g=wav&titre=Ma%%20chanson" % [int(t.adresse.get_slice(":", 2).get_slice("/", 0)), t.mot], [], HTTPClient.METHOD_POST, FileAccess.get_file_as_bytes(o.rdv + "/chanson.wav")); x = await h.request_completed; dire("musique acceptee : %d" % x[1], x[1] == 200)
 	dire("tout le monde a le morceau : " + r.titre(), await jusque(func() -> bool: return r.e.st == "tel" and r._morceau != null and r._num == r.e.tel.n, 20.)); dire("duree %.1f s" % (r._morceau.get_length() if r._morceau != null else 0.), r._morceau != null and absf(r._morceau.get_length() - 6.) < .1); await rdv(); r.demande.rpc_id(1, "station", "")
+func _film(_g: Invite) -> void:   # la meme video chez les deux, au meme instant
+	var t := J.tele; aller(4.0 if hote else 5.6, -1.2); await att(.3); var v := func() -> Dictionary: var q: Variant = t.nav.etat.get("v"); return q if q is Dictionary else {}
+	var ecart := func() -> float: return absf(float(v.call().get("t", -99.)) + (0. if t.e.pause else (Time.get_ticks_msec() - float(t.nav.etat.get("ms", 0))) / 1000.) - t.instant())
+	if hote: dire("j'allume", t.mettre("http://127.0.0.1:8765/soir.html"))
+	dire("la video joue ici", await jusque(func() -> bool: return v.call().get("t", 0.) > .3, 30.)); await rdv(); await att(5.); var e: float = ecart.call(); dire("a %.2f s de l'heure commune, %s" % [e, t.e.nom], e < .5 and t.e.nom == "Le film du soir"); await rdv()
+	if not hote: t._pause()
+	dire("un ami met en pause", await jusque(func() -> bool: return t.e.pause and v.call().get("p", false), 5.)); var p0 := t.instant(); await rdv(); if not hote: t._sauter(10.)
+	dire("il avance de 10 s", await jusque(func() -> bool: return absf(t.instant() - p0 - 10.) < .6 and ecart.call() < .5, 6.)); await rdv(); if hote: t._pause()
+	dire("je relance", await jusque(func() -> bool: return not t.e.pause and v.call().has("p") and not v.call().p, 5.)); await rdv(); if not hote: t.demander("main"); await att(.4); t.mettre("http://127.0.0.1:8765/page2.html")
+	dire("l'invite change de film", await jusque(func() -> bool: return t.e.url.ends_with("page2.html") and str(t.nav.etat.get("u")).ends_with("page2.html") and v.call().get("t", 0.) > .3, 20.)); await rdv(); await att(5.); e = ecart.call(); dire("encore ensemble, a %.2f s" % e, e < .5); await rdv(); if hote: t.demander("eteindre")
+	dire("eteint chez tout le monde", await jusque(func() -> bool: return t.e.url == "" and t.nav._fil == null, 6.))
+func _airplay(_g: Invite) -> void:   # l'iPhone de l'invite : son programme le recoit, l'hote l'entend
+	var r := J.radios[1]; aller(-6. if hote else -5., -7.4); r.demande.rpc_id(1, "station", "Fiesta"); await att(.3); var a := Airplay.ici
+	if not hote: r.relier(); dire("l'enceinte se montre : %s" % a.nom, a.visible_ and await jusque(func() -> bool: return a._ok, 5.)); FileAccess.open(o.rdv + "/iphone", FileAccess.WRITE).store_string(a.nom)
+	dire("la musique de l'iPhone arrive", await jusque(func() -> bool: return r.e.st == "air" and a._lance, 60.)); await att(2.5); dire("titre : " + r.titre(), r.titre().begins_with("Encore un, La villa")); var n := a.recus; var trous := 0; var u := 0.
+	while u < 4.: await get_tree().process_frame; u += get_process_delta_time(); trous += int(not a._lance)
+	dire("%d paquets en 4 s, %d images sans son" % [a.recus - n, trous], a.recus - n > (40 if hote else 150) and trous < 4); await rdv()
+	if hote: r.demande.rpc_id(1, "station", "")
+	dire("coupe", await jusque(func() -> bool: return r.e.st == "", 3.)); await att(1.5); dire("et ca ne revient pas tout seul", r.e.st == ""); await rdv(); if hote: r.demande.rpc_id(1, "suivant", 0); r.demande.rpc_id(1, "suivant", 0); r.demande.rpc_id(1, "suivant", 0)
+	dire("on la retrouve dans les stations", await jusque(func() -> bool: return r.e.st == "air" and a._lance, 4.)); dire("fin du morceau : retour au calme", await jusque(func() -> bool: return r.e.st != "air", 40.))
 func _voix(g: Invite) -> void:
 	var v := Voix.ici
 	for d: float in [1.5, 6., 13., 20.]:

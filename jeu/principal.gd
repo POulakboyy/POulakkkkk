@@ -32,7 +32,7 @@ func _peupler() -> void:
 	var e: String = o.get("qui", Reglages.d.animal); var t: Variant = Reglages.d.tenue.get(e); _tenue = _signature(); jeu.peupler(e, t[0] if t != null else null, t[1] if t != null else {}); jeu.joueur.sensible = .0024 * Reglages.d.souris / 5.; jeu.joueur.actif = false
 func _entrer() -> void:
 	if en_jeu: return
-	_habiller()
+	_habiller(); if Reglages.d.airplay and Airplay.ici != null: Airplay.ici.montrer(jeu.radios[0])   # deja servi une fois : l'enceinte est tout de suite dans la liste de l'iPhone
 	_de = menu.cam.global_transform; _fov = menu.cam.fov; menu.fermer(); menu.en_partie = true; _fondu = 0.; en_jeu = true; hud.actif = true; jeu.joueur.actif = true; Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 func _pause() -> void:
 	_fondu = -1.
@@ -49,7 +49,9 @@ func _input(e: InputEvent) -> void:
 		if manette and not e.is_pressed() and t - _carte_t < 300 or not manette and e.is_pressed() and not e.is_echo(): _carte_t = -9999; hud.carte.basculer(); get_viewport().set_input_as_handled(); return
 	if en_jeu and e.is_action_pressed("pause"): _pause(); get_viewport().set_input_as_handled()
 	elif en_jeu and e is InputEventMouseButton and e.pressed and Input.mouse_mode != Input.MOUSE_MODE_CAPTURED: Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
-func _notification(q: int) -> void: if q == NOTIFICATION_APPLICATION_FOCUS_OUT and en_jeu and not o.has("sans-auto"): _pause()
+func _notification(q: int) -> void:
+	if q == NOTIFICATION_APPLICATION_FOCUS_OUT and en_jeu and Time.get_ticks_msec() - Navigateur.lance < 7000: get_window().grab_focus.call_deferred(); return   # le navigateur de l'ecran du salon vient de s'ouvrir : on reste dans le jeu
+	if q == NOTIFICATION_APPLICATION_FOCUS_OUT and en_jeu and not o.has("sans-auto"): _pause()
 func _process(dt: float) -> void:
 	if _fondu >= 0.:   # la camera quitte la porte et rejoint le personnage, sans coupure
 		_fondu += dt / 1.35; var c := jeu.joueur.cam; var k := _fondu * _fondu * (3. - 2. * _fondu)

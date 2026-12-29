@@ -45,13 +45,16 @@ func traiter(id: int, a: String, v: Variant) -> void:
 		"eteindre": e.url = ""; e.de = 0; e.nom = ""; envoyer()
 func instant() -> float: return maxf(float(e.pos) + (0. if e.pause else (Reseau.horloge() - int(e.h)) / 1000.), 0.)
 func parti(id: int) -> void: if e.de == id and e.url != "": e.pos = instant(); e.h = Reseau.horloge(); e.de = Reseau.moi(); envoyer()   # l'hote reprend la telecommande d'un ami parti
-func recu(a: Dictionary) -> void:
+var _vu := {"url": "", "de": 0, "pause": false, "pos": 0.}
+func recu(_a: Dictionary) -> void:   # chez l'hote l'etat d'avant est deja change quand il arrive ici : on garde le notre
+	var a := _vu; _vu = e.duplicate()
 	if a.get("url", "") == "" and e.url != "": Son.bruit("tissu", OU, .8); Son.bruit("cran", LENTILLE, .7)
 	elif a.get("url", "") != "" and e.url == "": Son.bruit("tissu", OU, .8); nav.fermer(); _mis = ""; if actif: quitter()
 	if e.url != "" and a.get("de") != e.de and e.de != Reseau.moi() and jeu.joueur != null and jeu.joueur.global_position.distance_to(ou()) < 12.: Reseau.ici.dit.emit("%s choisit ce qu'on regarde." % Reseau.nom(e.de))
 	if e.de == Reseau.moi() and a.get("de") == e.de and (a.pause != e.pause or absf(float(a.pos) - float(e.pos)) > 1.) and _dit.get("n", 0) == 0: _obeir()
 	_dit.n = maxi(int(_dit.get("n", 0)) - 1, 0)
-func _obeir() -> void: nav.lire(not e.pause); nav.placer(instant())   # un ami a mis en pause ou avance : celui qui tient la telecommande suit
+var _obeit := 0.   # le navigateur met un instant a suivre : tant qu'il n'a pas suivi, son ancien etat ne compte pas
+func _obeir() -> void: _obeit = 2.; nav.lire(not e.pause); nav.placer(instant())   # un ami a mis en pause ou avance : celui qui tient la telecommande suit
 func mettre(t: String) -> bool:
 	var u := Navigateur.adresse(t); if u == "": Reseau.ici.dit.emit("Rien à regarder dans ce que tu as copié. Copie d'abord le lien d'une vidéo."); return false
 	if Navigateur.trouver() == "": Reseau.ici.dit.emit("Il faut Edge, Chrome ou Brave sur ce PC pour l'écran du salon."); return false
@@ -65,11 +68,13 @@ func _allumer() -> void:
 	var c := Navigateur.adresse(DisplayServer.clipboard_get()) if DisplayServer.get_name() != "headless" else ""; if mettre(c if c != "" and _video(c) else ACCUEIL): ouvrir()
 static func _video(u: String) -> bool: return ["youtube.com/watch", "youtu.be/", "youtube.com/live", "youtube.com/shorts", "twitch.tv/", "vimeo.com/", "dailymotion.com/", "dai.ly/", ".mp4", ".webm"].any(func(x: String) -> bool: return u.contains(x))
 func _pause() -> void:
-	if e.de == Reseau.moi(): var v: Variant = nav.etat.get("v"); if v is Dictionary: nav.lire(v.p)
+	if e.de == Reseau.moi():
+		var v: Variant = nav.etat.get("v"); if v is Dictionary: nav.lire(v.p)
 	else: demander("pause")
 	Son.bruit("bouton", jeu.joueur.global_position + Vector3.UP, .4)
 func _sauter(s: float) -> void:
-	if e.de == Reseau.moi(): var v: Variant = nav.etat.get("v"); if v is Dictionary: nav.placer(v.t + s)
+	if e.de == Reseau.moi():
+		var v: Variant = nav.etat.get("v"); if v is Dictionary: nav.placer(v.t + s)
 	else: demander("sauter", s)
 	Son.bruit("effleure", jeu.joueur.global_position + Vector3.UP, .5)
 
@@ -81,7 +86,8 @@ func quitter() -> void:
 	super()
 func _input(ev: InputEvent) -> void:
 	if not actif or not saisie or not ev is InputEventKey: return
-	if ev.keycode == KEY_ESCAPE: if ev.pressed: nav.js("document.activeElement&&document.activeElement.blur()"); saisie = false; _tdit = .6
+	if ev.keycode == KEY_ESCAPE:
+		if ev.pressed: nav.js("document.activeElement&&document.activeElement.blur()"); saisie = false; _tdit = .6
 	elif ev.pressed: nav.touche(ev)
 	get_viewport().set_input_as_handled()
 func jouer(dt: float) -> void:
@@ -122,7 +128,7 @@ func _process(dt: float) -> void:
 	if e.url == "": nav.erreur = ""; _dite = ""
 	var bas := 1. if e.url != "" and Voyage.k == 0 else 0.; if _der != bas: _der = move_toward(_der, bas, dt * .62); var y := _der * _der * (3. - 2. * _der); _mat.set_shader_parameter("deroule", y); _barre.position = OU + Vector3(0, -DIM.y * y - .012, 0)
 	toile.visible = _der > .002; var im: bool = nav.texture != null and nav.images > 0 and _der > .95; _allume = move_toward(_allume, 1. if e.url != "" and _der > .95 else 0., dt * 2.2)
-	_mat.set_shader_parameter("allume", _allume * (1. if im else .5)); _mat.set_shader_parameter("neige", 0. if im else 1.); _mat.set_shader_parameter("curseur", _uv if actif and not saisie else Vector2(-1, -1)); _mat.set_shader_parameter("clic", _clic); if im: _mat.set_shader_parameter("image", nav.texture)
+	_mat.set_shader_parameter("allume", _allume * (1. if im else .5)); _mat.set_shader_parameter("neige", 0. if im else 1.); _mat.set_shader_parameter("curseur", _uv if actif and not saisie else Vector2(-1, -1)); _mat.set_shader_parameter("clic", _clic); _mat.set_shader_parameter("salle", .30 - (.24 if actif else .17) * _allume); if im: _mat.set_shader_parameter("image", nav.texture)
 	var vu: bool = _der > .5 and (cam.is_position_in_frustum(OU + Vector3(0, -.9, 0)) or cam.is_position_in_frustum(OU + Vector3(0, -.9, -1.5)) or cam.is_position_in_frustum(OU + Vector3(0, -.9, 1.5))) and d < 26.; if vu != nav.regarde: nav._m.lock(); nav.regarde = vu; nav._m.unlock()
 	_tcoul -= dt; if im and vu and _tcoul < 0.: _tcoul = .12; _coul = nav.moyenne
 	var k := _allume; var l := _coul.srgb_to_linear() if im else Color(.05, .055, .07); _faisceau.visible = k > .01; _tapis.visible = k > .01; if k > .01: var fm: ShaderMaterial = _faisceau.material_override; fm.set_shader_parameter("teinte", Vector3(l.r, l.g, l.b) * .8 + Vector3.ONE * .12 * l.get_luminance() + Vector3.ONE * .03); fm.set_shader_parameter("force", k); (_tapis.material_override as StandardMaterial3D).albedo_color = Color(_coul.r, _coul.g, _coul.b) * .20 * k if im else Color.BLACK
@@ -134,12 +140,13 @@ func _sonner(dt: float, cam: Camera3D) -> void:
 	var o := OU + Vector3(0, -1., 0); var r := cam.global_basis.orthonormalized().inverse() * (o - cam.global_position); var d := r.length(); var g := pow(minf(3.6 / maxf(d, .1), 1.), 1.15) * smoothstep(34., 24., d); fort = g if joue else 0.
 	var vol: float = pow(Reglages.d.musique / 10., 1.5) * 1.5 * (Reglages.d.son / 10.); nav.son(clampf(g * vol, 0., 1.), clampf(r.x / maxf(d, 1.), -1., 1.) * .75, 20000. if d < 7. else maxf(20000. * exp(-(d - 7.) * .16), 900.))
 func _accorder(dt: float) -> void:
-	_t -= dt; _tsaut -= dt; if _t > 0. or not nav.pret or e.url == "": return
+	_t -= dt; _tsaut -= dt; _obeit -= dt; if _t > 0. or not nav.pret or e.url == "": return
 	_t = .3; var v: Variant = nav.etat.get("v"); var u := Navigateur.adresse(str(nav.etat.get("u", ""))); if int(nav.etat.get("ms", 0)) == int(_dit.get("ms", -1)): return   # rien de neuf du navigateur
 	_dit.ms = nav.etat.get("ms", 0)
 	if e.de == Reseau.moi():   # je tiens la telecommande : je dis ou j'en suis, et seulement quand ca change
 		if u == "": return
-		var pub: bool = v is Dictionary and v.b; if pub: _pub = true; return
+		if _obeit > 0. and v is Dictionary and (bool(v.p) != bool(e.pause) or absf(v.t - instant()) > .8): return
+		_obeit = 0.; var pub: bool = v is Dictionary and v.b; if pub: _pub = true; return
 		if v is Dictionary and _pub: _pub = false; if instant() > 5. and u == e.url: nav.placer(instant()); return   # apres une publicite, je rejoins les autres
 		var p: bool = v.p if v is Dictionary else true; var t: float = v.t if v is Dictionary else 0.; var n := str(nav.etat.get("n", "")); if v is Dictionary and v.a and not v.p: return   # ca charge
 		if u != e.url or p != e.pause or absf(t - instant()) > 1. or n != e.nom: _mis = u; _dit.n = int(_dit.get("n", 0)) + 1; demander("etat", [t, p, u, n])

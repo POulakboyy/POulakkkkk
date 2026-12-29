@@ -48,6 +48,7 @@ func monter() -> void:   # le lourd, une seule fois
 	tables.append(Table.new(self, "Poker", Vector3(1., .764, 1.7), Vector2(.98, .56), [0, 1, 2, 3, 4, 5], ["Le Seau", "Dés menteurs", "Poker"])); tables.append(Table.new(self, "Blackjack", Vector3(5.3, .864, 3.1), Vector2(.96, .82), [14, 15, 16, 17], ["Blackjack"], true))
 	for t in tables: add_child(t)
 	stands.assign([Billard8.new(self, billard), Flechettes.new(self), Pong.new(self), Petard.new(self), Bar.new(self), Maison.new(self), Boutique.new(self), Course.new(self), Petanque.new(self), Tele.new(self)]); tele = stands[9]; maison = stands[5]; course = stands[7]; boule = Boule.new(self); add_child(boule); radios.assign([Radio.new(self, "Jukebox", Vector3(-7.6, 1.5, 3.2), false), Radio.new(self, "Enceinte", Vector3(-6.1, .0, -7.9), true)])
+	add_child(Airplay.new())
 	for s: Node in stands + radios: add_child(s)
 	armes = Armes.new(self); add_child(armes); triche = Triche.new(self); add_child(triche); defis = Defis.new(self); add_child(defis); add_child(Personnel.new(self)); souvenirs = Souvenirs.new(self); add_child(souvenirs)
 	queue = Objets.queue(); add_child(queue); queue.visible = false; ligne = Objets.piece(BoxMesh.new(), Objets.matiere("vivant", {"teinte": Color("fff6df"), "emission": .8})); ligne.visible = false; add_child(ligne)

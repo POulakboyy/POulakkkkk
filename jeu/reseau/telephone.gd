@@ -35,11 +35,18 @@ static func _fin(b: PackedByteArray) -> int:
 		i = b.find(13, i + 1)
 	return -1
 func _route(c: Dictionary, _m: String, ch: String, corps: PackedByteArray) -> void:
-	if not relie: relie = true; montre = minf(montre, 1.2); Reseau.ici.dit.emit("Téléphone relié. À toi la musique.")
+	if not relie: relie = true; montre = minf(montre, 1.2); Reseau.ici.dit.emit("Téléphone relié. À toi la musique et l'écran.")
 	var q := {}; for x in ch.get_slice("?", 1).split("&") if ch.contains("?") else PackedStringArray(): q[x.get_slice("=", 0)] = x.get_slice("=", 1).uri_decode()
 	match ch.get_slice("?", 0).trim_prefix("/"):
 		"": _repondre(c, 200, FileAccess.get_file_as_string("res://reseau/telephone.html"), "text/html; charset=utf-8")
-		"etat": _repondre(c, 200, JSON.stringify({"titre": radio.titre(), "st": radio.e.st, "vol": Reglages.d.musique, "ou": "l'enceinte" if radio.mobile else "le juke-box", "tel": radio.e.tel.get("titre", "")}), "application/json")
+		"tele": var ok: bool = radio.jeu.tele.mettre(corps.get_string_from_utf8().left(1600)); _repondre(c, 200 if ok else 415, "ok" if ok else "Ce n'est pas l'adresse d'une page web.")
+		"telecom":
+			match str(q.get("c")):
+				"pause": radio.jeu.tele._pause()
+				"moins", "plus": radio.jeu.tele._sauter(-10. if q.c == "moins" else 10.)
+				"off": radio.jeu.tele.demander("eteindre")
+			_repondre(c, 200, "ok")
+		"etat": _repondre(c, 200, JSON.stringify({"titre": radio.titre(), "st": radio.e.st, "vol": Reglages.d.musique, "ou": "l'enceinte" if radio.mobile else "le juke-box", "tel": radio.e.tel.get("titre", ""), "tele": radio.jeu.tele.e.nom if radio.jeu.tele.e.nom != "" else ("allumé" if radio.jeu.tele.e.url != "" else ""), "air": Airplay.ici.nom if Airplay.ici != null and Airplay.ici.visible_ else ""}), "application/json")
 		"cmd":
 			match str(q.get("c")):
 				"vol": Reglages.d.musique = clampi(int(q.get("v", "5")), 0, 10); Reglages.appliquer(get_viewport(), null); Reglages.ecrire()

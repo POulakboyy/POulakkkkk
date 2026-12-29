@@ -31,6 +31,10 @@ func oeufs() -> void:
 	var g: Marcheur = J.trafic.gens[3]; g.set_physics_process(false); J.trafic.set_physics_process(false); g.global_position = Vector3(6., 0., 24.5); J.joueur.aller(Transform3D(Basis(), Vector3(0.5, .02, 24.5))); await att(.3); var j := J.joueur
 	for k in 3: var d := (g.global_position + Vector3(0, .8, 0) - j.cam.global_position); j.lacet = atan2(-d.x, -d.z); j.tangage = atan2(d.y, Vector2(d.x, d.z).length()); await att(.1); J.oeufs.lancer(); await att(.9)
 	ok(Oeufs.stock("oeufs") == n - 3, "trois lances"); print("      taches ", J.oeufs._taches.size(), " sur ", J.oeufs._taches.map(func(t: Array) -> String: return str(t[0].get_parent().name))); ok(J.oeufs._taches.size() == 3, "trois taches"); J.oeufs.jet(Voyage.carte(j.p.monde(j.p.P[j.p.N.tete]) + Vector3(0, .12, 1.5)), Vector3(0, 0, -15), "tomates", -1); J.oeufs._vol[-1].id = -101; await att(.6); print("      dans les yeux ", J.oeufs._ecran.size()); J.oeufs.sortir(); await att(.2); ok(not J.oeufs.sorti, "on range")
+	var po: Pote = J.potes[0]; J.oeufs.jet(Voyage.carte(po.p.monde(po.p.P[po.p.N.poitrine]) + Vector3(0, .1, 1.2)), Vector3(0, 0, -15), "oeufs", 1); J.oeufs._vol[-1].id = 1; await att(.5); ok(po.rancune > 0., "un habitue vise se vexe")
+	j.aller(Transform3D(Basis(), Voyage.ici(Vector3(-1860., J.voyage.monde.infos.mer - 1.2, -160.)))); var u := 0.
+	while u < 4. and Voyage.carte(j.global_position).x < -1800.: await att(.1); u += .1
+	ok(Voyage.carte(j.global_position).x > -1800., "repeche a pied en %.1f s" % u)
 func mer() -> void:
 	var v: Vehicule = await au_volant(0, Vector3(-1590., J.voyage.monde.hauteur(Voyage.ici(Vector3(-1590., 0, -160.))) + Voyage.r.y, -160.), -PI / 2.); print("      depart ", Voyage.carte(v.global_position)); var t := 0.; var ph := -99.
 	while t < 14. and v._bu < .5: await get_tree().physics_frame; t += 1. / 60.; var o := Voyage.carte(v.global_position); var a := v.global_transform.affine_inverse() * Voyage.ici(Vector3(o.x - 22., o.y, -160.)); _presser(clampf(atan2(a.x, a.z) * 2.4, -1., 1.), 1.); ph = maxf(ph, o.y) if o.x < -1720. else ph

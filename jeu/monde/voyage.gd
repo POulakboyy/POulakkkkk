@@ -66,7 +66,8 @@ func _physics_process(dt: float) -> void:
 		for m in range(1, maisons.size()): var o: Vector3 = maisons[m][1]; if Vector2(p.x - o.x, p.z - o.z).length() < (LOIN if m == k else PRES): i = m
 		if i != k: aller(i)
 	# a l'eau, ou sous la carte : on se retrouve au bord de la route la plus proche
-	if j.monture == null and j.p.chute == null and monde.noye(carte(j.global_position + Vector3(0, j.taille * .75, 0))): _mouille += dt; if _mouille > .7: repecher(j)
+	if j.monture == null and j.p.chute == null and monde.noye(carte(j.global_position + Vector3(0, j.taille * .75, 0))):
+		_mouille += dt; if _mouille > .7: repecher(j)
 	else: _mouille = 0.
 func repecher(j: Joueur) -> void:
 	_mouille = 0.; var q := ici_t(monde.sur_route(carte(j.global_position))); q.origin += q.basis.x * 2.4 + Vector3(0, .6, 0); Son.bruit("plouf", j.global_position, 1.); j.aller(q); j.p._humide = 1.; Reseau.ici.dit.emit("Un pêcheur t'a ramené sur la berge.")

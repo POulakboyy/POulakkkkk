@@ -314,6 +314,8 @@ func _roues() -> void:   # tremplin, bowling, livraison, oeufs
 		b.ligne = 1; b._montrer(); await att(1.); await photo("ro_x"); b.quitter(); await att(.6)
 		await poser_a(12., 21., -PI / 2); J.rallye.depart(1, Vector3(60., -53.4, 1281.), "L'aérodrome", Reseau.horloge() + 1500); await att(.62); var fige := func() -> void: if not J.rallye.e.is_empty(): J.rallye.e.h = Reseau.horloge() + 1750
 		get_tree().process_frame.connect(fige); await photo("ro_depart"); get_tree().process_frame.disconnect(fige); J.rallye.fini(); J.figures._bilan = {"n": 1240, "t": 0., "ok": false, "l": "Dérapage  +  Saut de 21 m"}; await att(.55); await photo("ro_perdu")
+func _carton() -> void:   # la carte du telephone, avec la ligne AirPlay
+	Reglages.d.prenom = "Marcel"; await poser_a(3.6, 1.8, PI); J.radios[0].relier(); await att(.5); print("  ", Airplay.ici.nom, " ", Airplay.ici._ok, " ", Radio.telephone.adresse); await photo("ca_carte"); Radio.telephone.fermer(); await att(.5)
 func _tele() -> void:   # l'ecran du salon : CHEZTOI_ESSAI=1 CHEZTOI_NAVIGATEUR=... et la page d'essai
 	var c: Camera3D; var t := J.tele; var u: String = o.get("film", "http://127.0.0.1:8765/soir.html")
 	var V := [["te_eteint", Vector3(6.3, 1.35, -2.2), Vector3(0., 1.2, -2.2), 70.], ["te_canape", Vector3(6.3, 1.35, -2.2), Vector3(0., 1.6, -2.2), 70.], ["te_dehors", Vector3(-.4, 1.5, -2.6), Vector3(7., 1.6, -2.2), 75.], ["te_haut", Vector3(7.2, 2.3, 1.8), Vector3(1.5, 1.2, -3.), 80.], ["te_table", Vector3(5.3, .95, -2.5), Vector3(4.9, .47, -2.0), 50.]]

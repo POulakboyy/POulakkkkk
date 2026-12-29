@@ -78,7 +78,8 @@ func _ecrase(x: Dictionary, o: Vector3, n: Vector3, c: Object) -> void:
 func _sur(g: Marcheur, x: Dictionary, o: Vector3, d: Vector3) -> void:   # en pleine figure
 	_bruit(o); _eclats(o, -d, x.g); var tete := o.y > g.p.monde(g.p.P[g.p.N.tete]).y - .12 * g.p.ech; var a := BoneAttachment3D.new(); g.p.sk.add_child(a); a.bone_name = "tete" if tete else "poitrine"; _coller(a, Transform3D(_face(-d), o - d * .035), x.g, 25., .15 * g.p.ech, rond, .5); _taches[-1][0] = a
 	g.p.bousculer(d * 2.2); g.p.tete_y.v += 5. * signf(d.dot(g.p.global_basis.x) + .001); jeu.emotion("rire", o, g); var qui: Marcheur = jeu.qui(x.id)
-	if g == jeu.joueur: Manette.vibre(.4, .7, .2); g.p.gesticuler(22); jeu.joueur.secousse = maxf(jeu.joueur.secousse, .4); if tete: _ecran.append({"t": 0., "g": x.g, "q": Vector2(randf_range(.32, .68), randf_range(.28, .5)), "k": randi() % 100})
+	if g == jeu.joueur:
+		Manette.vibre(.4, .7, .2); g.p.gesticuler(22); jeu.joueur.secousse = maxf(jeu.joueur.secousse, .4); if tete: _ecran.append({"t": 0., "g": x.g, "q": Vector2(randf_range(.32, .68), randf_range(.28, .5)), "k": randi() % 100})
 	elif g is Pote and Reseau.maitre() and qui != null: (g as Pote).vexe(qui, "gifle"); g.p.gesticuler(22)
 	elif g is Passant: g.p.gesticuler([8, 9, 4].pick_random()); Son.bruit("voix_" + g.p.espece, g.p.levres(), .9)
 	if Reseau.maitre() and x.id > 0: jeu.defis.compte(x.id, "oeufs")
