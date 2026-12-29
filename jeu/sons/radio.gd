@@ -10,8 +10,8 @@ func _init(j: Jeu, nom: String, ou: Vector3, m: bool) -> void:
 	if mobile: _objet = Objets.enceinte(); add_child(_objet); for n: Node in _objet.find_children("membrane", "", true, false): _mem.append(n)
 	_poser()
 func _ici() -> Vector3:
-	var g := jeu.qui(e.port) if e.port != 0 else null; return g.p.monde(g.p.P[g.p.N.poitrine]) if g != null else (e.ou as Vector3) + Vector3(0, .08, 0)
-func _poser() -> void: if _objet != null and e.port == 0: _objet.global_transform = Transform3D(Basis(Vector3.UP, e.cap), e.ou) if is_inside_tree() else Transform3D(Basis(Vector3.UP, e.cap), e.ou)
+	var g := jeu.qui(e.port) if e.port != 0 else null; return g.p.monde(g.p.P[g.p.N.poitrine]) if g != null else Voyage.ici(e.ou) + Vector3(0, .08, 0)
+func _poser() -> void: if _objet != null and e.port == 0: _objet.global_transform = Transform3D(Basis(Vector3.UP, e.cap), Voyage.ici(e.ou)) if is_inside_tree() else Transform3D(Basis(Vector3.UP, e.cap), e.ou)
 static func duree(n: String) -> float:
 	if n.begins_with("a"): if n.length() == 2: return [4.5, 3.8, 5.0, 4.4, 4.3, 4.3, 4.2, 3.4][int(n[1])] + .4
 	return {"bluff": 180., "bossa": 180., "canape": 150., "cornichon": 120., "encore": 150., "flamant": 120., "glacons": 195., "lofi": 180.}[n]
@@ -39,7 +39,7 @@ func titre() -> String:
 		"station": if v in ["", "Fiesta", "Terrasse"]: e.st = v; e.t0 = Reseau.horloge()
 		"prendre": if mobile and e.port == 0 and not jeu.radios.any(func(r: Radio) -> bool: return r.e.port == id): e.port = id
 		"poser":
-			if e.port == id and v is Array and v.size() == 2 and v[0] is Vector3 and (v[0] as Vector3).is_finite() and (v[0] as Vector3).length() < 40.: e.port = 0; e.ou = v[0]; e.cap = float(v[1])
+			if e.port == id and v is Array and v.size() == 2 and v[0] is Vector3 and (v[0] as Vector3).is_finite() and (v[0] as Vector3).length() < Voyage.BORD: e.port = 0; e.ou = v[0]; e.cap = float(v[1])
 		"tel": if v is Dictionary: e.tel = {"titre": Reseau.propre(str(v.get("titre", "")).left(60), "").left(60) if false else str(v.get("titre", "?")).left(60), "de": id, "n": int(v.get("n", 0)), "duree": clampf(float(v.get("duree", 0.)), 1., 7200.)}; e.st = "tel"; e.t0 = Reseau.horloge() + 300
 		"pause": if e.st == "tel" and e.tel.get("de") == id: e.st = ""
 		"reprise": if not e.tel.is_empty() and e.tel.get("de") == id: e.st = "tel"
@@ -48,15 +48,15 @@ func titre() -> String:
 	var a := e; e = n; if a.port != e.port: Son.bruit("tissu", _ici(), .5); if e.port == 0: Son.bruit("verre_pose", _ici(), .6)
 	if a.st != e.st: Son.bruit("cran", _ici(), .5); _seg = -1; lecteur.stop()
 	jeu.porte = 1 if jeu.radios.any(func(r: Radio) -> bool: return r.e.port == Reseau.moi()) else 0; _poser()
-func lacher(id: int) -> void: if e.port == id: var g := jeu.qui(id); e.port = 0; if g != null: e.ou = Vector3(g.global_position.x, _sol(g.global_position), g.global_position.z); etat.rpc(e.duplicate(true))
+func lacher(id: int) -> void: if e.port == id: var g := jeu.qui(id); e.port = 0; if g != null: e.ou = Voyage.carte(Vector3(g.global_position.x, _sol(g.global_position), g.global_position.z)); etat.rpc(e.duplicate(true))
 func _sol(q: Vector3) -> float:
-	var r := PhysicsRayQueryParameters3D.create(q + Vector3(0, 1.25, 0), q + Vector3(0, -1.2, 0), 1); var h := get_world_3d().direct_space_state.intersect_ray(r); return h.position.y if not h.is_empty() else 0.
+	var r := PhysicsRayQueryParameters3D.create(q + Vector3(0, 1.25, 0), q + Vector3(0, -1.2, 0), 1); var h := get_world_3d().direct_space_state.intersect_ray(r); return h.position.y if not h.is_empty() else q.y
 func offres(q: Vector3) -> Array:
-	if e.port == Reseau.moi(): var g := jeu.joueur; var ou := q + g.p.global_basis.orthonormalized().z * (g.epais + .22); ou.y = _sol(ou); return [.9, Vector3.INF, [["utiliser", "Poser l'enceinte", func() -> void: demande.rpc_id(1, "poser", [ou, g.cap])], ["choix2", _suite(), func() -> void: demande.rpc_id(1, "suivant", 0)]]]
+	if e.port == Reseau.moi(): var g := jeu.joueur; var ou := q + g.p.global_basis.orthonormalized().z * (g.epais + .22); ou.y = _sol(ou); return [.9, Vector3.INF, [["utiliser", "Poser l'enceinte", func() -> void: demande.rpc_id(1, "poser", [Voyage.carte(ou), g.cap])], ["choix2", _suite(), func() -> void: demande.rpc_id(1, "suivant", 0)]]]
 	if e.port != 0: return []
-	var d := Vector2(q.x - e.ou.x, q.z - e.ou.z).length(); if d > 1.3: return []
+	var ici := Voyage.ici(e.ou); var d := Vector2(q.x - ici.x, q.z - ici.z).length(); if d > 1.3 or absf(q.y - ici.y) > 2.5: return []
 	var l := [["utiliser", _suite(), func() -> void: demande.rpc_id(1, "suivant", 0)]]; if mobile: l.append(["choix2", "Emporter l'enceinte", func() -> void: demande.rpc_id(1, "prendre", 0)])
-	l.append(["choix3", "Relier mon téléphone", func() -> void: relier()]); return [d, (e.ou as Vector3) + Vector3(0, .30, 0), l]
+	l.append(["choix3", "Relier mon téléphone", func() -> void: relier()]); return [d, ici + Vector3(0, .30, 0), l]
 func _suite() -> String: return "Allumer la musique" if e.st == "" else "Changer (%s)" % ("mon téléphone" if e.st == "tel" else e.st)
 func relier() -> void:
 	if telephone == null: telephone = Telephone.new(); jeu.add_child(telephone)

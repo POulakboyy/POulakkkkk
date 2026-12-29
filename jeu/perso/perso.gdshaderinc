@@ -8,7 +8,7 @@ vec3 grille(vec3 p) {   // deux grilles dans la meme texture : la villa et sa te
 	return vec3((p.x + 86.93) / 173.86, (p.z + 21.16) / 104.32, (h + 4.5) / 8.);
 }
 void sondes(vec3 p, out vec4 a, out vec4 b, out vec4 c) {   // chez soi : les grilles calculees ; ailleurs sur la carte : le ciel du moment et la carte des lampadaires
-	float d = max(max(abs(p.x) - 86., p.z - 82.), -19. - p.z); float e = smoothstep(-6., 2., d); vec3 g = grille(p);
+	float d = abs(repere.x) + abs(repere.z) < 1. ? max(max(abs(p.x) - 86., p.z - 82.), -19. - p.z) : max(max(p.x - 17.6, -11.4 - p.x), max(p.z - 14., -17.6 - p.z)) + 2.; float e = smoothstep(-6., 2., d); vec3 g = grille(p);
 	if (e < 1.) { a = textureLod(so0, g, 0.); b = textureLod(so1, g, 0.); c = textureLod(so2, g, 0.); } else { a = vec4(0.); b = a; c = a; }
 	if (e > 0.) { vec3 s0, s1; dehors(p, s0, s1); a = mix(a, vec4(s0.r, 0., s1.r, 0.), e); b = mix(b, vec4(s0.g, 0., s1.g, 0.), e); c = mix(c, vec4(s0.b, 0., s1.b, 0.), e); }
 }

@@ -1,17 +1,17 @@
 class_name Vehicule extends RigidBody3D
 ## Onze engins, du scooter au combi : memes regles, reglages propres a chacun (TYPES). Celui qui conduit calcule la physique sur sa machine ; les autres la revoient avec un dixieme de seconde de retard. Garee, c'est l'hote qui la tient.
 const TYPES := {   # raide : suspension ; roulis : ou s'applique l'appui (bas = la caisse verse) ; mu, ar : adherence, et ce qu'il en reste derriere quand on ecrase ; hors : hors de la route ; ton : hauteur du moteur
-	"voiture": {"nom": "Cabriolet", "masse": 820., "places": [Vector3(.335, .575, -.06), Vector3(-.335, .575, -.06), Vector3(.30, .575, -.80), Vector3(-.30, .575, -.80)], "plancher": .235, "vmax": 17., "pousse": 6.4, "braque": .58, "ecarte": .0, "demi": Vector3(.84, .33, 1.92), "centre": Vector3(0, .62, 0), "cam": 5.6, "moteur": "moteur_voiture", "klaxon": "klaxon_voiture", "main": .168, "porte": Vector3(-.78, .885, -.12)},
-	"moto": {"nom": "Routière", "deux": true, "masse": 210., "places": [Vector3(0, .895, -.24), Vector3(0, .905, -.66)], "plancher": .285, "vmax": 20., "pousse": 8.6, "braque": .62, "ecarte": .13, "demi": Vector3(.20, .34, .86), "centre": Vector3(0, .66, .02), "cam": 4.2, "moteur": "moteur_moto", "klaxon": "klaxon_moto"},
-	"bulle": {"nom": "Pot de yaourt", "masse": 340., "places": [Vector3(.235, .565, -.24), Vector3(-.235, .565, -.24)], "plancher": .325, "vmax": 12.5, "pousse": 5.2, "braque": .74, "ecarte": .0, "demi": Vector3(.56, .33, 1.06), "centre": Vector3(0, .60, 0), "cam": 4.4, "moteur": "moteur_moto", "klaxon": "klaxon_moto", "main": .148, "porte": Vector3(-.56, .80, -.05), "raide": .7, "roulis": .06, "cdm": .39, "ton": 1.42, "hors": .66},
-	"scooter": {"nom": "Scooter", "deux": true, "masse": 130., "places": [Vector3(0, .835, -.20), Vector3(0, .855, -.60)], "plancher": .275, "vmax": 14., "pousse": 7.4, "braque": .72, "ecarte": .06, "demi": Vector3(.20, .34, .80), "centre": Vector3(0, .62, 0), "cam": 3.9, "moteur": "moteur_moto", "klaxon": "klaxon_moto", "ton": 1.6, "pz": .26, "hors": .6, "cabre": .6},
-	"sidecar": {"nom": "Side-car", "masse": 330., "places": [Vector3(0, .895, -.24), Vector3(0, .905, -.66), Vector3(-.86, .56, -.36)], "plancher": .285, "sols": {2: .34}, "vmax": 16., "pousse": 6.8, "braque": .60, "ecarte": .13, "selle": 2, "demi": Vector3(.72, .32, .98), "centre": Vector3(-.52, .62, 0), "cam": 5.0, "moteur": "moteur_moto", "klaxon": "klaxon_moto", "ton": .92, "roulis": .10, "cdm": .34, "hors": .85},
-	"combi": {"nom": "Combi", "masse": 1250., "places": [Vector3(.36, .885, 1.10), Vector3(-.36, .885, 1.10), Vector3(.34, .885, .02), Vector3(-.34, .885, .02), Vector3(.34, .885, -1.02), Vector3(-.34, .885, -1.02)], "plancher": .505, "vmax": 14., "pousse": 4.6, "braque": .60, "ecarte": .0, "demi": Vector3(.86, .60, 2.12), "centre": Vector3(0, .98, 0), "cam": 7.4, "moteur": "moteur_voiture", "klaxon": "klaxon_voiture", "main": .185, "ton": .92, "raide": .62, "roulis": .10, "cdm": .40},
-	"jeep": {"nom": "Tout-terrain", "masse": 980., "places": [Vector3(.33, .80, -.16), Vector3(-.33, .80, -.16), Vector3(.30, .80, -1.02), Vector3(-.30, .80, -1.02)], "plancher": .505, "vmax": 16., "pousse": 6.8, "braque": .60, "ecarte": .0, "demi": Vector3(.88, .34, 1.68), "centre": Vector3(0, .78, 0), "cam": 5.9, "moteur": "moteur_voiture", "klaxon": "klaxon_voiture", "main": .175, "porte": Vector3(-.70, 1.02, -.30), "ton": .84, "raide": .7, "roulis": .12, "cdm": .36, "hors": 1.06},
-	"chopper": {"nom": "Chopper", "deux": true, "masse": 290., "places": [Vector3(0, .735, -.29), Vector3(0, .815, -.68)], "plancher": .30, "vmax": 20., "pousse": 8., "braque": .46, "ecarte": .15, "demi": Vector3(.22, .34, 1.02), "centre": Vector3(0, .64, .1), "cam": 4.7, "moteur": "moteur_moto", "klaxon": "klaxon_moto", "ton": .58, "pz": .55, "cabre": .7},
-	"muscle": {"nom": "Américaine", "masse": 1120., "places": [Vector3(.345, .585, .02), Vector3(-.345, .585, .02), Vector3(.32, .585, -.78), Vector3(-.32, .585, -.78)], "plancher": .325, "vmax": 21., "pousse": 8.8, "braque": .62, "ecarte": .0, "demi": Vector3(.96, .32, 2.16), "centre": Vector3(0, .60, 0), "cam": 6.2, "moteur": "moteur_voiture", "klaxon": "klaxon_voiture", "main": .175, "porte": Vector3(-.88, .87, -.12), "ton": .66, "raide": .85, "ar": .62, "file": .12},
-	"sportive": {"nom": "Sportive", "deux": true, "masse": 190., "places": [Vector3(0, .865, -.32), Vector3(0, .975, -.70)], "plancher": .32, "vmax": 25., "pousse": 11.5, "braque": .52, "ecarte": .12, "demi": Vector3(.20, .34, .90), "centre": Vector3(0, .66, .05), "cam": 4.2, "moteur": "moteur_moto", "klaxon": "klaxon_moto", "ton": 1.26, "pz": -.10, "mu": 1.2, "hors": .5, "cabre": 1.3},
-	"coin": {"nom": "Bolide", "masse": 900., "places": [Vector3(.335, .525, -.02), Vector3(-.335, .525, -.02)], "plancher": .285, "vmax": 24., "pousse": 9.6, "braque": .52, "ecarte": .0, "demi": Vector3(1.0, .28, 2.06), "centre": Vector3(0, .52, 0), "cam": 5.7, "moteur": "moteur_voiture", "klaxon": "klaxon_voiture", "main": .165, "porte": Vector3(-.90, .80, -.12), "ton": 1.22, "raide": 1.5, "roulis": .22, "cdm": .24, "mu": 1.3, "hors": .45}}
+	"voiture": {"nom": "Cabriolet", "masse": 820., "places": [Vector3(.335, .575, -.06), Vector3(-.335, .575, -.06), Vector3(.30, .575, -.80), Vector3(-.30, .575, -.80)], "plancher": .235, "vmax": 30., "pousse": 6.4, "braque": .58, "ecarte": .0, "demi": Vector3(.84, .33, 1.92), "centre": Vector3(0, .62, 0), "cam": 5.6, "moteur": "moteur_voiture", "klaxon": "klaxon_voiture", "main": .168, "porte": Vector3(-.78, .885, -.12)},
+	"moto": {"nom": "Routière", "deux": true, "masse": 210., "places": [Vector3(0, .895, -.24), Vector3(0, .905, -.66)], "plancher": .285, "vmax": 34., "pousse": 8.6, "braque": .62, "ecarte": .13, "demi": Vector3(.20, .34, .86), "centre": Vector3(0, .66, .02), "cam": 4.2, "moteur": "moteur_moto", "klaxon": "klaxon_moto"},
+	"bulle": {"nom": "Pot de yaourt", "masse": 340., "places": [Vector3(.235, .565, -.24), Vector3(-.235, .565, -.24)], "plancher": .325, "vmax": 22., "pousse": 5.2, "braque": .74, "ecarte": .0, "demi": Vector3(.56, .33, 1.06), "centre": Vector3(0, .60, 0), "cam": 4.4, "moteur": "moteur_moto", "klaxon": "klaxon_moto", "main": .148, "porte": Vector3(-.56, .80, -.05), "raide": .7, "roulis": .06, "cdm": .39, "ton": 1.42, "hors": .66},
+	"scooter": {"nom": "Scooter", "deux": true, "masse": 130., "places": [Vector3(0, .835, -.20), Vector3(0, .855, -.60)], "plancher": .275, "vmax": 23., "pousse": 7.4, "braque": .72, "ecarte": .06, "demi": Vector3(.20, .34, .80), "centre": Vector3(0, .62, 0), "cam": 3.9, "moteur": "moteur_moto", "klaxon": "klaxon_moto", "ton": 1.6, "pz": .26, "hors": .6, "cabre": .6},
+	"sidecar": {"nom": "Side-car", "masse": 330., "places": [Vector3(0, .895, -.24), Vector3(0, .905, -.66), Vector3(-.86, .56, -.36)], "plancher": .285, "sols": {2: .34}, "vmax": 27., "pousse": 6.8, "braque": .60, "ecarte": .13, "selle": 2, "demi": Vector3(.72, .32, .98), "centre": Vector3(-.52, .62, 0), "cam": 5.0, "moteur": "moteur_moto", "klaxon": "klaxon_moto", "ton": .92, "roulis": .10, "cdm": .34, "hors": .85},
+	"combi": {"nom": "Combi", "masse": 1250., "places": [Vector3(.36, .885, 1.10), Vector3(-.36, .885, 1.10), Vector3(.34, .885, .02), Vector3(-.34, .885, .02), Vector3(.34, .885, -1.02), Vector3(-.34, .885, -1.02)], "plancher": .505, "vmax": 25., "pousse": 4.6, "braque": .60, "ecarte": .0, "demi": Vector3(.86, .60, 2.12), "centre": Vector3(0, .98, 0), "cam": 7.4, "moteur": "moteur_voiture", "klaxon": "klaxon_voiture", "main": .185, "ton": .92, "raide": .62, "roulis": .10, "cdm": .40},
+	"jeep": {"nom": "Tout-terrain", "masse": 980., "places": [Vector3(.33, .80, -.16), Vector3(-.33, .80, -.16), Vector3(.30, .80, -1.02), Vector3(-.30, .80, -1.02)], "plancher": .505, "vmax": 28., "pousse": 6.8, "braque": .60, "ecarte": .0, "demi": Vector3(.88, .34, 1.68), "centre": Vector3(0, .78, 0), "cam": 5.9, "moteur": "moteur_voiture", "klaxon": "klaxon_voiture", "main": .175, "porte": Vector3(-.70, 1.02, -.30), "ton": .84, "raide": .7, "roulis": .12, "cdm": .36, "hors": 1.06},
+	"chopper": {"nom": "Chopper", "deux": true, "masse": 290., "places": [Vector3(0, .735, -.29), Vector3(0, .815, -.68)], "plancher": .30, "vmax": 32., "pousse": 8., "braque": .46, "ecarte": .15, "demi": Vector3(.22, .34, 1.02), "centre": Vector3(0, .64, .1), "cam": 4.7, "moteur": "moteur_moto", "klaxon": "klaxon_moto", "ton": .58, "pz": .55, "cabre": .7},
+	"muscle": {"nom": "Américaine", "masse": 1120., "places": [Vector3(.345, .585, .02), Vector3(-.345, .585, .02), Vector3(.32, .585, -.78), Vector3(-.32, .585, -.78)], "plancher": .325, "vmax": 37., "pousse": 8.8, "braque": .62, "ecarte": .0, "demi": Vector3(.96, .32, 2.16), "centre": Vector3(0, .60, 0), "cam": 6.2, "moteur": "moteur_voiture", "klaxon": "klaxon_voiture", "main": .175, "porte": Vector3(-.88, .87, -.12), "ton": .66, "raide": .85, "ar": .62, "file": .12},
+	"sportive": {"nom": "Sportive", "deux": true, "masse": 190., "places": [Vector3(0, .865, -.32), Vector3(0, .975, -.70)], "plancher": .32, "vmax": 44., "pousse": 11.5, "braque": .52, "ecarte": .12, "demi": Vector3(.20, .34, .90), "centre": Vector3(0, .66, .05), "cam": 4.2, "moteur": "moteur_moto", "klaxon": "klaxon_moto", "ton": 1.26, "pz": -.10, "mu": 1.2, "hors": .5, "cabre": 1.3},
+	"coin": {"nom": "Bolide", "masse": 900., "places": [Vector3(.335, .525, -.02), Vector3(-.335, .525, -.02)], "plancher": .285, "vmax": 43., "pousse": 9.6, "braque": .52, "ecarte": .0, "demi": Vector3(1.0, .28, 2.06), "centre": Vector3(0, .52, 0), "cam": 5.7, "moteur": "moteur_voiture", "klaxon": "klaxon_voiture", "main": .165, "porte": Vector3(-.90, .80, -.12), "ton": 1.22, "raide": 1.5, "roulis": .22, "cdm": .24, "mu": 1.3, "hors": .45}}
 const PEINTURES := ["b3392c", "1f5d57", "e6b04a", "27365c", "efe2c4", "d9789a", "1c1b1e", "6d8f4e", "e4e6ea", "eab54a", "ff5fa8", "43257a"]; const BRILLE := {8: 1., 9: 1., 11: .55}   # les quatre dernieres viennent du night shop
 const RETARD := 110.
 var jeu: Jeu; var genre := "voiture"; var n := 0; var T: Dictionary; var infos := {}; var occupants: Array = []; var peinture := 0
@@ -36,7 +36,7 @@ static func maille(genre_: String) -> Dictionary:   # {"m": {nom: ArrayMesh}, ..
 
 var tient := 1.; var angle := 0.; var cabre := false; var _cab := 0.; var en_air := 0.   # l'arriere accroche (1) ou file (0) ; angle de derive ; roue arriere
 var deux := false; var empatte := 1.35   # un deux-roues penche et se tient en equilibre
-var alarme := 0.   # celle du voisin : elle crie quand on part avec
+var actif := true; var _bu := 0.; var alarme := 0.   # celle du voisin : elle crie quand on part avec
 func _init(j: Jeu, g: String, num: int, coul: int) -> void:
 	jeu = j; genre = g; n = num; peinture = coul; T = TYPES[g]; infos = maille(g); name = "engin%d" % num; mass = T.masse; collision_layer = 1; collision_mask = 1 | 4; can_sleep = false; continuous_cd = true; contact_monitor = true; max_contacts_reported = 4
 	center_of_mass_mode = RigidBody3D.CENTER_OF_MASS_MODE_CUSTOM; deux = T.get("deux", false); center_of_mass = Vector3(0, T.get("cdm", .30), -.02); if infos.roues.size() == 3: center_of_mass += V(infos.roues[2]) * Vector3(1, 0, 1) / 3. + Vector3(0, 0, .02)
@@ -72,6 +72,12 @@ func vide() -> bool: return occupants.all(func(i: int) -> bool: return i == 0)
 func placer(t: Transform3D) -> void:
 	freeze = false; global_transform = t; PhysicsServer3D.body_set_state(get_rid(), PhysicsServer3D.BODY_STATE_TRANSFORM, t); linear_velocity = Vector3.ZERO; angular_velocity = Vector3.ZERO; vue = t; vitesse = Vector3.ZERO; _av = Vector3.ZERO; _e.clear(); _base = INF; gaz = 0.; braque = 0.; noyee = false; renversee = 0.; frein_main = false; _repos = 0.; reset_physics_interpolation()
 
+func decaler(s: Vector3) -> void:   # la carte a glisse : elle garde son elan
+	var t := Transform3D(global_basis, global_position + s); var v := linear_velocity; var w := angular_velocity; global_transform = t; PhysicsServer3D.body_set_state(get_rid(), PhysicsServer3D.BODY_STATE_TRANSFORM, t); linear_velocity = v; angular_velocity = w; vue.origin += s; corps.global_position += s; ombre.global_position += s; reset_physics_interpolation()
+func servir(oui: bool) -> void:   # les voitures des amis attendent hors du monde
+	actif = oui; visible = oui; process_mode = PROCESS_MODE_INHERIT if oui else PROCESS_MODE_DISABLED
+	if not oui: placer(Transform3D(Basis(), Vector3(n * 8., -900, 0)))
+
 # ------------------------------------------------------------------ physique, chez celui qui conduit
 func _physics_process(dt: float) -> void:
 	var m := a_moi(); var bouge := pilote() != 0 or jeu.garage.engins.any(func(w: Vehicule) -> bool: return w != self and w.pilote() != 0 and w.global_position.distance_squared_to(global_position) < 30.)
@@ -84,13 +90,15 @@ func _physics_process(dt: float) -> void:
 		return
 	if not libre: vitesse = Vector3.ZERO; return
 	if pilote() == 0: gaz = 0.; frein_main = true; klaxon = false; braque = move_toward(braque, 0., dt)
-	if global_position.y < -6.: jeu.garage.rapatrier(n); return
+	var w_ := Voyage.carte(global_position); _bu = _bu + dt if w_.y < -40. and jeu.voyage.monde.noye(w_ + Vector3(0, .5, 0)) else 0.
+	if _bu > 0.: linear_velocity *= exp(-dt * 2.6); gaz = 0.; if _bu < dt * 1.5: Son.bruit("plouf", vue.origin, 1.2); jeu.choc(vue.origin, .6)
+	if _bu > 1.4 or w_.y < -95. or Voyage.plancher(global_position) == 0. and global_position.y < -6.: _bu = 0.; jeu.garage.rapatrier(n); return
 	var b := global_basis.orthonormalized(); var v := linear_velocity; var va := v.dot(b.z); var esp := get_world_3d().direct_space_state; var poids: float = mass * 9.8; var nr := _r.size(); var au_sol := 0; var norm := Vector3.ZERO; derape = 0.
 	var bassin := absf(global_position.x) < 5.3 and absf(global_position.z + 11.4) < 2.7; var fond := bassin and global_position.y < -.35
 	if fond and not _eau: _plonger(v)
 	_eau = fond; noyee = fond
 	if fond: linear_velocity *= exp(-dt * 1.7); angular_velocity *= exp(-dt * 2.4); apply_central_force(Vector3.UP * poids * .62); gaz = 0.
-	var vmax: float = T.vmax * (1.45 if turbo > 0. else 1.); turbo = maxf(turbo - dt, 0.); var ang: float = braque * T.braque * lerpf(1., lerpf(.62, .22, tient), clampf(absf(va) / 15., 0., 1.)); _braq_v = lerpf(_braq_v, ang, 1. - exp(-dt * 9.))
+	var vmax: float = T.vmax * (1.45 if turbo > 0. else 1.); turbo = maxf(turbo - dt, 0.); var ang: float = braque * T.braque * lerpf(1., lerpf(.62, .22, tient), clampf(absf(va) / 15., 0., 1.)) * minf(pow(15. / maxf(absf(va), 1.), 1.15), 1.); _braq_v = lerpf(_braq_v, ang, 1. - exp(-dt * 9.))
 	var vl_ := v.dot(b.x); angle = rad_to_deg(atan2(vl_, maxf(absf(va), .5))) if v.length() > 3. and va > 0. else 0.; var part := frein_main and v.length() > 4. and pilote() != 0
 	if part and not deux: apply_torque(b.y * mass * braque * 1.5 * clampf(1. - absf(angle) / 40., 0., 1.))
 	if part: tient = move_toward(tient, 0., dt * 5.)   # le frein a main decroche l'arriere ; les gaz l'entretiennent
@@ -104,7 +112,7 @@ func _physics_process(dt: float) -> void:
 		var nn: Vector3 = h.normal; au_sol += 1; norm += nn; var bras: Vector3 = (h.position as Vector3) - global_position; var vp := v + angular_velocity.cross(bras - b * center_of_mass)
 		var fs := maxf(poids / nr * (1. + float(T.get("raide", 1.)) * (float(w.c) - .10) / .10) + (w.c - avant) / dt * poids / nr / 9.8 * 7.5, 0.); fs = minf(fs, poids * 1.6); apply_force(b.y * fs, bras)
 		var av := (b.z.rotated(b.y, _braq_v) if w.avant else b.z).slide(nn).normalized(); var la := nn.cross(av); var charge := fs; var mu: float = 1.35 * float(T.get("mu", 1.)) ; if not w.avant: mu *= lerpf(.36, 1., tient) * (float(T.get("ar", 1.)) if gaz > .7 and absf(va) > 2.5 else 1.)
-		if jeu.quartier != null and jeu.quartier.zone(h.position) != "route": mu *= T.get("hors", .72); sale = minf(sale + dt * absf(va) * .0012, 1.)
+		if jeu.voyage != null and jeu.voyage.zone(h.position) != "route": mu *= T.get("hors", .72); sale = minf(sale + dt * absf(va) * .0012, 1.)
 		var vl := vp.dot(la); var fl := clampf(-vl * mass / nr / dt * .32, -charge * mu, charge * mu); if absf(vl) > 1.6: derape = maxf(derape, clampf((absf(vl) - 1.6) / 4., 0., 1.))
 		var ff := 0.; var pousse: float = T.pousse * (1.7 if turbo > 0. else 1.)
 		if pilote() == 0 or frein_main and not w.avant: var fr := .8 if gaz < .3 or pilote() == 0 else .12; ff = clampf(-vp.dot(av) * mass / nr / dt * .3, -charge * fr, charge * fr)
@@ -134,14 +142,14 @@ func _plonger(v: Vector3) -> void: jeu.garage.plonge.rpc(n, clampf(v.length() / 
 
 # ------------------------------------------------------------------ chez les autres
 func ecrire() -> PackedByteArray:
-	var b := PackedByteArray(); b.resize(36); b.encode_u32(0, Time.get_ticks_msec() & 0xFFFFFFFF); var o := global_position; var q := global_basis.get_rotation_quaternion(); b.encode_float(4, o.x); b.encode_float(8, o.y); b.encode_float(12, o.z)
+	var b := PackedByteArray(); b.resize(36); b.encode_u32(0, Time.get_ticks_msec() & 0xFFFFFFFF); var o := Voyage.carte(global_position); var q := global_basis.get_rotation_quaternion(); b.encode_float(4, o.x); b.encode_float(8, o.y); b.encode_float(12, o.z)
 	for i in 4: b.encode_half(16 + i * 2, [q.x, q.y, q.z, q.w][i])
 	for i in 3: b.encode_half(24 + i * 2, vitesse[i])
 	b.encode_s8(30, int(clampf(_braq_v, -1., 1.) * 120.)); b.encode_s8(31, int(clampf(gaz, -1., 1.) * 120.)); b.encode_u8(32, int(phares) | int(klaxon) << 1 | int(frein_main) << 2 | int(noyee) << 3 | int(turbo > 0.) << 4); b.encode_u8(33, int(clampf(derape, 0., 1.) * 255.)); b.encode_u8(34, int(clampf(sale, 0., 1.) * 255.)); b.encode_u8(35, mini(int(renversee * 20.), 255)); return b
 func recevoir(b: PackedByteArray) -> void:
 	if b.size() != 36: return
 	var o := Vector3(b.decode_float(4), b.decode_float(8), b.decode_float(12)); var q := Quaternion(b.decode_half(16), b.decode_half(18), b.decode_half(20), b.decode_half(22)); var v := Vector3(b.decode_half(24), b.decode_half(26), b.decode_half(28))
-	if not o.is_finite() or not v.is_finite() or o.length() > Quartier.BORD or not q.is_finite() or absf(q.length() - 1.) > .1: return
+	if not o.is_finite() or not v.is_finite() or o.length() > Voyage.BORD or not q.is_finite() or absf(q.length() - 1.) > .1: return
 	var t := float(b.decode_u32(0)); var ici := float(Time.get_ticks_msec()); _base = ici - t if _base == INF or absf(ici - t - _base) > 1500. else minf(_base + .15, ici - t); if not _e.is_empty() and t <= _e[-1].ti: return
 	_e.append({"ti": t, "t": Transform3D(Basis(q.normalized()), o), "v": v}); if _e.size() > 30: _e.pop_front()
 	_braq_v = b.decode_s8(30) / 120.; gaz = b.decode_s8(31) / 120.; var f := b.decode_u8(32); phares = f & 1 != 0; klaxon = f & 2 != 0; frein_main = f & 4 != 0; noyee = f & 8 != 0; turbo = .2 if f & 16 else 0.; derape = b.decode_u8(33) / 255.; sale = b.decode_u8(34) / 255.; renversee = b.decode_u8(35) / 20.
@@ -150,6 +158,7 @@ func _tampon() -> Dictionary:
 	var t := float(Time.get_ticks_msec()) - _base - RETARD; while _e.size() > 2 and _e[1].ti <= t: _e.pop_front()
 	var a := _e[0]; var b: Dictionary = _e[1] if _e.size() > 1 else a; var u := clampf((t - a.ti) / maxf(b.ti - a.ti, 1.), 0., 1.) if b != a else 0.; var r: Transform3D = (a.t as Transform3D).interpolate_with(b.t, u); if (a.t as Transform3D).origin.distance_to(b.t.origin) > 6.: r = b.t
 	if t > b.ti: r.origin += (b.v as Vector3) * minf((t - b.ti) * .001, .15)
+	r.origin -= Voyage.r
 	return {"t": r, "v": (a.v as Vector3).lerp(b.v, u)}
 
 # ------------------------------------------------------------------ ce qu'on voit et ce qu'on entend

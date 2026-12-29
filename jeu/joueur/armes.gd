@@ -42,7 +42,7 @@ func genre_de(id: int) -> String: var i := de(id); return e.l[i].g if i >= 0 els
 	if i < 0 or i >= e.l.size() or not ou.is_finite() or not is_finite(cap): return
 	var x: Dictionary = e.l[i]
 	if a == "prendre" and x.port == 0 and de(id) < 0: x.port = id
-	elif a == "poser" and x.port == id and ou.length() < 45.: x.port = 0; x.ou = ou; x.cap = cap
+	elif a == "poser" and x.port == id and ou.length() < Voyage.BORD: x.port = 0; x.ou = ou; x.cap = cap
 	else: return
 	etat.rpc(e.duplicate(true))
 @rpc("authority", "call_local", "reliable") func etat(n: Dictionary) -> void:
@@ -51,26 +51,26 @@ func genre_de(id: int) -> String: var i := de(id); return e.l[i].g if i >= 0 els
 	var avant := moi(); e = n; _poser_tout(); if moi() >= 0 and avant < 0 and jeu.mains.verre != null: jeu.mains.poser()
 func lacher(id: int) -> void:
 	var i := de(id); if i < 0: return
-	var g := jeu.qui(id); e.l[i].port = 0; if g != null: e.l[i].ou = _au_sol(g.global_position, e.l[i].g); e.l[i].cap = randf() * TAU
+	var g := jeu.qui(id); e.l[i].port = 0; if g != null: e.l[i].ou = Voyage.r + _au_sol(g.global_position, e.l[i].g); e.l[i].cap = randf() * TAU
 	else: e.l[i].ou = DEPART[i][1]
 	etat.rpc(e.duplicate(true))
-func _au_sol(q: Vector3, g: String) -> Vector3: var r := PhysicsRayQueryParameters3D.create(q + Vector3(0, 1.3, 0), q + Vector3(0, -1.2, 0), 1); var h := get_world_3d().direct_space_state.intersect_ray(r); var y: float = h.position.y if not h.is_empty() else 0.; return Vector3(q.x, y + (.034 if g == "batte" else .018), q.z)
+func _au_sol(q: Vector3, g: String) -> Vector3: var r := PhysicsRayQueryParameters3D.create(q + Vector3(0, 1.3, 0), q + Vector3(0, -1.2, 0), 1); var h := get_world_3d().direct_space_state.intersect_ray(r); var y: float = h.position.y if not h.is_empty() else q.y; return Vector3(q.x, y + (.034 if g == "batte" else .018), q.z)
 func _poser_tout() -> void:
 	for i in e.l.size():
 		var x: Dictionary = e.l[i]; if x.port != 0: continue
 		var debout: bool = x.g == "batte" and (x.ou as Vector3).distance_to(DEPART[i][1]) < .05
-		_o[i].transform = Transform3D(Basis(Vector3.UP, x.cap) * (Basis(Vector3.RIGHT, -.20) if debout else Basis(Vector3.RIGHT, PI / 2) if x.g == "batte" else Basis(Vector3.FORWARD, PI / 2)), (x.ou as Vector3) + (Vector3(0, .105, 0) if debout else Vector3.ZERO)); _o[i].visible = true
+		_o[i].transform = Transform3D(Basis(Vector3.UP, x.cap) * (Basis(Vector3.RIGHT, -.20) if debout else Basis(Vector3.RIGHT, PI / 2) if x.g == "batte" else Basis(Vector3.FORWARD, PI / 2)), Voyage.ici(x.ou) + (Vector3(0, .105, 0) if debout else Vector3.ZERO)); _o[i].visible = true
 func offres(q: Vector3) -> Array:
 	var i := moi(); var g := jeu.joueur; if i >= 0: return []
 	if jeu.porte != 0: return []
 	for k in e.l.size():
 		var x: Dictionary = e.l[k]; if x.port != 0: continue
-		var d := Vector2(q.x - x.ou.x, q.z - x.ou.z).length(); if d < 1.15: return [d, (x.ou as Vector3) + Vector3(0, .5 if x.g == "batte" else .22, 0), [["utiliser", "Prendre la batte" if x.g == "batte" else "Prendre le revolver", demander.bind("prendre", k)]]]
+		var w := Voyage.ici(x.ou); var d := Vector2(q.x - w.x, q.z - w.z).length(); if d < 1.15 and absf(q.y - w.y) < 2.5: return [d, w + Vector3(0, .5 if x.g == "batte" else .22, 0), [["utiliser", "Prendre la batte" if x.g == "batte" else "Prendre le revolver", demander.bind("prendre", k)]]]
 	return []
 func demander(a: String, k: int) -> void: demande.rpc_id(1, a, k)
 func ranger() -> void:   # on la pose devant soi
 	var i := moi(); if i < 0: return
-	var g := jeu.joueur; demande.rpc_id(1, "poser", i, _au_sol(g.global_position + g.p.global_basis.orthonormalized().z * (g.epais + .3), e.l[i].g), g.cap + PI / 2)
+	var g := jeu.joueur; demande.rpc_id(1, "poser", i, Voyage.r + _au_sol(g.global_position + g.p.global_basis.orthonormalized().z * (g.epais + .3), e.l[i].g), g.cap + PI / 2)
 
 # ------------------------------------------------------------------ frapper
 func frapper(gifle := false) -> void:

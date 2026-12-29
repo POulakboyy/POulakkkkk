@@ -2,7 +2,7 @@ class_name Jardin extends Node3D
 ## Tout ce qui pousse dans la rue : couronnes des arbres, haies, lierre, fleurs, herbe. Les volumes viennent de fabrique/quartier.py, les feuilles sont posees ici.
 const VERTS := [Color(.95, 1., .80), Color(1.12, 1.02, .66), Color(.78, .98, .86), Color(1.05, 1.08, .92)]; const FLEURS := [Color(3.2, .72, .95), Color(3.4, 2.5, .62), Color(2.9, 2.7, 2.7), Color(1.5, .95, 3.1)]; const CASE := 32.
 var cases: Array[MultiMeshInstance3D] = []; var brins: MultiMeshInstance3D; var _r := RandomNumberGenerator.new(); var _l := {}; var mats: Array[ShaderMaterial] = []
-func _init(vert: Array) -> void:
+func _init(vert: Array, herbe := true) -> void:
 	name = "Jardin"; _r.seed = 4
 	for q: Array in vert:
 		var v: Array = q[1]
@@ -13,7 +13,7 @@ func _init(vert: Array) -> void:
 		var l: Array = _l[k]; var mm := MultiMesh.new(); mm.transform_format = MultiMesh.TRANSFORM_3D; mm.use_colors = true; mm.use_custom_data = true; mm.mesh = quad; mm.instance_count = l.size(); var bo := AABB((l[0][0] as Transform3D).origin, Vector3.ZERO); n += l.size()
 		for i in l.size(): mm.set_instance_transform(i, l[i][0]); mm.set_instance_color(i, l[i][1]); mm.set_instance_custom_data(i, l[i][2]); bo = bo.expand((l[i][0] as Transform3D).origin)
 		var m := MultiMeshInstance3D.new(); m.multimesh = mm; m.material_override = mt; m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; m.custom_aabb = bo.grow(.6); add_child(m); cases.append(m)
-	_l.clear(); print_verbose("jardin : %d rameaux" % n); _herbe()
+	_l.clear(); print_verbose("jardin : %d rameaux" % n); if herbe: _herbe()
 func _mat(s: String) -> ShaderMaterial:
 	var m := ShaderMaterial.new(); m.shader = load("res://decor/%s.gdshader" % s); m.set_shader_parameter("feuil", Textures.lire("feuil")); m.set_shader_parameter("lut", Textures.lire("lut")); mats.append(m)
 	for i in 3: m.set_shader_parameter("so%d" % i, Textures.lire("sonde%d" % i))

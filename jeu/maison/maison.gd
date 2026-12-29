@@ -43,9 +43,19 @@ func traiter(id: int, a: String, v: Variant) -> void:
 		_: return
 	sauver(); envoyer()
 static func _dehors_ok(o: Vector3) -> bool: return absf(o.x) < 17. and o.z > -17. and o.z < 14. and o.y > -1.6 and o.y < 3.3
-func recu(_avant: Dictionary) -> void:
+static func verifier(d: Variant) -> Dictionary:   # la maison d'un ami, telle qu'il la decrit
+	var r := {"o": {}, "c": {}}; if not d is Dictionary: return r
+	if d.get("o") is Dictionary: for u: Variant in d.o: var x: Variant = d.o[u]; if r.o.size() < Catalogue.MAX and u is int and x is Array and x.size() >= 3 and Catalogue.OBJETS.has(x[0]) and x[1] is Transform3D and (x[1] as Transform3D).is_finite() and _dehors_ok((x[1] as Transform3D).origin): r.o[u] = [x[0], (x[1] as Transform3D).orthonormalized(), clampi(int(x[2]), 0, 9), ""]
+	if d.get("c") is Dictionary: for z: Variant in d.c: if Catalogue.COULEURS.has(z): r.c[z] = clampi(int(d.c[z]), 0, (Catalogue.COULEURS[z][2] as Array).size() - 1)
+	return r
+func _ici() -> Dictionary:   # la maison ou l'on se trouve : celle de l'hote, celle d'un ami, ou une maison a vendre
+	if Voyage.k == 0: return e
+	var id := jeu.voyage.habitant(Voyage.k); if id == 0: return {"n": "", "vide": true}
+	var d: Dictionary = Reseau.ici.membres[id].get("maison", {}).duplicate(); d.n = Reseau.nom(id) if id != Reseau.moi() else ""; return d
+func recu(_avant: Dictionary) -> void: montrer()
+func montrer() -> void:
 	if _base < 0: return
-	var o: Dictionary = e.get("o", {}); for u: int in objets.keys(): if not o.has(u) or o[u][0] != objets[u].id: objets[u].queue_free(); objets.erase(u)
+	var e := _ici(); var o: Dictionary = e.get("o", {}); for u: int in objets.keys(): if not o.has(u) or o[u][0] != objets[u].id: objets[u].queue_free(); objets.erase(u)
 	for u: int in o:
 		if not objets.has(u): _creer(u, o[u][0])
 		var m: Meuble = objets[u]; if m.transform != o[u][1] or m.etat != int(o[u][2]) or m.qui == 0: m.transform = o[u][1]; m.etat = int(o[u][2]); m.qui = 1; _allumer(m)
@@ -53,7 +63,7 @@ func recu(_avant: Dictionary) -> void:
 	for u: int in l:   # poufs et trones deviennent des places ou s'asseoir
 		var m: Meuble = objets[u]; if m.id in ["pouf", "trone"]: _assis[jeu.sieges.size()] = m; jeu.sieges.append(Transform3D(m.basis, m.position + m.basis * (Vector3(0, .285, .02) if m.id == "pouf" else Vector3(0, .485, .07))))
 	if jeu.joueur != null and jeu.joueur.siege != null and not jeu.joueur.siege in jeu.sieges: jeu.joueur.lever_du_siege()
-	colorer(e.get("c", {})); if jeu.quartier != null: jeu.quartier.nommer(str(e.get("n", "")))
+	colorer(e.get("c", {})); if jeu.quartier != null: jeu.quartier.nommer(str(e.get("n", "")), e.has("vide"))
 func colorer(c: Dictionary) -> void:
 	var a := PackedVector4Array(); var b := PackedVector4Array()
 	for z: String in Catalogue.COULEURS:

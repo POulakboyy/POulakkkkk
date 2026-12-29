@@ -1,7 +1,7 @@
 class_name Quartier extends Node3D
 ## La rue autour de la villa : route en boucle, voisins, station et night shop. Decoupe en morceaux pour ne dessiner que ce qui est devant soi. La porte d'entree s'ouvre toute seule.
 const BORD := 135.; const PORTE := Vector3(-1.1, 0, 5.1)
-var jeu: Jeu; var decor: Decor; var infos := {}; var morceaux: Array[MeshInstance3D] = []; var battant := Node3D.new(); var ouvert := 0.; var _v := 0.; var _bloc: CollisionShape3D; var _veut := false; var halos: MultiMeshInstance3D; var plaque: Label3D; var jardin: Jardin
+var jeu: Jeu; var decor: Decor; var infos := {}; var morceaux: Array[MeshInstance3D] = []; var battant := Node3D.new(); var ouvert := 0.; var _v := 0.; var _bloc: CollisionShape3D; var _veut := false; var halos: MultiMeshInstance3D; var plaque: Label3D; var jardin: Jardin; var rue := Node3D.new(); var solide: StaticBody3D; var matieres := {}
 func _init(j: Jeu) -> void:
 	jeu = j; decor = j.decor; name = "Quartier"; infos = JSON.parse_string(FileAccess.get_file_as_string("res://donnees/quartier.json"))
 	var b := FileAccess.get_file_as_bytes("res://donnees/quartier.bin"); var n := b.decode_s32(0); var h: Dictionary = JSON.parse_string(b.slice(4, 4 + n).get_string_from_utf8()); var ms := _matiere("mur", "mat"); var mo := _matiere("objet", "mat"); var mp: ShaderMaterial = null
@@ -9,12 +9,14 @@ func _init(j: Jeu) -> void:
 	for k: String in h:
 		if int(h[k].ni) == 0: continue
 		var m := ms if k == "surf" else mo; if k.begins_with("obj_mod"): mp = _matiere("objet", "mod") if mp == null else mp; m = mp
-		var i := Objets.piece(decor.maille(b, 4 + n + int(h[k].o), int(h[k].nv), int(h[k].ni), k == "surf", false, Allege.niveaux("quartier", k)), m); add_child(i); morceaux.append(i)
+		var i := Objets.piece(decor.maille(b, 4 + n + int(h[k].o), int(h[k].nv), int(h[k].ni), k == "surf", false, Allege.niveaux("quartier", k)), m); add_child(i); morceaux.append(i); matieres["mod" if m == mp else k.left(4).trim_suffix("_")] = m
 	jardin = Jardin.new(infos.vert); add_child(jardin); _solide(); _porte(); _halos(); _emballages(); Ambiance.poser(self)
+	var reste := [battant, plaque, solide, _bloc.get_parent(), plaque.get_meta("plaque")]; add_child(rue)   # la porte et la plaque sont a la villa ; tout le reste est la rue de l'hote
+	for c in get_children(): if not c in reste and c != rue: remove_child(c); rue.add_child(c)
 func _matiere(sh: String, t: String) -> ShaderMaterial:
 	var m := ShaderMaterial.new(); m.shader = load("res://decor/%s.gdshader" % sh); m.set_shader_parameter("ta", Textures.lire(t + "_a")); m.set_shader_parameter("tb", Textures.lire(t + "_b")); m.set_shader_parameter("nuance", Decor.NUANCES); Decor.reflets(m); decor.materiaux.append(m); return m
 func _solide() -> void:
-	var s := StaticBody3D.new(); add_child(s); var v := PackedVector3Array()
+	var s := StaticBody3D.new(); add_child(s); solide = s; var v := PackedVector3Array()
 	for q: Array in infos.sol: v.append(Vector3(q[0], q[2], -q[1]))
 	var c := ConcavePolygonShape3D.new(); c.set_faces(v); c.backface_collision = true; var f := CollisionShape3D.new(); f.shape = c; s.add_child(f)
 	for q: Array in infos.col: var x := BoxShape3D.new(); x.size = Vector3(q[1][0], q[1][2], q[1][1]) * 2.; var g := CollisionShape3D.new(); g.shape = x; g.position = Vector3(q[0][0], q[0][2], -q[0][1]); g.rotation.y = q[2]; s.add_child(g)
@@ -24,8 +26,8 @@ func _porte() -> void:   # vernie, a hublot : elle vit de son cote, sans reseau,
 	var mt: ShaderMaterial = Objets.matiere("vehicule", {}).duplicate(); mt.set_shader_parameter("peinture", Color("1f5d57")); battant.position = PORTE + Vector3(-.50, 0, .02); add_child(battant); var m := Vehicule.maille("porte"); battant.add_child(Objets.piece(m.m.battant, mt)); var v := Objets.piece(m.m.hublot, Objets.matiere("vitre")); battant.add_child(v)
 	var s := StaticBody3D.new(); _bloc = CollisionShape3D.new(); var x := BoxShape3D.new(); x.size = Vector3(1.02, 2.14, .08); _bloc.shape = x; s.position = PORTE + Vector3(0, 1.07, .02); s.add_child(_bloc); add_child(s)
 	plaque = Label3D.new(); plaque.font = load("res://polices/sansita-noir-italique.ttf") if ResourceLoader.exists("res://polices/sansita-noir-italique.ttf") else null; plaque.font_size = 72; plaque.pixel_size = .0011; plaque.modulate = Color("3a2413"); plaque.outline_size = 0; plaque.position = Vector3(PORTE.x + 1.0, 1.62, 5.415); add_child(plaque); nommer("")
-	var pl := Objets.piece(BoxMesh.new(), Objets.matiere("vivant", {"teinte": Color("d8a846"), "rug": .3, "metal": 1.})); (pl.mesh as BoxMesh).size = Vector3(.68, .20, .014); pl.position = plaque.position - Vector3(0, 0, .009); add_child(pl)
-func nommer(n: String) -> void: plaque.text = "Chez %s" % n if n != "" else "Chez toi"; plaque.pixel_size = minf(.0019, .58 / maxf(float(plaque.text.length()) * 36., 1.))
+	var pl := Objets.piece(BoxMesh.new(), Objets.matiere("vivant", {"teinte": Color("d8a846"), "rug": .3, "metal": 1.})); (pl.mesh as BoxMesh).size = Vector3(.68, .20, .014); pl.position = plaque.position - Vector3(0, 0, .009); add_child(pl); plaque.set_meta("plaque", pl)
+func nommer(n: String, vide := false) -> void: plaque.text = "À vendre" if vide else "Chez %s" % n if n != "" else "Chez toi"; plaque.pixel_size = minf(.0019, .58 / maxf(float(plaque.text.length()) * 36., 1.))
 func _emballages() -> void:   # a plat sur les boites, enroules sur les bouteilles et les bocaux
 	var mt := ShaderMaterial.new(); mt.shader = load("res://decor/etiquette.gdshader"); mt.set_shader_parameter("planche", Textures.lire("etiq")); Decor.reflets(mt); decor.materiaux.append(mt)
 	for rond in [false, true]:
@@ -52,7 +54,7 @@ func zone(o: Vector3) -> String:   # sur quoi on roule, sur quoi on marche
 	if o.x > -46. and o.x < -10. and o.z > 23.5 and o.z < 45.7: return "route"
 	if absf(o.x + 1.2) < 2.1 and absf(o.z - 38.6) < 6.35 or absf(o.x + 4.6) < 4.9 and o.z > 23.6 and o.z < 28.8: return "gravier"
 	if o.x > 8. and o.x < 17.3 and o.z > -14.6 and o.z < 14. or absf(o.x + 1.1) < 1.3 and o.z < 14.: return "gravier"
-	return "herbe"
+	return "route" if absf(o.x) > 57. and Monde.en_sortie(o.x, o.z) else "herbe"
 func _process(dt: float) -> void:
 	var v := false; var q := 1e9
 	for g in jeu.gens: var d := Vector2((g.global_position.x - PORTE.x) * 1.8, g.global_position.z - PORTE.z).length(); if g.monture == null: q = minf(q, d)   # devant la porte, pas a cote

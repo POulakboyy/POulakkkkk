@@ -54,7 +54,7 @@ for n, (w, pe, q) in ROUTES.items(): R[n] = {"w": w, "p": spl(q), "pente": pe}
 fixe = {(-88, 70): 0., (88, 10): 0., (-211, -533): PLAINE, (-462, -780): PLAINE, (162, -780): PLAINE}
 cle = lambda p: (int(round(p[0])), int(round(p[1])))
 # la descente part de la corniche : sa hauteur suit
-PLATS = {"littoral": [(-1500, -98), (-1130, -880), (-640, -790)], "plaine": [(60, 1300), (960, 1452)], "bois": [(330, 90)], "col": [(640, -700)]}   # la route est droite et plate devant les maisons
+PLATS = {"littoral": [(-1500, -98), (-1130, -880), (-640, -790)], "plaine": [(60, 1300), (960, 1452)], "bois": [(520, 66)], "col": [(640, -700)]}   # la route est droite et plate devant les maisons
 def profil(n):
     r = R[n]; p = r["p"]; y = gaussian_filter(nat(p), 9, mode='nearest'); s = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(p, axis=0), axis=1))]); a, b = fixe.get(cle(p[0])), fixe.get(cle(p[-1])); m = r["pente"]*.88; y = np.maximum(y, MER+4.5)
     if n == "col": k = (p[:, 1] < TUNNEL[1]+60) & (p[:, 1] > TUNNEL[2]-60) & (p[:, 0] > 1350); y[k] = 44.
@@ -73,7 +73,7 @@ for n in R:
     if n != "corniche": profil(n)
 # ---------------------------------------------------------------- les maisons des amis : la facade regarde le sud, la route passe devant
 SITES = []
-for nom, n, x in (("La plage", "littoral", -1500), ("La falaise", "littoral", -1130), ("Le port", "littoral", -640), ("L'aérodrome", "plaine", 60), ("Le lac", "plaine", 960), ("Les pins", "bois", 330), ("Les sapins", "col", 640)):
+for nom, n, x in (("La plage", "littoral", -1500), ("La falaise", "littoral", -1130), ("Le port", "littoral", -640), ("L'aérodrome", "plaine", 60), ("Le lac", "plaine", 960), ("Les pins", "bois", 520), ("Les sapins", "col", 640)):
     r = R[n]; k = np.where((np.abs(r["p"][:, 0]-x) < 6) & (r["p"][:, 1] < 1e9 if nom != 'La plage' else np.abs(r["p"][:, 1]+98) < 30))[0]; i = k[np.argmin(np.abs(r["p"][k, 0]-x))]; q = r["p"][i]; t = r["p"][i+3]-r["p"][i-3]; SITES.append([nom, float(round(x)), float(q[1]-18.5), float(r["y"][i]+.10)]); print(nom, "angle %.1f" % (math.degrees(math.atan2(t[1], t[0]))))
 print("total %.1f km" % (sum(np.linalg.norm(np.diff(r["p"], axis=0), axis=1).sum() for r in R.values())/1000))
 PADS = [[s[1]+3, s[2]-1, 19, 18, s[3]-.05, 26] for s in SITES]+[[40, 1392, 330, 17, None, 60]]   # terrains aplanis : centre, demi-tailles, hauteur, raccord

@@ -1,6 +1,6 @@
 class_name Reseau extends Node
 ## La soiree a plusieurs. Celui qui invite heberge ; les autres entrent avec un code de huit lettres. Tout passe par ce noeud, on pourra changer de transport (Steam) sans toucher au reste.
-const PORT := 24545; const PORT_LOCAL := 24555; const VERSION := 8; const PLACES := 8; const LETTRES := "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"
+const PORT := 24545; const PORT_LOCAL := 24555; const VERSION := 9; const PLACES := 8; const LETTRES := "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"
 static var ici: Reseau = null
 signal arrivee(id: int)
 signal depart(id: int, nom: String)
@@ -21,7 +21,7 @@ func bourse() -> void: if en_ligne: ma_bourse.rpc(int(Carnet.d.jetons))
 @rpc("any_peer", "call_local", "reliable") func ma_bourse(n: int) -> void: var id := multiplayer.get_remote_sender_id(); if membres.has(id): membres[id].jetons = clampi(n, 0, 99999999)
 static func nom(id: int) -> String: return ici.membres[id].nom if ici != null and ici.membres.has(id) else propre(Reglages.d.prenom, Reglages.d.animal) if id == moi() else "?"
 static func horloge() -> int: return Time.get_ticks_msec() + (ici._avance if ici != null else 0)   # la meme heure pour tous, celle de l'hote
-func profil() -> Dictionary: var e: String = jeu.joueur.p.espece if jeu.joueur != null else Reglages.d.animal; var t: Variant = Reglages.d.tenue.get(e); return {"klaxon": Carnet.d.klaxon, "neon": Carnet.d.neon, "monture": Catalogue.au_choix(int(Reglages.d.engin)), "nom": propre(Reglages.d.prenom, e), "animal": e, "pieces": (t[0] if t != null else Perso.TENUES[e][0]), "teintes": (t[1] if t != null else Perso.TENUES[e][1]), "jetons": Carnet.d.jetons}
+func profil() -> Dictionary: var e: String = jeu.joueur.p.espece if jeu.joueur != null else Reglages.d.animal; var t: Variant = Reglages.d.tenue.get(e); return {"klaxon": Carnet.d.klaxon, "neon": Carnet.d.neon, "monture": Catalogue.au_choix(int(Reglages.d.engin)), "peinture": int(Carnet.d.peintures.get(0, 0)), "adresse": int(Reglages.d.adresse), "maison": {"o": jeu.maison.chez_moi().o, "c": Carnet.d.couleurs.duplicate()} if jeu.maison != null else {}, "nom": propre(Reglages.d.prenom, e), "animal": e, "pieces": (t[0] if t != null else Perso.TENUES[e][0]), "teintes": (t[1] if t != null else Perso.TENUES[e][1]), "jetons": Carnet.d.jetons}
 static func propre(n: String, e := "lapin") -> String:
 	var r := ""
 	for c in n.strip_edges(): if c.unicode_at(0) >= 32 and r.length() < 14: r += c
@@ -33,7 +33,7 @@ static func verifier(p: Dictionary) -> Dictionary:   # ce que dit un invite n'es
 	var e: String = str(p.get("animal", "lapin")); e = e if Marcheur.TRAITS.has(e) else "lapin"; var l := []; var c := {}
 	for x: Variant in (p.get("pieces", []) if p.get("pieces") is Array else []): if (ModelePerso.lire(e).infos.pieces.has(str(x)) or Coffre.LISTE.has(str(x))) and l.size() < 14: l.append(str(x))
 	if p.get("teintes") is Dictionary: for k: Variant in p.teintes: if Perso.COULEURS.has(str(k)) and Color.html_is_valid(str(p.teintes[k])): c[str(k)] = str(p.teintes[k])
-	var a := accessoires(p); return {"klaxon": a.klaxon, "neon": a.neon, "monture": str(p.get("monture", "")) if Vehicule.TYPES.has(str(p.get("monture", ""))) else "voiture", "nom": propre(str(p.get("nom", "")), e), "animal": e, "pieces": l if not l.is_empty() else Perso.TENUES[e][0], "teintes": c, "jetons": clampi(int(p.get("jetons", 0)), 0, 99999999)}
+	var a := accessoires(p); return {"klaxon": a.klaxon, "neon": a.neon, "monture": str(p.get("monture", "")) if Vehicule.TYPES.has(str(p.get("monture", ""))) else "voiture", "peinture": clampi(int(p.get("peinture", 0)), 0, 99), "adresse": clampi(int(p.get("adresse", 0)), 0, Voyage.ORDRE.size()), "site": 0, "maison": Maison.verifier(p.get("maison")), "nom": propre(str(p.get("nom", "")), e), "animal": e, "pieces": l if not l.is_empty() else Perso.TENUES[e][0], "teintes": c, "jetons": clampi(int(p.get("jetons", 0)), 0, 99999999)}
 
 # ------------------------------------------------------------------ code d'invitation : adresse et porte, avec une cle de controle contre les fautes de frappe
 static func _cle(v: int) -> int:   # une lettre fausse ou deux lettres inversees changent toujours le reste
@@ -114,9 +114,13 @@ func _exit_tree() -> void: quitter(); if _upnp != null: _upnp.wait_to_finish()
 	var id := multiplayer.get_remote_sender_id()
 	if v != VERSION: refus.rpc_id(id, "Vos versions du jeu sont différentes : prenez la même."); return
 	if membres.has(id): return
-	membres[id] = verifier(p); bienvenue.rpc_id(id, membres, jeu.etat_complet(), horloge())
+	membres[id] = verifier(p); membres[id].site = _loger(membres[id].adresse); bienvenue.rpc_id(id, membres, jeu.etat_complet(), horloge())
 	for x: int in membres: if x != id and x != 1: arrive.rpc_id(x, id, membres[id])
 	_accueille(id); jeu.garage.faire_venir(id, membres[id].monture)
+func _loger(veut: int) -> int:   # la maison demandee si elle est libre, sinon la plus proche
+	var pris := membres.values().map(func(m: Dictionary) -> int: return int(m.get("site", 0)))
+	for s: int in [veut] + Voyage.ORDRE: if s > 0 and not s in pris: return s
+	return 0
 @rpc("authority", "call_local", "reliable") func annonce(t: String) -> void: dit.emit(t)
 @rpc("authority", "reliable") func refus(raison: String) -> void: _echec(raison)
 @rpc("authority", "reliable") func bienvenue(l: Dictionary, monde: Dictionary, h: int) -> void:
@@ -127,11 +131,11 @@ func _exit_tree() -> void: quitter(); if _upnp != null: _upnp.wait_to_finish()
 func _accueille(id: int) -> void: jeu.renvoyer_les_habitues(); jeu.accueillir(id, membres[id]); arrivee.emit(id); dit.emit("%s est en route." % membres[id].nom)
 func _parti(id: int) -> void:
 	if not membres.has(id): return
-	var n: String = membres[id].nom; membres.erase(id); jeu.partir(id); depart.emit(id, n); dit.emit("%s s'en va." % n)
+	var n: String = membres[id].nom; var s := int(membres[id].get("site", 0)); membres.erase(id); jeu.partir(id); jeu.garage.ranger.call_deferred(s); depart.emit(id, n); dit.emit("%s s'en va." % n)
 	if heberge: jeu.table_partie(id)
 @rpc("any_peer", "reliable") func change(p: Dictionary) -> void:   # nouvelle tenue en cours de soiree
-	var id := multiplayer.get_remote_sender_id(); if membres.has(id): membres[id] = verifier(p); jeu.partir(id, true); jeu.accueillir(id, membres[id])
-func me_presenter() -> void: if en_ligne: membres[moi()] = verifier(profil()); change.rpc(profil())
+	var id := multiplayer.get_remote_sender_id(); if membres.has(id): var s: int = membres[id].site; membres[id] = verifier(p); membres[id].site = s; jeu.partir(id, true); jeu.accueillir(id, membres[id])
+func me_presenter() -> void: if en_ligne: var s := int(membres[moi()].get("site", 0)) if membres.has(moi()) else 0; membres[moi()] = verifier(profil()); membres[moi()].site = s; change.rpc(profil())
 
 # ------------------------------------------------------------------ battement : heure commune et positions
 @rpc("any_peer", "call_remote", "unreliable", 2) func ping(t: int) -> void: if heberge: pong.rpc_id(multiplayer.get_remote_sender_id(), t, horloge())

@@ -71,6 +71,12 @@ func placer(t: Transform3D) -> void:   # apparition : pieds poses sous le corps
 	for c: String in pieds: var f: Pied = pieds[c]; f.pose = true; f.p = _ideal(c); f.pt = f.p; f.cap = global_rotation.y
 	for k in _mou: _mou[k].p = Vector3.INF
 
+func decaler(s: Vector3) -> void:   # la carte a glisse sous nos pieds : on garde la pose
+	global_position += s; for c: String in pieds: var f: Pied = pieds[c]; f.p += s; f.pt += s; f.de += s
+	for k in _mou: if (_mou[k].p as Vector3) != Vector3.INF: _mou[k].p += s
+	if regard is Vector3: regard += s
+	if chute != null: for n: String in chute.corps: (chute.corps[n] as RigidBody3D).global_position += s
+	buts = {"G": null, "D": null}; reset_physics_interpolation()
 func _ideal(c: String, serre := 1.08) -> Vector3: var s := 1.0 if c == "G" else -1.0; var p := monde(Vector3(s * ecart * serre, 0, avant.z + R[N.piedG].z + (.02 if s > 0 else -.03) * (1. if serre > 1. else 0.))); p.y = _sol(p); return p
 func _sol(p: Vector3) -> float: return pente.call(p) if pente.is_valid() else global_position.y
 
