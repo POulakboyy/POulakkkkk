@@ -200,7 +200,7 @@ for i, (x, z) in enumerate(q_): tr.append((x, -.05, -z, 5.6+1.9*((i*37) % 11)/10
 for a_, b_ in HAIES:
     L_ = float(np.linalg.norm(b_-a_)); n_ = int(L_/1.55); t = (np.arange(n_)+.5)/max(n_, 1); q = a_+(b_-a_)*t[:, None]+rg.normal(0, .22, (n_, 2)); d = TOUT.query(q)[0]; pr_ = PR.query(q)[0]; y = sol(q, False); tro = grille(b4, q)
     for i in range(n_):
-        if d[i] < 9 or pr_[i] < 13 or tro[i] > 1.35 or any(abs(q[i, 0]-s_[1]-3) < 23 and abs(q[i, 1]-s_[2]+1) < 26 for s_ in SITES): continue
+        if d[i] < 9 or pr_[i] < 13 or tro[i] > 1.35 or (abs(q[i, 0]-PISTE[0]) < PISTE[2]+14 and abs(q[i, 1]-PISTE[1]) < PISTE[3]+12) or any(abs(q[i, 0]-s_[1]-3) < 23 and abs(q[i, 1]-s_[2]+1) < 26 for s_ in SITES): continue
         tr.append((q[i, 0], y[i]-.12, q[i, 1], rg.uniform(1.5, 2.5), 7))
         if rg.random() < .055: tr.append((q[i, 0], y[i]-.25, q[i, 1], rg.uniform(7, 11.5), [0, 1, 2, 2, 3][rg.integers(5)]))
 tr += arbres_ville; tr = np.array(tr, '<f4'); tr_ = tr; B.mets("arbres", v=tr); print("arbres", len(tr))

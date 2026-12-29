@@ -36,7 +36,7 @@ static func maille(genre_: String) -> Dictionary:   # {"m": {nom: ArrayMesh}, ..
 
 var tient := 1.; var angle := 0.; var cabre := false; var _cab := 0.; var en_air := 0.   # l'arriere accroche (1) ou file (0) ; angle de derive ; roue arriere
 var deux := false; var empatte := 1.35   # un deux-roues penche et se tient en equilibre
-var actif := true; var _bu := 0.; var alarme := 0.   # celle du voisin : elle crie quand on part avec
+var actif := true; var _bu := 0.; var tire := -9.; var alarme := 0.   # celle du voisin : elle crie quand on part avec
 func _init(j: Jeu, g: String, num: int, coul: int) -> void:
 	jeu = j; genre = g; n = num; peinture = coul; T = TYPES[g]; infos = maille(g); name = "engin%d" % num; mass = T.masse; collision_layer = 1; collision_mask = 1 | 4; can_sleep = false; continuous_cd = true; contact_monitor = true; max_contacts_reported = 4
 	center_of_mass_mode = RigidBody3D.CENTER_OF_MASS_MODE_CUSTOM; deux = T.get("deux", false); center_of_mass = Vector3(0, T.get("cdm", .30), -.02); if infos.roues.size() == 3: center_of_mass += V(infos.roues[2]) * Vector3(1, 0, 1) / 3. + Vector3(0, 0, .02)
@@ -84,7 +84,7 @@ func _physics_process(dt: float) -> void:
 	_repos = 0. if bouge or vitesse.length() > .2 or _eau and vitesse.length() > .03 else _repos + dt; var libre := m and _repos < .8
 	if freeze == libre:   # garee, elle ne coute rien et ne glisse pas
 		freeze = not libre; if libre: linear_velocity = vitesse; angular_velocity = Vector3.ZERO
-	_choc -= dt
+	_choc -= dt; tire -= dt
 	if not m:
 		var q := _tampon(); if not q.is_empty(): global_transform = q.t; vitesse = q.v
 		return
@@ -122,21 +122,30 @@ func _physics_process(dt: float) -> void:
 		apply_force(la * fl + av * ff, bras + b.y * float(T.get("roulis", .16)))   # applique un peu plus haut que le sol : la caisse penche sans se coucher
 	if deux:   # une moto tient debout toute seule et se couche dans le virage
 		var cible := Vector3.UP; if norm.length() > .1: cible = (norm.normalized() + Vector3.UP).normalized()
-		var pen := clampf(va * angular_velocity.y / 9.8, -.75, .75) if pilote() != 0 else .09; _pen = lerpf(_pen, pen, 1. - exp(-dt * 6.)); cible = cible.rotated(b.z, -_pen); var e := b.y.cross(cible); var wz := angular_velocity.dot(b.z); apply_torque(b.z * (e.dot(b.z) * 900. - wz * 90.) * mass / 210.)
-		if au_sol == 0 and pilote() != 0: apply_torque(mass / 210. * b.x * (gaz * 160. - angular_velocity.dot(b.x) * 60.) + mass / 210. * b.y * (-braque * -60.))   # en l'air, on dose l'assiette
+		var pen := clampf(va * angular_velocity.y / 9.8, -.75, .75) if pilote() != 0 else .09; _pen = lerpf(_pen, pen, 1. - exp(-dt * 6.)); cible = cible.rotated(b.z, -_pen); var e := b.y.cross(cible); var wz := angular_velocity.dot(b.z); if en_air < .12: apply_torque(b.z * (e.dot(b.z) * 900. - wz * 90.) * mass / 210.)
 		var pique := asin(clampf(b.z.y, -1., 1.)) - (asin(clampf(b.z.slide(norm.normalized()).normalized().y, -1., 1.)) if norm.length() > .1 else 0.); var fort: float = T.get("cabre", .8)
-		if cabre and pilote() != 0 and va > 2.5 and (au_sol > 0 or _cab > 0.) and gaz >= -.1: _cab += dt; apply_torque(-b.x * mass * ((minf(.22 + _cab * .34 * fort, 1.35) - pique) * 62. - angular_velocity.dot(-b.x) * 9. + 5.2 * cos(pique)))
+		if cabre and pilote() != 0 and va > 2.5 and (au_sol > 0 or _cab > 0. and en_air < .12) and gaz >= -.1: _cab += dt; apply_torque(-b.x * mass * ((minf(.22 + _cab * .34 * fort, 1.35) - pique) * 62. - angular_velocity.dot(-b.x) * 9. + 5.2 * cos(pique)))
 		else: _cab = 0.
 		if pique > 1.12 and _cab > .4: _cab = 0.; jeu.garage.choque.rpc(n, v * .6 + Vector3(0, 1, 0), .5); return   # trop tire : la moto continue sans lui
 		if au_sol > 0 and absf(va) > .3 and tient > .8: angular_velocity.y = lerpf(angular_velocity.y, va * tan(_braq_v) / empatte, 1. - exp(-dt * 8.))
-	elif au_sol == 0: apply_torque((b.x * gaz * 260. + b.z * -braque * 220.) * mass / 820.)
+	if au_sol > 0: _lac = atan2(b.z.x, b.z.z)
+	elif en_air > .12 and not fond and _bu <= 0. and pilote() != 0: _voler(b, v, dt)
 	en_air = en_air + dt if au_sol == 0 and not fond else 0.
 	renversee = renversee + dt if b.y.y < .35 and v.length() < 1.2 else 0.
 	vitesse = linear_velocity; _av = v
 
+var _lac := 0.
+func _voler(b: Basis, v: Vector3, dt: float) -> void:   # en l'air, l'engin suit sa courbe et retombe droit ; marche arriere (ou cabrer) : salto ; frein a main et direction : tonneau
+	var pi_ := clampf(asin(clampf(v.normalized().y, -1., 1.)) * .7, -.42, .30); var vers := Basis(Vector3.UP, _lac) * Basis(Vector3.RIGHT, -pi_); var q := (vers * b.transposed()).get_rotation_quaternion(); if q.w < 0.: q = -q
+	var w := q.get_axis() * minf(q.get_angle(), 1.4) * 4.2 if q.get_angle() > .01 else Vector3.ZERO
+	var figure := false; if gaz < -.3 or deux and cabre: w = b.x * -6.4; figure = true
+	elif frein_main and absf(braque) > .3 and not deux: w = b.z * -braque * 6.4 + b.y * w.dot(b.y); figure = true
+	elif deux and absf(braque) > .3: w += b.y * braque * 1.4 - b.z * braque * 1.6
+	angular_velocity = angular_velocity.lerp(w, 1. - exp(-dt * (9. if figure else 5.)))
 func _cogne(o: Node) -> void:   # un vrai choc : les passagers d'une decapotable ne sont pas attaches
 	if freeze or _choc > 0. or o is RigidBody3D and o.collision_layer == 4: return
-	var d := (_av - linear_velocity).length(); if d < 1.4: return
+	var dv := _av - linear_velocity; var d := dv.length(); if global_basis.y.y > .7 and absf(dv.dot(global_basis.y)) > d * .8: d *= .42   # retomber sur ses roues, ce n'est pas un accident
+	if d < 1.4: return
 	_choc = .35; jeu.garage.choque.rpc(n, _av if d > 7. else Vector3.ZERO, clampf(d / 9., .15, 1.))
 func _plonger(v: Vector3) -> void: jeu.garage.plonge.rpc(n, clampf(v.length() / 6. + .6, .6, 2.)); sale = 0.
 

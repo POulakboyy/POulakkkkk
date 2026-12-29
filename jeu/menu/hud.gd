@@ -66,7 +66,7 @@ func _dessine() -> void:
 		_micro(e)
 	var y := 64 * e; if actif: y = _defi(e, y)
 	for d: Array in _dits: var a := clampf(d[2] * 5., 0., 1.) * clampf(d[1] * 2., 0., 1.); var g := absi(str(d[0]).hash()) % 97; var l := large(d[0], 28 * e) + 48 * e; var q := Vector2((w.x - l) * .5, y - 38 * e + (1. - a) * -26 * e); bout(q, l, 48 * e, a, g, (g % 5 - 2) * .004); encre(q + Vector2(24, 34) * e, d[0], 28 * e, Color(ENCRE, a)); y += 54 * e * a
-	if actif: _tricher(e)
+	if actif: _tricher(e); jeu.oeufs.dessiner(self, e); jeu.figures.dessiner(self, e); jeu.livraison.dessiner(self, e); jeu.rallye.dessiner(self, e)
 	_verdict(e); _gagner(e); _qr(e); _soiree(e)
 func _tricher(e: float) -> void:
 	var T := jeu.triche; var w := bulle.size

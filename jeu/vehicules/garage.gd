@@ -103,6 +103,8 @@ func rapatrier(i: int) -> void:   # la depanneuse la ramene devant la maison ; i
 @rpc("any_peer", "call_local", "reliable") func choque(i: int, v: Vector3, f: float) -> void:
 	if i < 0 or i >= engins.size() or not v.is_finite() or not is_finite(f): return
 	var e := engins[i]; Son.bruit("tole", e.vue.origin, clampf(f, .2, 1.)); jeu.choc(e.vue.origin, clampf(f, 0., 1.)); jeu.emotion("peur", e.vue.origin)
+	if jeu.joueur.monture == e and f > .3: jeu.figures.rate()
+	jeu.livraison.secousse(e, f)
 	if v.length() > 1. and jeu.joueur.monture == e: var k := v.limit_length(18.); demander("descendre", i); jeu.joueur.demonter(true); jeu.joueur.p.tomber(k * .75 + Vector3(0, 3.4, 0), k.cross(Vector3.UP) * -.5)
 @rpc("any_peer", "call_local", "reliable") func plonge(i: int, f: float) -> void:
 	if i < 0 or i >= engins.size() or not is_finite(f): return
@@ -179,7 +181,7 @@ func conduire(j: Joueur) -> Array:   # au volant ou passager : ce qu'on peut fai
 	var l := [["utiliser", "Descendre" if v.vitesse.length() < 2. else "Sauter en marche", demander.bind("descendre", v.n)]]
 	if j.place == 0:
 		var s := Input.get_vector("gauche", "droite", "avancer", "reculer") if j.actif and not (Roue.ici != null and Roue.ici.ouverte) else Vector2.ZERO; var g := -s.y; if Manette.active: var t := Input.get_action_strength("agir") - Input.get_action_strength("pousser"); g = t if absf(t) > .05 else g
-		v.gaz = clampf(g, -1., 1.) if not jeu.course.bloque() else 0.; v.braque = move_toward(v.braque, -s.x, get_process_delta_time() * (3.4 if s.x != 0. else 5.)); v.frein_main = j.actif and Input.is_action_pressed("sauter") or jeu.course.bloque(); v.klaxon = j.actif and Input.is_action_pressed("danser"); v.cabre = v.deux and j.actif and Input.is_action_pressed("courir")
+		v.gaz = clampf(g, -1., 1.) if not jeu.course.bloque() else 0.; v.braque = move_toward(v.braque, -s.x, get_process_delta_time() * (3.4 if s.x != 0. else 5.)); v.frein_main = j.actif and Input.is_action_pressed("sauter") or jeu.course.bloque() or jeu.rallye.bloque() and v.vitesse.length() < 3. or v.tire > 0.; v.klaxon = j.actif and Input.is_action_pressed("danser"); v.cabre = v.deux and j.actif and Input.is_action_pressed("courir")
 		l.append(["danser", "Klaxonner", func() -> void: pass]); l.append(["choix2", "Éteindre les phares" if v.phares else "Allumer les phares", func() -> void: v.phares = not v.phares; Son.bruit("bouton", v.vue.origin, .6)])
 		_colle = _colle + get_process_delta_time() if absf(v.gaz) > .3 and v.vitesse.length() < .7 else maxf(_colle - get_process_delta_time() * .4, 0.)
 		if v.noyee: l.append(["choix3", "Appeler la dépanneuse", demander.bind("depanneuse", v.n)])
@@ -189,4 +191,12 @@ func conduire(j: Joueur) -> Array:   # au volant ou passager : ce qu'on peut fai
 		elif jeu.course.inscrit() and not jeu.course.e.fini: l.append(["choix3", "Abandonner la course", jeu.course.demander.bind("abandon")])
 		elif trajet > 0: l.append(["choix3", "Arriver tout de suite", sauter_trajet])
 		elif v.turbo <= 0. and v.vitesse.length() < 1.5 and minf(Vector2(v.vue.origin.x + 31.1, v.vue.origin.z - 31.).length(), Vector2(v.vue.origin.x + 24.9, v.vue.origin.z - 31.).length()) < 4.2: l.append(["choix3", "Super plein, %d jetons" % PLEIN, func() -> void: if Catalogue.payer(PLEIN): demander("plein", v.n)])
+	elif v.pilote() != 0:
+		if j.place == 1 and not v.deux and v.vitesse.length() > 5.: l.append(["choix3", "Tirer le frein à main", func() -> void: if Time.get_ticks_msec() > _tire: _tire = Time.get_ticks_msec() + 5000; tire.rpc(v.n)])
+	if jeu.livraison.a_bord() and float(jeu.livraison.e.reste) > 0. and j.place > 0: l.append(["choix2", "Piquer une frite", jeu.livraison.demander.bind("piquer")])
 	l.append(["carte", "La carte", func() -> void: pass]); return l
+var _tire := 0
+@rpc("any_peer", "call_local", "reliable") func tire(i: int) -> void:   # le passager tire le frein a main ; le conducteur decouvre
+	if i < 0 or i >= engins.size(): return
+	var id := multiplayer.get_remote_sender_id(); id = Reseau.moi() if id == 0 else id; var v := engins[i]; if not id in v.occupants or v.pilote() == id or v.tire > -3.: return
+	v.tire = .85; Son.bruit("accroche", v.vue.origin, 1.); jeu.emotion("rire", v.vue.origin); if v.pilote() == Reseau.moi(): Reseau.ici.dit.emit("%s a tiré le frein à main." % Reseau.nom(id)); Manette.vibre(.6, 1., .3)

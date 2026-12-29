@@ -30,6 +30,7 @@ func _input(e: InputEvent) -> void:
 		var p := _p(); var m := 62. * hud._ech(); var k := -1; for i in l.size(): var d := _ou(p, l[i][1]).distance_to(e.position); if d < m: m = d; k = i
 		if k != vise: vise = k; if k >= 0: Son.bruit("effleure", jeu.joueur.global_position, .5)
 	elif e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_LEFT: _choisir(vise)
+	elif e.is_action_pressed("choix2"): _defier(vise)
 	elif e.is_action_pressed("carte") or e.is_action_pressed("pause") or e.is_action_pressed("tomber") or e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_RIGHT or e is InputEventJoypadButton and e.pressed and e.button_index == JOY_BUTTON_B: fermer()
 	elif e.is_action_pressed("utiliser") or e.is_action_pressed("sauter") or e.is_action_pressed("ui_accept"): _choisir(vise)
 	else:
@@ -68,9 +69,13 @@ func _dessine() -> void:
 	_punaise(_ou(p, Voyage.carte(jeu.joueur.global_position)), "Toi", Color("e8a51c"), jeu.joueur.cap, e, a)
 	if vise >= 0 and vise < L.size():   # le mot sous la carte
 		var but: bool = g.actif() and g.but.distance_to(L[vise][1]) < 5.; var w := Voyage.carte(jeu.joueur.global_position); var t := "Effacer le trajet" if but else "%s, %s par la route" % [L[vise][0], Guide.dit(Monde.longueur(jeu.voyage.monde.chemin(w, L[vise][1])))]; _pied(t, Jeu.touche("utiliser") if Manette.active else "Clic", e, a)
+		if not Reseau.seul() and jeu.rallye.e.is_empty(): _pied("Premier arrivé gagne : défier tout le monde", Jeu.touche("choix2"), e, a, "", 54. * e)
 	else: _pied("Choisis où aller", Jeu.touche("carte"), e, a, "Replier")
-func _pied(t: String, k: String, e: float, a: float, autre := "") -> void:
-	var lt := Hud.large_touche(k, e); var x := autre if autre != "" else t; var l := lt + Hud.large(x, 28 * e) + 34 * e; var o := Vector2(size.x * .5 - l * .5, size.y - 58 * e); var s := StyleBoxFlat.new(); s.bg_color = Color(.97, .92, .81, a); s.set_corner_radius_all(int(4 * e)); s.shadow_color = Color(0, 0, 0, .35 * a); s.shadow_size = int(8 * e); draw_style_box(s, Rect2(o + Vector2(lt * .5, 3 * e), Vector2(l - lt * .5, 42 * e))); draw_string(Platine.police("sansita-gras"), o + Vector2(lt + 14 * e, 33 * e), x, HORIZONTAL_ALIGNMENT_LEFT, -1, int(28 * e), Color(Hud.ENCRE, a)); hud._touche(self, o.round(), k, e, a)
+func _defier(k: int) -> void:
+	var l := lieux(); if k < 0 or k >= l.size() or Reseau.seul() or not jeu.rallye.e.is_empty(): return
+	jeu.rallye.lancer(l[k][1], l[k][0]); fermer()
+func _pied(t: String, k: String, e: float, a: float, autre := "", plus := 0.) -> void:
+	var lt := Hud.large_touche(k, e); var x := autre if autre != "" else t; var l := lt + Hud.large(x, 28 * e) + 34 * e; var o := Vector2(size.x * .5 - l * .5, size.y - 58 * e - plus); var s := StyleBoxFlat.new(); s.bg_color = Color(.97, .92, .81, a); s.set_corner_radius_all(int(4 * e)); s.shadow_color = Color(0, 0, 0, .35 * a); s.shadow_size = int(8 * e); draw_style_box(s, Rect2(o + Vector2(lt * .5, 3 * e), Vector2(l - lt * .5, 42 * e))); draw_string(Platine.police("sansita-gras"), o + Vector2(lt + 14 * e, 33 * e), x, HORIZONTAL_ALIGNMENT_LEFT, -1, int(28 * e), Color(Hud.ENCRE, a)); hud._touche(self, o.round(), k, e, a)
 func _entoure(q: Vector2, r: float, c: Color, g: int) -> void:   # un rond fait a la main, qui ne se referme pas tout a fait
 	var t := PackedVector2Array(); for i in 27: var w := -1.9 + g + i * .255; var k := 1. + .10 * sin(w * 2. + g) + i * .006; t.append(q + Vector2(cos(w) * 1.12, sin(w) * .92) * r * k)
 	draw_polyline(t, c, r * .15, true)

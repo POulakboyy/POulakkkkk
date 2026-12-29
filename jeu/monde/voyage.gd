@@ -55,6 +55,7 @@ func aller(i: int) -> void:   # la maison i vient a l'origine ; tout ce qui boug
 	for b in jeu.ballons: b.freeze = dehors; b.global_position += s; b.visible = not dehors; b.reset_physics_interpolation()
 	for n: Node3D in [jeu.trafic, jeu.canards, jeu.friterie, jeu.artifice] + jeu.potes: n.process_mode = PROCESS_MODE_DISABLED if dehors else PROCESS_MODE_INHERIT; n.visible = not dehors
 	for n in jeu.stands: if n is Course or n is Petanque: n.visible = not dehors
+	jeu.livraison.visible = not dehors   # l'hote garde le compte de la commande meme parti
 	if dehors: for v in jeu.garage.engins: if v.pilote() < 0 and v.a_moi(): v.gaz = 0.; v.frein_main = true
 	jeu.armes._poser_tout(); for x in jeu.radios: x._poser()
 	jeu.maison.montrer(); _reel = true; _voir(true)

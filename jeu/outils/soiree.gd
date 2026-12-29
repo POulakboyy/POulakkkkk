@@ -16,7 +16,7 @@ func _ready() -> void:
 	await att(.6); dire("a deux : %d membres, %d habitues" % [R.membres.size(), J.potes.size()], R.membres.size() == 2 and J.potes.is_empty() and J.invites.size() == 1); if J.invites.is_empty(): finir(); return
 	autre = J.invites.keys()[0]; var g: Invite = J.invites[autre]; dire("je vois %s, %s" % [g.nom, g.p.espece], g.nom == ("Simone" if hote else "Marcel") and g.p.espece == ("chat" if hote else "ours"))
 	if not hote and o.has("seul") and not "_vehicule" in ("_" + str(o.seul)): J.voyage.aller(0); J.garage.trajet = 0; J.joueur.aller(Transform3D(Basis(), Vector3(-1.1, .02, 1.6))); await att(.4)
-	for x: String in ["_vehicule", "_dehors", "_course", "_personnel", "_maison", "_defis", "_positions", "_gestes", "_bousculer", "_coups", "_bar", "_table", "_triche", "_poker", "_flechettes", "_gobelets", "_billard", "_petard", "_ballon", "_radio", "_telephone", "_voix", "_fermeture", "_depart"]:
+	for x: String in ["_vehicule", "_dehors", "_course", "_personnel", "_maison", "_defis", "_positions", "_gestes", "_bousculer", "_coups", "_bar", "_table", "_triche", "_poker", "_flechettes", "_gobelets", "_billard", "_petard", "_ballon", "_radio", "_telephone", "_voix", "_roues", "_fermeture", "_depart"]:
 		var l := ("_" + str(o.get("seul", ""))).split(","); if x == "_fermeture" and not x in l or x == "_depart" and "_fermeture" in l: continue
 		if o.has("seul") and not x in l and x != "_depart": continue
 		await rdv(); print("-- ", x.substr(1)); await call(x, g if is_instance_valid(g) else null)
@@ -281,3 +281,26 @@ func _fermeture(_g: Variant) -> void:   # l'hote ferme pour de vrai, par le menu
 func _depart(_g: Variant) -> void:
 	if not hote: R.quitter(); await att(.5); dire("rentre chez moi avec les habitues", J.invites.is_empty() and J.potes.size() == 4 and not R.en_ligne)
 	else: dire("il est parti, les habitues reviennent", await jusque(func() -> bool: return J.invites.is_empty() and J.potes.size() == 4, 5.))
+
+func _roues(g: Invite) -> void:   # livraison, oeuf dans la figure, frein a main du passager, quilles, rallye, saut
+	var j := J.joueur; var v := J.garage.engins[0]; j.aller(Transform3D(Basis(), Vector3(18. if hote else 22., .02, 21.))); await att(.8)
+	if hote: J.livraison.demander("prendre")
+	await att(.8); dire("la commande est a l'hote, chez tout le monde", int(J.livraison.e.get("id", 0)) == 1)
+	if hote: J.garage.teleporte.rpc(0, Transform3D(Basis(Vector3.UP, PI / 2), Vector3(20., .1, 19.5))); await att(.3); J.garage.demander("monter", 0, 0)
+	else: await att(1.2); J.garage.demander("monter", 0, 1)
+	await rdv(); await att(.6); dire("tous deux dans la voiture %s" % [v.occupants], v.occupants[0] == 1 and v.occupants[1] != 0)
+	if not hote: J.livraison.demander("piquer")
+	await att(1.); dire("une frite de moins : %.0f" % float(J.livraison.e.get("reste", 0.)), float(J.livraison.e.get("reste", 100.)) == 95.)
+	if hote: Input.action_press("avancer"); await att(1.9); var tire_ := v.tire; await att(.5); print("     va ", snappedf(v.linear_velocity.length(), .1)); Input.action_release("avancer"); dire("le frein a main a ete tire", v.tire > -4.)
+	else: await att(1.5); J.garage.tire.rpc(0); await att(.9)
+	await att(1.5); await rdv(); if hote: J.livraison.demander("laisser")
+	J.garage.demander("descendre", 0); await att(.8); dire("plus de commande", J.livraison.e.is_empty()); j.aller(Transform3D(Basis(), Vector3(-6. if hote else -2., .02, 21.5))); await att(.8)
+	for k in 40: if j.p.chute != null or g.p.chute != null: await att(.2)
+	await rdv(); j.aller(Transform3D(Basis(), Vector3(-6. if hote else -2., .02, 21.5))); await att(.8)
+	if hote: J.mains.poser(); J.oeufs.sortir(); await att(.4); var d := (g.p.monde(g.p.P[g.p.N.tete]) - j.cam.global_position); j.lacet = atan2(-d.x, -d.z); j.tangage = atan2(d.y, Vector2(d.x, d.z).length()); await att(.3); J.oeufs.lancer(); await att(.8); print("     taches ", J.oeufs._taches.size(), " oeufs ", Oeufs.stock("oeufs")); dire("lance", Oeufs.stock("oeufs") == 5)
+	else: await att(1.6); dire("recu : %d taches, %d dans les yeux" % [J.oeufs._taches.size(), J.oeufs._ecran.size()], J.oeufs._taches.size() == 1)
+	await rdv(); if hote: J.acrobaties.saut.rpc(31.5, 1390.); J.acrobaties.resultat.rpc(10)
+	await att(.6); dire("le saut a battre", absf(float((J.acrobaties.sauts.get(1, [0.]) as Array)[0]) - 31.5) < .1)
+	if not hote: J.rallye.lancer(Vector3(60., -53.4, 1281.), "L'aérodrome")
+	await att(1.); dire("rallye annonce, route tracee : %s" % J.guide.nom, not J.rallye.e.is_empty() and J.guide.actif() and J.rallye.bloque()); await att(6.); if hote: await att(1.5)
+	j.aller(Transform3D(Basis(), Voyage.ici(Vector3(60., -52.8, 1281.)))); await att(4.); dire("classement %s" % [J.rallye.e.get("l", "fini")], J.rallye.e.is_empty()); J.voyage.aller(0); j.aller(Transform3D(Basis(), Vector3(-1.1, .02, 1.6))); await att(.6)

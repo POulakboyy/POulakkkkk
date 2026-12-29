@@ -2,7 +2,7 @@ class_name Mains extends Node
 ## Ce qu'un personnage tient : verre dans la main droite, cigarette ou cigare dans la gauche.
 var q: Marcheur; var p: Perso; var verre: Node3D = null; var fume: Node3D = null; var niveau := 1.0; var t_boire := -1.0; var t_fume := -1.0; var fumee: Fumee; var cigare := false; var _f := 0.0; var auto := false; var _auto_b := 4.0; var _auto_f := 2.5; var braise: ShaderMaterial; var reste := 1.0; var bois := {}; var _jet: MeshInstance3D = null; var _brule := 0.; var ivresse := 0.0
 signal gorgee(ou: Vector3)
-var arme: Node3D = null; var arme_i := -1; var genre := ""; var _vise := 0.0; var _pa := Vector3.ZERO
+var arme: Node3D = null; var arme_i := -1; var genre := ""; var oeuf := false; var buts_oeuf := false; var lance := -1.; var _vise := 0.0; var _pa := Vector3.ZERO
 func _init(m: Marcheur, f: Fumee) -> void: q = m; p = m.p; fumee = f; process_priority = -1
 func _tenir(o: Node3D, c: String, pos: Vector3, y: Vector3) -> void: var a := BoneAttachment3D.new(); p.sk.add_child(a); a.bone_name = "main" + c; a.add_child(o); o.scale = Vector3.ONE / p.ech; o.position = pos; o.quaternion = Quaternion(Vector3.UP, y.normalized())
 func _prise(c: String, fin: bool) -> Vector3: var r := p.main_repos(c); var m := float(p.modele.infos.mesures.m); return (r[0] as Vector3) * .112 * m + (r[1] as Vector3) * .014 * m - (r[2] as Vector3) * (.022 if cigare else .010) / p.ech if fin else p.creux(c) + (r[2] as Vector3) * (.035 / p.ech + .03)
@@ -52,14 +52,19 @@ func _niveau() -> void: Objets.remplir(verre, niveau)
 func _process(dt: float) -> void:
 	ivresse = maxf(ivresse - dt * .006, 0.); _cracher(dt)
 	if p.chute != null: p.buts = {"G": null, "D": null}; p.tenu.G = false; p.tenu.D = false; return
-	p.tenu.D = verre != null or arme != null; p.tenu.G = fume != null; p.leve_tenu.G = Vector3(1, 1, 0) if fume != null else Vector3.ZERO
+	p.tenu.D = verre != null or arme != null or oeuf; p.tenu.G = fume != null; p.leve_tenu.G = Vector3(1, 1, 0) if fume != null else Vector3.ZERO
 	var b := p.global_basis.orthonormalized(); var av := b.z; var ga := b.x; var po := p.os_monde("poitrine"); var L := (p.la + p.lb) * p.ech; var ventre := float(p.modele.infos.mesures.v[0]) * p.ech
 	if auto:
 		_auto_b -= dt; _auto_f -= dt
 		if _auto_b < 0. and t_fume < 0.: _auto_b = randf_range(6, 13); boire(); if niveau < .1 and verre != null: niveau = 1.; _niveau()
 		if _auto_f < 0. and t_boire < 0.: _auto_f = randf_range(6, 12); tirer()
 	if arme != null: _armes(dt, av, ga, po.origin, L)
-	elif verre != null:
+	elif oeuf and verre == null:   # pret a partir, a hauteur d'epaule ; le bras recule puis claque
+		var u := 0.; if lance >= 0.: lance += dt * 2.6; u = lance; if lance > 1.: lance = -1.; u = 0.
+		var pret := po.origin - ga * (ventre * .70 + L * .16) + av * (ventre * .35 + L * .34) + Vector3(0, L * .10, 0); var loin := po.origin - ga * (ventre * .45) + av * (ventre * .7 + L * .72) + Vector3(0, L * .22, 0); var ou := pret.lerp(loin, smoothstep(0., .16, u) * (1. - smoothstep(.30, 1., u))); var y := (Vector3.UP * .9 + av * .25).normalized(); var pl := (ga * .8 + av * .5).normalized(); p.viser_objet("D", ou, (pl - y * pl.dot(y)).normalized(), y, _prise("D", false), .62)
+	elif buts_oeuf: p.buts.D = null
+	buts_oeuf = oeuf
+	if arme == null and verre != null:
 		var u := 0.
 		if t_boire >= 0.:
 			t_boire += dt; u = smoothstep(0., .55, t_boire) * (1. - smoothstep(1.7, 2.3, t_boire))

@@ -292,3 +292,25 @@ func _inter() -> void:   # l'interface, piece par piece : --quoi=inter
 	if "in_revolver" in _garde:
 		await poser_a(-1., 3.9, PI); for k in J.armes.e.l.size(): if J.armes.e.l[k].g == "revolver": J.joueur.aller(Transform3D(Basis(), J.armes.e.l[k].ou)); await att(.2); J.armes.demander("prendre", k)
 		await att(.4); await poser_a(1., -1., PI); await photo("in_revolver"); J.armes.ranger(); await att(.4)
+func _presse(x: float, y: float) -> void: for a: Array in [["gauche", x], ["droite", -x], ["avancer", y], ["reculer", -y]]: (Input.action_press(a[0], a[1]) if a[1] > .02 else Input.action_release(a[0]))
+func _roues() -> void:   # tremplin, bowling, livraison, oeufs
+	var g := J.garage; var F: bool = _garde.is_empty(); var v := g.engins[0]; var veut := func(a: Array) -> bool: return F or a.any(func(n: String) -> bool: return n in _garde)
+	if veut.call(["ro_park", "ro_quilles"]):
+		var w := Vector3(-116., -50.3, 1399.); J.joueur.aller(Transform3D(Basis(), Voyage.ici(w))); await att(1.2); J.acrobaties.saut(26.6, 1392.); J.joueur.lacet = -PI / 2 - .25; J.joueur.tangage = -.06; await att(1.); await photo("ro_park")
+		J.joueur.aller(Transform3D(Basis(), Voyage.ici(Vector3(224., -50.3, 1397.)))); J.joueur.lacet = -PI / 2 + .3; await att(1.2); await photo("ro_quilles")
+	if veut.call(["ro_saut", "ro_vol", "ro_choc", "ro_bilan"]):
+		J.joueur.aller(Transform3D(Basis(), Voyage.ici(Vector3(-200., -50.3, 1396.)))); await att(.5); g.teleporte(0, Transform3D(Basis(Vector3.UP, PI / 2), Vector3(-190., -50.3, 1392.))); g.demander("monter", 0, 0); await att(.6); _presse(0., 1.); var t := 0.
+		while t < 20. and Voyage.carte(v.global_position).x < -76.: await get_tree().physics_frame; t += 1. / 60.; _presse(clampf((Voyage.carte(v.global_position).z - 1392.) * .2, -1., 1.), 1.)
+		_presse(0., 1.); await att(.55); await photo("ro_vol"); await att(1.1); await photo("ro_saut"); g.teleporte(0, Transform3D(Basis(Vector3.UP, PI / 2), Vector3(215., -50.3, 1392.))); v.linear_velocity = Vector3(21., 0., 0.); await att(1.25); await photo("ro_choc"); await att(1.9); await photo("ro_bilan"); _presse(0., 0.); g._sortir(1); await att(2.)
+	if veut.call(["ro_gustave", "ro_ticket"]):
+		J.joueur.aller(Transform3D(Basis(), Livraison.OU + Vector3(.5, .02, -2.6))); J.joueur.lacet = PI + .2; J.joueur.tangage = -.22; await att(1.2); await photo("ro_gustave"); J.livraison.demander("prendre"); g.teleporte(0, Transform3D(Basis(Vector3.UP, PI / 2), Vector3(20, .1, 20.2))); g.demander("monter", 0, 0); await att(1.); g.choque.rpc(0, Vector3.ZERO, .5); await att(1.2); await photo("ro_ticket"); g._sortir(1); await att(1.)
+	if veut.call(["ro_oeuf", "ro_tache", "ro_ecran", "ro_main"]):
+		J.joueur.aller(Transform3D(Basis(), Vector3(4., .02, 21.4))); J.joueur.lacet = .9; await att(.8); J.oeufs.sortir(); await att(.8); await photo("ro_oeuf"); J.joueur.lacet = -1.4; await att(.5); await photo("ro_main"); J.joueur.lacet = .9
+		g.teleporte(0, Transform3D(Basis(Vector3.UP, .5), Vector3(0.6, .1, 18.6))); await att(.6)
+		for k in 5: var d := v.global_position + Vector3(.9 - .5 * k, .62 + .06 * k, .5 * k) - J.joueur.cam.global_position; J.joueur.lacet = atan2(-d.x, -d.z); J.joueur.tangage = atan2(d.y, Vector2(d.x, d.z).length()); await att(.3); J.oeufs.genre = "oeufs" if k != 2 else "tomates"; Oeufs.ajouter("tomates", 1); J.oeufs.lancer(); await att(.8)
+		await photo("ro_tache"); J.oeufs._ecran.append({"t": .4, "g": "oeufs", "q": Vector2(.42, .36), "k": 3}); J.oeufs._ecran.append({"t": 1.2, "g": "tomates", "q": Vector2(.72, .30), "k": 5}); await att(.3); await photo("ro_ecran")
+	if veut.call(["ro_shop", "ro_carte", "ro_depart", "ro_perdu"]):
+		Carnet.d.jetons = 640; await poser_a(-23.4, 41.9, PI / 2); await att(.4); var b: Boutique = J.stands[6]; b.ouvrir(); await att(.8); b.onglet = 3; b.ligne = 0; b._montrer(); await att(1.); await photo("ro_shop");
+		b.ligne = 1; b._montrer(); await att(1.); await photo("ro_x"); b.quitter(); await att(.6)
+		await poser_a(12., 21., -PI / 2); J.rallye.depart(1, Vector3(60., -53.4, 1281.), "L'aérodrome", Reseau.horloge() + 1500); await att(.62); var fige := func() -> void: if not J.rallye.e.is_empty(): J.rallye.e.h = Reseau.horloge() + 1750
+		get_tree().process_frame.connect(fige); await photo("ro_depart"); get_tree().process_frame.disconnect(fige); J.rallye.fini(); J.figures._bilan = {"n": 1240, "t": 0., "ok": false, "l": "Dérapage  +  Saut de 21 m"}; await att(.55); await photo("ro_perdu")
