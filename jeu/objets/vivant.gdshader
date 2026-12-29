@@ -5,7 +5,7 @@ render_mode unshaded, cull_back, shadows_disabled, ambient_light_disabled, fog_d
 // Objet mobile (balle, verre, queue de billard) : prend la lumiere de l'endroit ou il se trouve.
 uniform vec4 teinte = vec4(1.); uniform float rug = .4; uniform float metal = 0.; uniform float emission = 0.; uniform int motif_type = 0; uniform sampler2D chiffres : filter_linear_mipmap;
 varying vec3 wp; varying vec3 wn; varying vec4 la; varying vec4 lb; varying vec4 lc; varying vec3 lp; varying vec4 co; varying flat float num;
-void vertex() { wp = (MODEL_MATRIX * vec4(VERTEX, 1.)).xyz; wn = normalize(mat3(MODEL_MATRIX) * NORMAL); vec3 g = grille(wp); la = textureLod(so0, g, 0.); lb = textureLod(so1, g, 0.); lc = textureLod(so2, g, 0.); lp = VERTEX; co = COLOR; num = INSTANCE_CUSTOM.x; }
+void vertex() { wp = (MODEL_MATRIX * vec4(VERTEX, 1.)).xyz; wn = normalize(mat3(MODEL_MATRIX) * NORMAL); vec4 s_a, s_b, s_c; sondes(wp, s_a, s_b, s_c); la = s_a; lb = s_b; lc = s_c; lp = VERTEX; co = COLOR; num = INSTANCE_CUSTOM.x; }
 void fragment() {
 	vec3 N = normalize(wn), V = normalize(CAMERA_POSITION_WORLD - wp); vec4 c = co * teinte; vec3 al = lin(c.rgb); float ro = rug;
 	if (motif_type == 1) {   // bille : bande, pastille et numero

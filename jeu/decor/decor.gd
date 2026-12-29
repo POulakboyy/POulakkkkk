@@ -4,7 +4,7 @@ const DOS := "res://donnees/"
 const NUANCES: PackedVector4Array = [Vector4(1.10, 1.16, 1.24, .74), Vector4(1, 1, 1, .85), Vector4(1.26, 1.24, 1.20, .80), Vector4(1, 1, 1, .9), Vector4(1.12, 1.12, 1.12, .82), Vector4(1, 1, 1, 1), Vector4(1.00, 1.08, 1.12, .66), Vector4(1.06, 1.04, 1.02, .8), Vector4(1.20, 1.18, 1.12, 1), Vector4(1, 1, 1, 1), Vector4(1, 1, 1, 1),
 	Vector4(1, 1, 1, 1), Vector4(1.12, 1.08, 1.02, .8), Vector4(1, 1, 1, 1), Vector4(1, 1, 1, 1), Vector4(1, 1, 1, 1), Vector4(1.12, 1.1, 1.1, .85), Vector4(1, 1, 1, .84), Vector4(1, 1, 1, 1), Vector4(1, 1, 1, 1), Vector4(1.05, 1.05, 1.05, .8), Vector4(1, 1, 1, 1),
 	Vector4(1.75, 1.85, 1.30, 1), Vector4(1, 1, 1, 1), Vector4(1, 1, 1, 1), Vector4(1, 1, 1, 1), Vector4(1, 1, 1, 1), Vector4(1, 1, 1, 1), Vector4(1, 1, 1, 1), Vector4(1, 1, 1, 1), Vector4(1, 1, 1, 1), Vector4(1, 1, 1, 1)]   # chevron, chene, noyer, chenegris, poutre, parquet, brique, brique blanche, platre...
-var vallee: Vallee; var murs: Array[ShaderMaterial] = []; var materiaux: Array[ShaderMaterial] = []; var infos := {}; var env := Environment.new()
+var monde: Monde; var ciel: Ciel; var murs: Array[ShaderMaterial] = []; var materiaux: Array[ShaderMaterial] = []; var infos := {}; var env := Environment.new()
 
 func _init() -> void:
 	var b := FileAccess.get_file_as_bytes(DOS + "villa.bin"); var n := b.decode_s32(0); var h: Dictionary = JSON.parse_string(b.slice(4, 4 + n).get_string_from_utf8())
@@ -16,7 +16,7 @@ func _init() -> void:
 		m.set_shader_parameter("nuance", NUANCES); reflets(m); materiaux.append(m); murs.append(m)
 		for c: String in h:
 			if c.begins_with(k + "_"): var mi := Objets.piece(maille(b, 4 + n + int(h[c].o), int(h[c].nv), int(h[c].ni), k == "surf", true, Allege.niveaux("villa", c)), m); mi.name = c; add_child(mi)
-	_jonc(); _collisions(); _ciel(); vallee = Vallee.new(); add_child(vallee)
+	_jonc(); _collisions(); _ciel(); monde = Monde.new(); add_child(monde)
 
 static func reflets(m: ShaderMaterial) -> void:
 	m.set_shader_parameter("lut", Textures.lire("lut"))
@@ -75,8 +75,8 @@ func _collisions() -> void:
 		var f := CollisionShape3D.new(); var x := BoxShape3D.new(); x.size = d[1]; f.shape = x; f.position = d[0]; s.add_child(f)
 
 func _ciel() -> void:
-	var m := ShaderMaterial.new(); m.shader = load("res://decor/ciel.gdshader"); m.set_shader_parameter("lut", Textures.lire("lut")); m.set_shader_parameter("ciel", Textures.lire("ciel")); m.set_shader_parameter("ville", Textures.lire("ville")); var i: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(DOS + "ciel.json"))
-	m.set_shader_parameter("haut", i.haut); m.set_shader_parameter("bas", i.bas); var s := Sky.new(); s.sky_material = m; s.radiance_size = Sky.RADIANCE_SIZE_32; s.process_mode = Sky.PROCESS_MODE_QUALITY
+	var m := ShaderMaterial.new(); m.shader = load("res://decor/ciel.gdshader"); m.set_shader_parameter("lut", Textures.lire("lut")); m.set_shader_parameter("fil", Textures.lire("fil")); ciel = Ciel.new(); ciel.mat = m; add_child(ciel)
+	var s := Sky.new(); s.sky_material = m; s.radiance_size = Sky.RADIANCE_SIZE_32; s.process_mode = Sky.PROCESS_MODE_QUALITY
 	env.background_mode = Environment.BG_SKY; env.sky = s; env.ambient_light_source = Environment.AMBIENT_SOURCE_DISABLED; env.reflected_light_source = Environment.REFLECTION_SOURCE_DISABLED
 	env.glow_enabled = true; env.glow_intensity = .8; env.glow_bloom = 0.; env.glow_hdr_threshold = 1.0; env.glow_blend_mode = Environment.GLOW_BLEND_MODE_SCREEN
 	var w := WorldEnvironment.new(); w.environment = env; add_child(w)

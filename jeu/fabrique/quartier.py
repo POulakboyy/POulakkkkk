@@ -14,10 +14,10 @@ for o in list(VILLA):
     m = o.data.materials[0].name if o.data.materials else ""
     if dans(o, (6.4, 10, -.05), (9.2, 12.8, 1.4)) or dans(o, (9.9, 8.4, -.05), (11, 10.2, 1.6)) or dans(o, (10.9, 5.05, .02), (11.1, 13.4, 1.2)) or (m[:4] in ("feui", "tron", "pot") and dans(o, (7.2, 5.4, 0), (12, 9.9, 6))): VILLA.remove(o); D.objects.remove(o)
 HERBE = mat("herbe", "herbe", "#b9c493", 1., sat=.8); ASPH = mat("asphalte", "asphalte", "#a7a6ab", .74, sat=.4); GRAV = mat("gravier", "gravier", "#e2d3bb", 1., sat=.7); TROT = mat("trottoir", "dalle", "#c9c2b6", .9, sat=.35, taille=2.); BORD = mat("bordure", "beton", "#cfcac0", .9, sat=.2); LIGNE = mat("ligne", "beton", "#f2eee2", .8, sat=0.)
-ENDU = mat("enduit", "platre", "#f2e4cd", .95, sat=.3, taille=3.); LATTE = mat("latte", "chene", "#b98755", .8, grain='z'); TUILE = mat("tuile", "ardoise", "#8f8a92", .9, sat=.3, taille=1.6); LAMBZ = mat('lambrisz', 'noyer', '#a8764c', .7, grain='z'); PORTEV = mat("portevilla", "noyer", "#7fae9d", .6, sat=.1, grain='z')
+ENDU = mat("enduit", "platre", "#f2e4cd", .95, sat=.3, taille=3.); LATTE = mat("latte", "chene", "#b98755", .8, grain='z'); TUILE = mat("tuile", "ardoise", "#8f8a92", .9, sat=.3, taille=1.6); TUILES = [TUILE, mat('tuile1', 'ardoise', '#c8674a', .9, sat=.15, taille=1.6), mat('tuile2', 'ardoise', '#a9573f', .9, sat=.15, taille=1.6), mat('tuile3', 'ardoise', '#b98a63', .9, sat=.2, taille=1.6)]; LAMBZ = mat('lambrisz', 'noyer', '#a8764c', .7, grain='z'); PORTEV = mat("portevilla", "noyer", "#7fae9d", .6, sat=.1, grain='z')
 VITRE = mat("vitrechaude", None, "#ffb566", .2, emit=2.6); VITRF = mat("vitrefroide", None, "#8fd4ff", .2, emit=2.2); NUITV = mat("vitrenoire", None, "#0d1524", .06); BRV = [mat("briqueverre%d" % i, None, c, .15, emit=e) for i, (c, e) in enumerate((("#ffb36a", 1.0), ("#ffc27e", 1.3), ("#f0a058", .8)))]; LEDB = mat("ledblanche", None, "#eef6ff", emit=9.); ROUGE = mat("rougestation", None, "#c62f26", .3); CREM2 = mat("cremestation", None, "#f2e8d2", .35); VERT2 = mat("vertstation", None, "#1f6f66", .35)
 FEU = [mat("feuillage%d" % i, None, c, .7) for i, c in enumerate(["#3f6b2c", "#567d35", "#2c5230", "#7a7a35"])]; SOMBRE = mat("feuillesombre", None, "#16240f", 1.); ECORCE = mat("ecorce", "ardoise", "#a58a70", 1., sat=.4, taille=.7); INOX = mat("inoxq", None, "#b9bec4", .3, metal=1.)
-POIDS = {"herbe": .34, "asphalte": .9, "gravier": 1.1, "trottoir": .8, "bordure": .4, "ligne": .4, "enduit": .6, "tuile": .3, "carreau": 1.1, "latte": .6}
+POIDS = {"herbe": .34, "asphalte": .9, "gravier": 1.1, "trottoir": .8, "bordure": .4, "ligne": .4, "enduit": .6, "tuile": .3, "tuile1": .3, "tuile2": .3, "tuile3": .3, "carreau": 1.1, "latte": .6}
 # ---------------------------------------------------------------- sols
 CX, CY, HX, HY, RC = 0., -38.5, 62., 20., 14.   # axe de la rue : un anneau aux coins ronds
 def anneau(e, n=14):
@@ -261,19 +261,19 @@ def chat(F, px, pz):   # il surveille la rue
     q = [(-.13, 0), (.13, 0), (.15, .10), (.10, .24), (.075, .31), (.10, .37), (.105, .50), (.06, .44), (-.02, .44), (-.065, .50), (-.06, .37), (-.05, .31), (-.10, .22), (-.15, .10)]; o = obj([(px+x, -.045, pz+z) for x, z in q], [tuple(range(len(q)))], NOIRV); o.data.transform(F)
     if o.data.polygons[0].normal.dot(F.to_3x3() @ Vector((0, -1, 0))) < 0: o.data.flip_normals()
 def maison(x, y, a, w, d, st, g, cote=0):
-    r = random.Random(g); s, sp = len(STATIC), len(PROPS); mur = mat("mur%d" % g, *(("platre", ("#ffd9a0", "#f7ab8e", "#bfe0da", "#fff0d0")[g % 4], 1.) if g % 3 else ("briqueblanche", "#f0d3b4", 1.)), sat=.18, taille=3. if g % 3 else 2.2); POIDS[mur.name] = .32; h = 5.4 if st > 1 else 3.1; M = T_(x, y, 0) @ Rz(a); I = Mx.Identity(4)
+    TUI = TUILES[(g*5+2) % 4]; r = random.Random(g); s, sp = len(STATIC), len(PROPS); mur = mat("mur%d" % g, *(("platre", ("#ffce86", "#f0936f", "#9fd6cd", "#fff0d0")[g % 4], 1.) if g % 3 else ("briqueblanche", "#f0d3b4", 1.)), sat=.18, taille=3. if g % 3 else 2.2); POIDS[mur.name] = .32; h = 5.4 if st > 1 else 3.1; M = T_(x, y, 0) @ Rz(a); I = Mx.Identity(4)
     FA = [T_(0, -d/2, 0), Rz(P) @ T_(0, -d/2, 0), Rz(-P/2) @ T_(0, -w/2, 0), Rz(P/2) @ T_(0, -w/2, 0)]; cv = (VERT2, ROUGE, LAMBX, NOIRM)[g % 4]; rid = RIDEAU[g % 4]
     box((0, 0, h/2), (w, d, h), mur, 0); box((0, 0, .15), (w+.08, d+.08, .4), BORD, .01); hr = d*.36; obj([(-w/2, -d/2, h), (-w/2, d/2, h), (-w/2, 0, h+hr*.96), (w/2, -d/2, h), (w/2, d/2, h), (w/2, 0, h+hr*.96)], [(0, 2, 1), (3, 4, 5)], mur)
     # toit : des rangs de tuiles qui se recouvrent
     an = math.atan2(hr+.12, d/2+.45); lg = math.hypot(hr+.12, d/2+.45); nr = 9
     for sy in (-1, 1):
         for i in range(nr):
-            o = box((0, 0, 0), (w+.84, lg/nr+.07, .055), TUILE, 0); xf(o, (0, 0, 0), 0, .05); t = (i+.5)/nr; o.data.transform(T_(0, sy*(d/2+.45)*(1-t), h-.10+(hr+.12)*t+.05) @ (Rz(P) if sy > 0 else I) @ Mx.Rotation(an, 4, 'X'))
+            o = box((0, 0, 0), (w+.84, lg/nr+.07, .055), TUI, 0); xf(o, (0, 0, 0), 0, .05); t = (i+.5)/nr; o.data.transform(T_(0, sy*(d/2+.45)*(1-t), h-.10+(hr+.12)*t+.05) @ (Rz(P) if sy > 0 else I) @ Mx.Rotation(an, 4, 'X'))
         o = box((0, 0, 0), (w+.7, lg, .07), LATTE, 0); o.data.transform(T_(0, sy*(d/2+.45)/2, h-.10+(hr+.12)/2-.02) @ (Rz(P) if sy > 0 else I) @ Mx.Rotation(an, 4, 'X'))
     allume = []; noms = []
     with props():
         n = int((w+.8)/.42)
-        for i in range(n): tube([(-w/2-.42+(w+.84)*i/n, 0, h+hr+.05), (-w/2-.42+(w+.84)*(i+1.12)/n, 0, h+hr+.075)], .115, TUILE, 8)
+        for i in range(n): tube([(-w/2-.42+(w+.84)*i/n, 0, h+hr+.05), (-w/2-.42+(w+.84)*(i+1.12)/n, 0, h+hr+.075)], .115, TUI, 8)
         for sx in (-1, 1):   # planches de rive
             for sy in (-1, 1): o = box((0, 0, 0), (.05, lg, .19), BLANCB, .008); o.data.transform(T_(sx*(w/2+.42), sy*(d/2+.45)/2, h-.10+(hr+.12)/2-.02) @ (Rz(P) if sy > 0 else I) @ Mx.Rotation(an, 4, 'X'))
         for sy in (-1, 1):   # gouttieres et descentes
@@ -320,7 +320,7 @@ def maison(x, y, a, w, d, st, g, cote=0):
         B(F, (X, -.05, 2.5), (1.42, .18, .14), CREME, .015); B(F, (X, -.03, 1.06), (.98, .06, 2.08), cp, .015); B(F, (X, -.03, 2.27), (.98, .03, .26), VITRE, 0)
         for px_, pz_, pw, ph in ((-.22, .5, .34, .62), (.22, .5, .34, .62), (-.22, 1.45, .34, .95), (.22, 1.45, .34, .95)): B(F, (X+px_, -.065, pz_), (pw, .03, ph), cp, .012)
         B(F, (X, -.075, 1.0), (.26, .02, .06), LAITON if "LAITON" in globals() else INOX, .006); LA(F, (X+.38, -.11, 1.02), [(.001, -.035), (.035, -.02), (.035, .02), (.001, .035)], INOX, 12); B(F, (X, -.60, .06), (1.7, 1.2, .13), BORD, .02); B(F, (X, -1.35, .02), (1.9, .4, .07), BORD, .015); B(F, (X, -.42, .13), (.72, .44, .02), PLAST[1], .005)
-        o = B(F, (0, 0, 0), (1.9, 1.05, .06), TUILE, .01); o.data.transform(F.inverted()); o.data.transform(F @ T_(X, -.52, 2.86) @ Mx.Rotation(.22, 4, 'X'))
+        o = B(F, (0, 0, 0), (1.9, 1.05, .06), TUI, .01); o.data.transform(F.inverted()); o.data.transform(F @ T_(X, -.52, 2.86) @ Mx.Rotation(.22, 4, 'X'))
         for sx in (-1, 1): TU(F, [(X+sx*.8, -.04, 2.35), (X+sx*.8, -.45, 2.60), (X+sx*.8, -.95, 2.72)], .028, NOIRM, 6); LA(F, (X+sx*.86, -.13, 1.86), [(.05, 0), (.075, .02), (.075, .20), (.04, .26)], AMP, 10); B(F, (X+sx*.86, -.08, 1.97), (.10, .14, .34), NOIRM, .01)
         o = texte(str(g*2+(1 if y > CY else 0)), .19, CREME, (0, 0, 0), 0, .012); o.data.transform(F @ T_(X+.86, -.035, 1.55))
         for sx in (-1, 1):
@@ -331,7 +331,7 @@ def maison(x, y, a, w, d, st, g, cote=0):
     if st == 1 and g % 2:   # une lucarne
         for lx in ((0.,) if w < 9 else (-w*.24, w*.24)):
             zb = h+hr*.30; yb = -d/2*.62; box((lx, yb+.55, zb+.45), (1.25, 1.3, 1.15), mur, 0)
-            for sx in (-1, 1): o = box((0, 0, 0), (.92, 1.75, .06), TUILE, 0); o.data.transform(T_(lx+sx*.37, yb+.50, zb+1.24) @ Mx.Rotation(sx*.62, 4, 'Y'))
+            for sx in (-1, 1): o = box((0, 0, 0), (.92, 1.75, .06), TUI, 0); o.data.transform(T_(lx+sx*.37, yb+.50, zb+1.24) @ Mx.Rotation(sx*.62, 4, 'Y'))
             obj([(lx-.62, yb-.10, zb+1.02), (lx+.62, yb-.10, zb+1.02), (lx, yb-.10, zb+1.46)], [(0, 1, 2)], mur); FA.append(T_(0, yb-.10, 0)); fen(4 if lx <= 0 else 5, lx, zb+.52, .72, .82, r.random() < .8, False)
     for k, px, pz in [q for q in allume if q[0] == 0][:3]+[q for q in allume if q[0] in (2, 3)][:1]:
         q = M @ FA[k] @ Vector((px, -.35, pz)); light('AREA', q, 14, "#ffb469", 1., (P/2+.3, 0, a+(0, P, -P/2, P/2)[k]))
@@ -389,8 +389,8 @@ def maison(x, y, a, w, d, st, g, cote=0):
 # (x, y, orientation de la facade : -y local vers la rue)
 for i, (x, y, a, w, d, st, co_) in enumerate(((26.5, -34., P, 9., 7., 2, 0), (41., -36., P, 8., 7.5, 1, -1), (12.5, -36.5, P, 8.5, 7., 1, 0), (38, -6.4, 0, 10., 7., 1, 1), (58, -5.6, 0, 9., 7., 2, 1), (-34, -5.6, 0, 11., 7., 2, 1), (-54, -6.4, 0, 8.5, 7., 1, -1),
         (-48, -71., P, 10., 7., 1, 1), (-26, -72., P, 9., 7., 2, 0), (-5, -71., P, 10., 7., 1, -1), (17, -72., P, 9., 7.5, 2, 0), (40, -71., P, 10., 7., 1, -1), (79, -38., -P/2, 9., 7., 2, 0), (-79, -40., P/2, 9., 7., 1, 0), (28., -44.5, 0, 9., 6.5, 1, 0), (60, -72., P, 8.5, 7., 2, 0))): maison(x, y, a, w, d, st, i+1, co_)
-for i, (x, y, h, r0) in enumerate(((-13.5, -10.2, 5.2, 1.7), (21.5, -8.2, 5.6, 1.9), (22., 4., 5., 1.6), (-15, 3., 5.4, 1.8), (-20, 12, 4.8, 1.5), (30, 10, 5.4, 1.8), (4.5, -32.5, 5.8, 2.0), (6., -47., 5.4, 1.8), (-7., -49., 5.6, 1.9), (40, -46., 5.8, 2.), (16, -45, 5., 1.6), (48, -46, 5.4, 1.8), (-22, -50, 5.2, 1.7), (-42, -49.8, 5.8, 2.), (51.5, -29.5, 5.2, 1.6), (73, -20, 5.6, 1.9), (73, -57, 5.4, 1.8), (-74, -22, 5.6, 1.9), (-74, -58, 5., 1.7), (68, -8, 5., 1.6), (-45, -5, 5.2, 1.7), (-37, -73, 6., 2.), (7, -75, 5.8, 1.9), (28.5, -74, 5.6, 1.9), (51., -76, 5.4, 1.8), (-64, -74, 5.6, 2.), (-17, -77, 5.2, 1.8), (46, 8, 5.8, 2.), (-30, 9, 5.6, 1.9), (-50, 6, 5.2, 1.7), (-70, -4, 5.6, 1.9), (80, -66, 5.6, 1.9))): arbre(x, y, h, r0, i+1)
-for i, (x, y, h) in enumerate(((19.4, -11.5, 3.6), (19.6, 14.8, 4.), (-11.6, 14, 3.8), (-12.2, 9, 4.4), (-12., 4.5, 3.6), (-9.3, -30., 3.4), (-9.2, -40, 4.), (62, 10, 5), (-62, 8, 5), (78, -8, 4.6), (-78, -10, 4.8), (-9.2, -44, 3.8), (8.6, -43.5, 3.9))): cypres(x, y, h, 40+i)
+for i, (x, y, h, r0) in enumerate(((-13.5, -10.2, 5.2, 1.7), (21.5, -8.2, 5.6, 1.9), (22., 4., 5., 1.6), (-15, 3., 5.4, 1.8), (-20, 12, 4.8, 1.5), (30, 10, 5.4, 1.8), (4.5, -32.5, 5.8, 2.0), (6., -47., 5.4, 1.8), (-7., -49., 5.6, 1.9), (40, -46., 5.8, 2.), (16, -45, 5., 1.6), (48, -46, 5.4, 1.8), (-22, -50, 5.2, 1.7), (-42, -49.8, 5.8, 2.), (51.5, -29.5, 5.2, 1.6), (73, -20, 5.6, 1.9), (73, -57, 5.4, 1.8), (-74, -22, 5.6, 1.9), (-74, -58, 5., 1.7), (70, -3, 5., 1.6), (-45, -5, 5.2, 1.7), (-37, -73, 6., 2.), (7, -75, 5.8, 1.9), (28.5, -74, 5.6, 1.9), (51., -76, 5.4, 1.8), (-64, -74, 5.6, 2.), (-17, -77, 5.2, 1.8), (46, 8, 5.8, 2.), (-30, 9, 5.6, 1.9), (-50, 6, 5.2, 1.7), (-70, -4, 5.6, 1.9), (80, -66, 5.6, 1.9))): arbre(x, y, h, r0, i+1)
+for i, (x, y, h) in enumerate(((19.4, -11.5, 3.6), (19.6, 14.8, 4.), (-11.6, 14, 3.8), (-12.2, 9, 4.4), (-12., 4.5, 3.6), (-9.3, -30., 3.4), (-9.2, -40, 4.), (62, 10, 5), (-62, 8, 5), (79, -1, 4.6), (-78, -10, 4.8), (-9.2, -44, 3.8), (8.6, -43.5, 3.9))): cypres(x, y, h, 40+i)
 haie(20.2, -40.2, 34.6, -40.2, 1.3, .6, 11); haie(35., -40.6, 35., -47., 1.3, .6, 12); haie(-46., -46.6, -10.6, -46.6, 1.5, .7, 13)
 # ---------------------------------------------------------------- la friterie, juste en face de chez soi
 FX, FY = -4.6, -27.3
@@ -501,7 +501,35 @@ def glissiere(x0, y0, x1, y1):
         for z in (.50, .62): box(((x0+x1)/2, (y0+y1)/2, z), (L, .05, .10), INOX, .02, a, seg=2)
         for i in range(n+1): t = i/n; box((x0+(x1-x0)*t, y0+(y1-y0)*t, .3), (.09, .12, .7), NOIRM, .01, a)
     COL.append([[(x0+x1)/2, (y0+y1)/2, 1.2], [L/2, .12, 1.3], a])
-for q in ((-86, -82, 86, -82), (86, -82, 86, 15.8), (86, 15.8, 11.4, 15.8), (-11.4, 15.8, -86, 15.8), (-86, 15.8, -86, -82)): glissiere(*q)
+for q in ((-86, -82, 86, -82), (86, -82, 86, -14.6), (86, -5.4, 86, 15.8), (86, 15.8, 11.4, 15.8), (-11.4, 15.8, -86, 15.8), (-86, 15.8, -86, -65.4), (-86, -74.6, -86, -82)): glissiere(*q)
+# les deux bretelles vers la corniche : elles passent par-dessus le trottoir, comme les entrees de garage
+def bretelle(cx, cy, a0, pts, sens):
+    e = lambda t: Vector((math.cos(a0+t), math.sin(a0+t), 0)); lig = []; L = [Vector((*q, 0)) for q in pts]; sp = []
+    for i in range(1, len(L)-2):
+        for t in np.linspace(0, 1, 9)[:-1]: p, q, r, w = L[i-1:i+3]; sp.append(.5*(2*q+(r-p)*t+(2*p-5*q+4*r-w)*t*t+(3*q-p-3*r+w)*t**3))
+    sp.append(L[-2]); U = np.linspace(-1, 1, 9)
+    for R, z, w in ((RC+2.95, Zr+.02, 5.4), (RC+3.55, .014, 5.0)): lig.append([(cx, cy, z)+(0,) if 0 else (cx+R*math.cos(a0+u*w/R), cy+R*math.sin(a0+u*w/R), z) for u in U])
+    for i, p in enumerate(sp):
+        d = (sp[min(i+1, len(sp)-1)]-sp[max(i-1, 0)]).normalized(); n = Vector((-d.y, d.x, 0)); dd = (p-sp[0]).length; w = 3.3+1.5*math.exp(-(dd/2.4)**2); lig.append([(p.x+n.x*u*w, p.y+n.y*u*w, .012 if dd < 2.4 else 0.) for u in U])
+    for r_, m_ in ((range(0, 1), BORD), (range(1, len(lig)-1), ASPH)):
+        v = [q for l in lig for q in l]; f = [(i*9+k, i*9+k+1, (i+1)*9+k+1, (i+1)*9+k) for i in r_ for k in range(8)]; o = obj(v, f, m_)
+        if o.data.polygons[0].normal.z < 0: o.data.flip_normals()
+        SOLS.append(o)
+    for i in range(3, len(lig)-1):
+        for k, s_ in ((0, -1), (8, 1)):
+            A_, B_ = Vector(lig[i][k]), Vector(lig[i+1][k]); 
+            if (A_-B_).length > .2: box(tuple((A_+B_)/2+Vector((0, 0, -.02))), ((A_-B_).length+.05, .16, .10), BORD, .01, math.atan2(B_.y-A_.y, B_.x-A_.x))
+    x = pts[-2][0]-sens*4.; y = pts[-2][1]; AR = mat("arche", "chene", "#7d4f33", .7, grain='z')
+    with props():
+        for q in (-1, 1): box((x, y+q*4.25, 2.6), (.34, .34, 5.2), AR, .03, seg=2); box((x, y+q*4.25, .25), (.62, .62, .5), mat("socle", "pierre", "#d8cbb5", .9), .03); COL.append([[x, y+q*4.25, 2.], [.3, .3, 2.], 0])
+        box((x, y, 5.05), (.26, 9.3, .30), AR, .03, seg=2); box((x, y, 4.05), (.12, 6.6, 1.25), NOIRM, .03, seg=2); [tube([(x, y+q*2.9, 4.6), (x, y+q*2.9, 5.0)], .02, NOIRM, 6) for q in (-1, 1)]
+        texte("LA CORNICHE", .78, ENSJ, (x-sens*.075, y, 4.18), -sens*P/2, .05); texte("virages serrés, belle vue", .24, ENSC, (x-sens*.075, y, 3.63), -sens*P/2, .03)
+        texte("CHEZ NOUS", .78, ENSJ, (x+sens*.075, y, 4.18), sens*P/2, .05); texte("essuie tes pneus", .24, ENSC, (x+sens*.075, y, 3.63), sens*P/2, .03)
+        for q in range(9): box((x, y-4.1+q*1.025, 4.86), (.10, .10, .10), AMP, .02)
+    for s_ in (-1, 1): light('AREA', (x+s_*.5, y, 3.9), 34, "#ffb050", 5.5, (0, 0, 0), size_y=.5); GLOW.append([[x+s_*.1, y, 4.1], 3.2, "#ff9a30"])
+bretelle(-48., -44.5, 1.25*P, [(-57.9, -54.4), (-62.2, -58.7), (-68., -64.), (-76., -68.8), (-84., -70.), (-90., -70.), (-96., -70.)], -1)
+bretelle(48., -32.5, .25*P, [(57.9, -22.6), (62.2, -18.3), (68., -13.6), (76., -10.7), (84., -10.), (90., -10.), (96., -10.)], 1)
+lampadaire(-67.5, -58.4, -2.2); lampadaire(-80., -74.2, P/2); lampadaire(66.8, -19.2, 2.2); lampadaire(80., -5.6, -P/2)
 for o in STATIC+PROPS: deplier(o)
 from mathutils.bvhtree import BVHTree   # ou pousse l'herbe : la ou, vu d'en haut, le sol est encore de l'herbe
 V_, F_, G_ = [], [], []

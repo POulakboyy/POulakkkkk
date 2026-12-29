@@ -30,6 +30,38 @@ textures/default_filters/anisotropic_filtering_level=2
 
 [shader_globals]
 
+repere={
+"type": "vec4",
+"value": Vector4(0, 0, 0, 0)
+}
+air_z={
+"type": "vec4",
+"value": Vector4(0.03, 0.045, 0.13, 0)
+}
+air_h={
+"type": "vec4",
+"value": Vector4(0.42, 0.2, 0.2, 0)
+}
+air_g={
+"type": "vec4",
+"value": Vector4(1.2, 0.42, 0.16, 0)
+}
+air_s={
+"type": "vec4",
+"value": Vector4(-0.995, 0.02, 0.1, 0.2)
+}
+air_a={
+"type": "vec4",
+"value": Vector4(1, 1, 1, 0)
+}
+air_l={
+"type": "vec4",
+"value": Vector4(0.5, 0.6, -0.6, 0)
+}
+carte_lampes={
+"type": "sampler2D",
+"value": ""
+}
 fete={
 "type": "vec4",
 "value": Vector4(0, 2.8, 0, 0)

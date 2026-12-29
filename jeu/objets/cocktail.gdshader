@@ -5,7 +5,7 @@ render_mode unshaded, cull_back, shadows_disabled, ambient_light_disabled, fog_d
 // Le liquide d'un verre : deux couleurs qui se melent, la lumiere qui le traverse, des bulles.
 uniform vec4 bas = vec4(1.); uniform vec4 haut = vec4(1.); uniform float hauteur = .1; uniform float bulles = 0.; uniform float melange = 0.;
 varying vec3 wp; varying vec3 wn; varying vec4 la; varying vec4 lb; varying vec4 lc; varying vec3 lp;
-void vertex() { wp = (MODEL_MATRIX * vec4(VERTEX, 1.)).xyz; wn = normalize(mat3(MODEL_MATRIX) * NORMAL); vec3 g = grille(wp + vec3(0., .14, 0.)); la = textureLod(so0, g, 0.); lb = textureLod(so1, g, 0.); lc = textureLod(so2, g, 0.); lp = VERTEX; }
+void vertex() { wp = (MODEL_MATRIX * vec4(VERTEX, 1.)).xyz; wn = normalize(mat3(MODEL_MATRIX) * NORMAL); vec4 s_a, s_b, s_c; sondes(wp + vec3(0., .14, 0.), s_a, s_b, s_c); la = s_a; lb = s_b; lc = s_c; lp = VERTEX; }
 void fragment() {
 	vec3 N = normalize(wn), V = normalize(CAMERA_POSITION_WORLD - wp); float a = atan(lp.z, lp.x); float y = lp.y / hauteur;
 	float vol = .07 * sin(a * 2. + y * 7. + TIME * .5) + .05 * sin(a * 5. - y * 11. - TIME * .7) + melange * .35 * sin(a * 3. + y * 9. + TIME * 9.);

@@ -6,7 +6,7 @@ uniform float pelage = 1.; uniform sampler2D motif : filter_linear_mipmap_anisot
 varying flat ivec2 sl; varying vec2 mo; varying vec4 rp; varying vec3 wp; varying vec3 wn; varying vec4 la; varying vec4 lb; varying vec4 lc;
 void vertex() {
 	int k = int(CUSTOM1.x); sl = ivec2(k >> 19, (k >> 14) & 31); mo = vec2(float((k >> 7) & 127), float(k & 127)) / 127.; rp = CUSTOM0;
-	wp = (MODEL_MATRIX * vec4(VERTEX, 1.)).xyz; wn = normalize(mat3(MODEL_MATRIX) * NORMAL); vec3 g = grille(wp); la = textureLod(so0, g, 0.); lb = textureLod(so1, g, 0.); lc = textureLod(so2, g, 0.);
+	wp = (MODEL_MATRIX * vec4(VERTEX, 1.)).xyz; wn = normalize(mat3(MODEL_MATRIX) * NORMAL); vec4 s_a, s_b, s_c; sondes(wp, s_a, s_b, s_c); la = s_a; lb = s_b; lc = s_c;
 }
 void fragment() {
 	vec3 N = normalize(wn), V = normalize(CAMERA_POSITION_WORLD - wp), n = N; float ao = mo.y, me = 0., duvet = 0., ro, gl = 0.; vec3 al;

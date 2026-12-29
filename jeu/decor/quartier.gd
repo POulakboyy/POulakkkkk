@@ -19,7 +19,7 @@ func _solide() -> void:
 	var c := ConcavePolygonShape3D.new(); c.set_faces(v); c.backface_collision = true; var f := CollisionShape3D.new(); f.shape = c; s.add_child(f)
 	for q: Array in infos.col: var x := BoxShape3D.new(); x.size = Vector3(q[1][0], q[1][2], q[1][1]) * 2.; var g := CollisionShape3D.new(); g.shape = x; g.position = Vector3(q[0][0], q[0][2], -q[0][1]); g.rotation.y = q[2]; s.add_child(g)
 	var r: Array = infos.rampe; var x := BoxShape3D.new(); x.size = Vector3(r[1][0], r[1][2], r[1][1]) * 2.; var g := CollisionShape3D.new(); g.shape = x; g.position = Vector3(r[0][0], r[0][2], -r[0][1]); g.rotation.z = -float(r[2]); s.add_child(g)
-	for w: Array in [[Vector3(0, 8, 83), Vector3(180, 20, 1)], [Vector3(87, 8, 33), Vector3(1, 20, 102)], [Vector3(-87, 8, 33), Vector3(1, 20, 102)], [Vector3(50, 8, -17), Vector3(76, 20, 1)], [Vector3(-50, 8, -17), Vector3(76, 20, 1)]]: var y := BoxShape3D.new(); y.size = w[1]; var e := CollisionShape3D.new(); e.shape = y; e.position = w[0]; s.add_child(e)   # au bout du monde, meme en sautant
+	for w: Array in [[Vector3(0, 8, 83), Vector3(180, 20, 1)], [Vector3(87, 8, -5.7), Vector3(1, 20, 23)], [Vector3(87, 8, 49), Vector3(1, 20, 69)], [Vector3(-87, 8, 24), Vector3(1, 20, 83)], [Vector3(-87, 8, 79), Vector3(1, 20, 9)], [Vector3(50, 8, -17), Vector3(76, 20, 1)], [Vector3(-50, 8, -17), Vector3(76, 20, 1)]]: var y := BoxShape3D.new(); y.size = w[1]; var e := CollisionShape3D.new(); e.shape = y; e.position = w[0]; s.add_child(e)   # au bout du monde, meme en sautant
 func _porte() -> void:   # vernie, a hublot : elle vit de son cote, sans reseau, puisque chacun voit les memes gens s'approcher
 	var mt: ShaderMaterial = Objets.matiere("vehicule", {}).duplicate(); mt.set_shader_parameter("peinture", Color("1f5d57")); battant.position = PORTE + Vector3(-.50, 0, .02); add_child(battant); var m := Vehicule.maille("porte"); battant.add_child(Objets.piece(m.m.battant, mt)); var v := Objets.piece(m.m.hublot, Objets.matiere("vitre")); battant.add_child(v)
 	var s := StaticBody3D.new(); _bloc = CollisionShape3D.new(); var x := BoxShape3D.new(); x.size = Vector3(1.02, 2.14, .08); _bloc.shape = x; s.position = PORTE + Vector3(0, 1.07, .02); s.add_child(_bloc); add_child(s)
@@ -71,7 +71,7 @@ func _facade(cam: Camera3D, oui: bool) -> void:   # vu de la rue, porte fermee, 
 		for r: Node in jeu.stands: _marquer(r, false)
 	_cachee = oui; cam.cull_mask = cam.cull_mask & ~CACHE if oui else cam.cull_mask | CACHE
 func _marquer(n: Node, table: bool) -> void:
-	if n is CharacterBody3D or n is Vallee: return
+	if n is CharacterBody3D or n is Monde: return
 	if n is GeometryInstance3D and (table or not n is MultiMeshInstance3D):
 		var g := n as GeometryInstance3D; var b := g.global_transform * g.get_aabb(); var e := b.end; g.layers = CACHE if b.position.x > -7.95 and e.x < 7.95 and b.position.z > -4.9 and e.z < 5.02 and e.y < 3.7 else 1
 	for q in n.get_children(): _marquer(q, table)

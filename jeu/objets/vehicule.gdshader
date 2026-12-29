@@ -5,7 +5,7 @@ render_mode unshaded, cull_back, shadows_disabled, ambient_light_disabled, fog_d
 // Carrosserie vernie, chromes, cuir, gomme, phares : tout l'engin en une seule matiere. COLOR.a dit de quoi il s'agit.
 uniform vec4 peinture = vec4(.8, .2, .15, 1.); uniform float chrome_ = 0.; uniform vec4 lueur = vec4(1., .84, .58, 1.); uniform float feux = 0.; uniform float stop_ = 0.; uniform vec2 cligne = vec2(0.); uniform float sale = 0.;
 varying vec3 wp; varying vec3 wn; varying vec3 lp; varying vec4 la; varying vec4 lb; varying vec4 lc; varying flat int genre;
-void vertex() { wp = (MODEL_MATRIX * vec4(VERTEX, 1.)).xyz; wn = normalize(mat3(MODEL_MATRIX) * NORMAL); lp = VERTEX; vec3 g = grille(wp); la = textureLod(so0, g, 0.); lb = textureLod(so1, g, 0.); lc = textureLod(so2, g, 0.); genre = int(COLOR.a * 255. / 40. + .5); }
+void vertex() { wp = (MODEL_MATRIX * vec4(VERTEX, 1.)).xyz; wn = normalize(mat3(MODEL_MATRIX) * NORMAL); lp = VERTEX; vec4 s_a, s_b, s_c; sondes(wp, s_a, s_b, s_c); la = s_a; lb = s_b; lc = s_c; genre = int(COLOR.a * 255. / 40. + .5); }
 float gr(vec3 p) { return texture(fil, p).r; }
 void fragment() {
 	vec3 N = normalize(wn), V = normalize(CAMERA_POSITION_WORLD - wp); vec3 al = lin(COLOR.rgb); float ro = UV.x, me = UV.y, oc = UV2.x, vernis = 0.; vec3 em = vec3(0.);
