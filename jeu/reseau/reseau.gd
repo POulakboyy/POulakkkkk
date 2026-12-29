@@ -21,7 +21,7 @@ func bourse() -> void: if en_ligne: ma_bourse.rpc(int(Carnet.d.jetons))
 @rpc("any_peer", "call_local", "reliable") func ma_bourse(n: int) -> void: var id := multiplayer.get_remote_sender_id(); if membres.has(id): membres[id].jetons = clampi(n, 0, 99999999)
 static func nom(id: int) -> String: return ici.membres[id].nom if ici != null and ici.membres.has(id) else propre(Reglages.d.prenom, Reglages.d.animal) if id == moi() else "?"
 static func horloge() -> int: return Time.get_ticks_msec() + (ici._avance if ici != null else 0)   # la meme heure pour tous, celle de l'hote
-func profil() -> Dictionary: var e: String = jeu.joueur.p.espece if jeu.joueur != null else Reglages.d.animal; var t: Variant = Reglages.d.tenue.get(e); return {"klaxon": Carnet.d.klaxon, "neon": Carnet.d.neon, "monture": ["voiture", "moto"][clampi(Reglages.d.engin, 0, 1)], "nom": propre(Reglages.d.prenom, e), "animal": e, "pieces": (t[0] if t != null else Perso.TENUES[e][0]), "teintes": (t[1] if t != null else Perso.TENUES[e][1]), "jetons": Carnet.d.jetons}
+func profil() -> Dictionary: var e: String = jeu.joueur.p.espece if jeu.joueur != null else Reglages.d.animal; var t: Variant = Reglages.d.tenue.get(e); return {"klaxon": Carnet.d.klaxon, "neon": Carnet.d.neon, "monture": Catalogue.au_choix(int(Reglages.d.engin)), "nom": propre(Reglages.d.prenom, e), "animal": e, "pieces": (t[0] if t != null else Perso.TENUES[e][0]), "teintes": (t[1] if t != null else Perso.TENUES[e][1]), "jetons": Carnet.d.jetons}
 static func propre(n: String, e := "lapin") -> String:
 	var r := ""
 	for c in n.strip_edges(): if c.unicode_at(0) >= 32 and r.length() < 14: r += c
@@ -33,7 +33,7 @@ static func verifier(p: Dictionary) -> Dictionary:   # ce que dit un invite n'es
 	var e: String = str(p.get("animal", "lapin")); e = e if Marcheur.TRAITS.has(e) else "lapin"; var l := []; var c := {}
 	for x: Variant in (p.get("pieces", []) if p.get("pieces") is Array else []): if (ModelePerso.lire(e).infos.pieces.has(str(x)) or Coffre.LISTE.has(str(x))) and l.size() < 14: l.append(str(x))
 	if p.get("teintes") is Dictionary: for k: Variant in p.teintes: if Perso.COULEURS.has(str(k)) and Color.html_is_valid(str(p.teintes[k])): c[str(k)] = str(p.teintes[k])
-	var a := accessoires(p); return {"klaxon": a.klaxon, "neon": a.neon, "monture": "moto" if str(p.get("monture", "")) == "moto" else "voiture", "nom": propre(str(p.get("nom", "")), e), "animal": e, "pieces": l if not l.is_empty() else Perso.TENUES[e][0], "teintes": c, "jetons": clampi(int(p.get("jetons", 0)), 0, 99999999)}
+	var a := accessoires(p); return {"klaxon": a.klaxon, "neon": a.neon, "monture": str(p.get("monture", "")) if Vehicule.TYPES.has(str(p.get("monture", ""))) else "voiture", "nom": propre(str(p.get("nom", "")), e), "animal": e, "pieces": l if not l.is_empty() else Perso.TENUES[e][0], "teintes": c, "jetons": clampi(int(p.get("jetons", 0)), 0, 99999999)}
 
 # ------------------------------------------------------------------ code d'invitation : adresse et porte, avec une cle de controle contre les fautes de frappe
 static func _cle(v: int) -> int:   # une lettre fausse ou deux lettres inversees changent toujours le reste

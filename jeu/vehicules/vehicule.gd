@@ -1,8 +1,17 @@
 class_name Vehicule extends RigidBody3D
-## Une decapotable ou une moto. Celui qui conduit calcule la physique sur sa machine ; les autres la revoient avec un dixieme de seconde de retard. Garee, c'est l'hote qui la tient.
-const TYPES := {
-	"voiture": {"masse": 820., "places": [Vector3(.335, .575, -.06), Vector3(-.335, .575, -.06), Vector3(.30, .575, -.80), Vector3(-.30, .575, -.80)], "plancher": .235, "vmax": 17., "pousse": 6.4, "braque": .58, "ecarte": .0, "demi": Vector3(.84, .33, 1.92), "centre": Vector3(0, .62, 0), "cam": 5.6, "moteur": "moteur_voiture", "klaxon": "klaxon_voiture"},
-	"moto": {"masse": 210., "places": [Vector3(0, .895, -.24), Vector3(0, .905, -.66)], "plancher": .285, "vmax": 20., "pousse": 8.6, "braque": .62, "ecarte": .13, "demi": Vector3(.20, .34, .86), "centre": Vector3(0, .66, .02), "cam": 4.2, "moteur": "moteur_moto", "klaxon": "klaxon_moto"}}
+## Onze engins, du scooter au combi : memes regles, reglages propres a chacun (TYPES). Celui qui conduit calcule la physique sur sa machine ; les autres la revoient avec un dixieme de seconde de retard. Garee, c'est l'hote qui la tient.
+const TYPES := {   # raide : suspension ; roulis : ou s'applique l'appui (bas = la caisse verse) ; mu, ar : adherence, et ce qu'il en reste derriere quand on ecrase ; hors : hors de la route ; ton : hauteur du moteur
+	"voiture": {"nom": "Cabriolet", "masse": 820., "places": [Vector3(.335, .575, -.06), Vector3(-.335, .575, -.06), Vector3(.30, .575, -.80), Vector3(-.30, .575, -.80)], "plancher": .235, "vmax": 17., "pousse": 6.4, "braque": .58, "ecarte": .0, "demi": Vector3(.84, .33, 1.92), "centre": Vector3(0, .62, 0), "cam": 5.6, "moteur": "moteur_voiture", "klaxon": "klaxon_voiture", "main": .168, "porte": Vector3(-.78, .885, -.12)},
+	"moto": {"nom": "Routière", "deux": true, "masse": 210., "places": [Vector3(0, .895, -.24), Vector3(0, .905, -.66)], "plancher": .285, "vmax": 20., "pousse": 8.6, "braque": .62, "ecarte": .13, "demi": Vector3(.20, .34, .86), "centre": Vector3(0, .66, .02), "cam": 4.2, "moteur": "moteur_moto", "klaxon": "klaxon_moto"},
+	"bulle": {"nom": "Pot de yaourt", "masse": 340., "places": [Vector3(.235, .565, -.24), Vector3(-.235, .565, -.24)], "plancher": .325, "vmax": 12.5, "pousse": 5.2, "braque": .74, "ecarte": .0, "demi": Vector3(.56, .33, 1.06), "centre": Vector3(0, .60, 0), "cam": 4.4, "moteur": "moteur_moto", "klaxon": "klaxon_moto", "main": .148, "porte": Vector3(-.56, .80, -.05), "raide": .7, "roulis": .06, "cdm": .39, "ton": 1.42, "hors": .66},
+	"scooter": {"nom": "Scooter", "deux": true, "masse": 130., "places": [Vector3(0, .835, -.20), Vector3(0, .855, -.60)], "plancher": .275, "vmax": 14., "pousse": 7.4, "braque": .72, "ecarte": .06, "demi": Vector3(.20, .34, .80), "centre": Vector3(0, .62, 0), "cam": 3.9, "moteur": "moteur_moto", "klaxon": "klaxon_moto", "ton": 1.6, "pz": .26, "hors": .6, "cabre": .6},
+	"sidecar": {"nom": "Side-car", "masse": 330., "places": [Vector3(0, .895, -.24), Vector3(0, .905, -.66), Vector3(-.86, .56, -.36)], "plancher": .285, "sols": {2: .34}, "vmax": 16., "pousse": 6.8, "braque": .60, "ecarte": .13, "selle": 2, "demi": Vector3(.72, .32, .98), "centre": Vector3(-.52, .62, 0), "cam": 5.0, "moteur": "moteur_moto", "klaxon": "klaxon_moto", "ton": .92, "roulis": .10, "cdm": .34, "hors": .85},
+	"combi": {"nom": "Combi", "masse": 1250., "places": [Vector3(.36, .885, 1.10), Vector3(-.36, .885, 1.10), Vector3(.34, .885, .02), Vector3(-.34, .885, .02), Vector3(.34, .885, -1.02), Vector3(-.34, .885, -1.02)], "plancher": .505, "vmax": 14., "pousse": 4.6, "braque": .60, "ecarte": .0, "demi": Vector3(.86, .60, 2.12), "centre": Vector3(0, .98, 0), "cam": 7.4, "moteur": "moteur_voiture", "klaxon": "klaxon_voiture", "main": .185, "ton": .92, "raide": .62, "roulis": .10, "cdm": .40},
+	"jeep": {"nom": "Tout-terrain", "masse": 980., "places": [Vector3(.33, .80, -.16), Vector3(-.33, .80, -.16), Vector3(.30, .80, -1.02), Vector3(-.30, .80, -1.02)], "plancher": .505, "vmax": 16., "pousse": 6.8, "braque": .60, "ecarte": .0, "demi": Vector3(.88, .34, 1.68), "centre": Vector3(0, .78, 0), "cam": 5.9, "moteur": "moteur_voiture", "klaxon": "klaxon_voiture", "main": .175, "porte": Vector3(-.70, 1.02, -.30), "ton": .84, "raide": .7, "roulis": .12, "cdm": .36, "hors": 1.06},
+	"chopper": {"nom": "Chopper", "deux": true, "masse": 290., "places": [Vector3(0, .735, -.29), Vector3(0, .815, -.68)], "plancher": .30, "vmax": 20., "pousse": 8., "braque": .46, "ecarte": .15, "demi": Vector3(.22, .34, 1.02), "centre": Vector3(0, .64, .1), "cam": 4.7, "moteur": "moteur_moto", "klaxon": "klaxon_moto", "ton": .58, "pz": .55, "cabre": .7},
+	"muscle": {"nom": "Américaine", "masse": 1120., "places": [Vector3(.345, .585, .02), Vector3(-.345, .585, .02), Vector3(.32, .585, -.78), Vector3(-.32, .585, -.78)], "plancher": .325, "vmax": 21., "pousse": 8.8, "braque": .62, "ecarte": .0, "demi": Vector3(.96, .32, 2.16), "centre": Vector3(0, .60, 0), "cam": 6.2, "moteur": "moteur_voiture", "klaxon": "klaxon_voiture", "main": .175, "porte": Vector3(-.88, .87, -.12), "ton": .66, "raide": .85, "ar": .62, "file": .12},
+	"sportive": {"nom": "Sportive", "deux": true, "masse": 190., "places": [Vector3(0, .865, -.32), Vector3(0, .975, -.70)], "plancher": .32, "vmax": 25., "pousse": 11.5, "braque": .52, "ecarte": .12, "demi": Vector3(.20, .34, .90), "centre": Vector3(0, .66, .05), "cam": 4.2, "moteur": "moteur_moto", "klaxon": "klaxon_moto", "ton": 1.26, "pz": -.10, "mu": 1.2, "hors": .5, "cabre": 1.3},
+	"coin": {"nom": "Bolide", "masse": 900., "places": [Vector3(.335, .525, -.02), Vector3(-.335, .525, -.02)], "plancher": .285, "vmax": 24., "pousse": 9.6, "braque": .52, "ecarte": .0, "demi": Vector3(1.0, .28, 2.06), "centre": Vector3(0, .52, 0), "cam": 5.7, "moteur": "moteur_voiture", "klaxon": "klaxon_voiture", "main": .165, "porte": Vector3(-.90, .80, -.12), "ton": 1.22, "raide": 1.5, "roulis": .22, "cdm": .24, "mu": 1.3, "hors": .45}}
 const PEINTURES := ["b3392c", "1f5d57", "e6b04a", "27365c", "efe2c4", "d9789a", "1c1b1e", "6d8f4e", "e4e6ea", "eab54a", "ff5fa8", "43257a"]; const BRILLE := {8: 1., 9: 1., 11: .55}   # les quatre dernieres viennent du night shop
 const RETARD := 110.
 var jeu: Jeu; var genre := "voiture"; var n := 0; var T: Dictionary; var infos := {}; var occupants: Array = []; var peinture := 0
@@ -25,10 +34,13 @@ static func maille(genre_: String) -> Dictionary:   # {"m": {nom: ArrayMesh}, ..
 		a[Mesh.ARRAY_INDEX] = b.slice(o, o + int(h.m[k].ni) * 4).to_int32_array(); var m := ArrayMesh.new(); m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a, [], Allege.niveaux(genre_, k)); r.m[k] = m
 	_mailles[genre_] = r; return r
 
+var tient := 1.; var angle := 0.; var cabre := false; var _cab := 0.; var en_air := 0.   # l'arriere accroche (1) ou file (0) ; angle de derive ; roue arriere
+var deux := false; var empatte := 1.35   # un deux-roues penche et se tient en equilibre
 var alarme := 0.   # celle du voisin : elle crie quand on part avec
 func _init(j: Jeu, g: String, num: int, coul: int) -> void:
 	jeu = j; genre = g; n = num; peinture = coul; T = TYPES[g]; infos = maille(g); name = "engin%d" % num; mass = T.masse; collision_layer = 1; collision_mask = 1 | 4; can_sleep = false; continuous_cd = true; contact_monitor = true; max_contacts_reported = 4
-	center_of_mass_mode = RigidBody3D.CENTER_OF_MASS_MODE_CUSTOM; center_of_mass = Vector3(0, .30, -.02); freeze_mode = RigidBody3D.FREEZE_MODE_KINEMATIC; linear_damp = .02; angular_damp = .6
+	center_of_mass_mode = RigidBody3D.CENTER_OF_MASS_MODE_CUSTOM; deux = T.get("deux", false); center_of_mass = Vector3(0, T.get("cdm", .30), -.02); if infos.roues.size() == 3: center_of_mass += V(infos.roues[2]) * Vector3(1, 0, 1) / 3. + Vector3(0, 0, .02)
+	var zs: Array = infos.roues.map(func(q: Array) -> float: return q[2]); empatte = maxf(zs.max() - zs.min(), .8) if zs.size() > 1 else 1.35; freeze_mode = RigidBody3D.FREEZE_MODE_KINEMATIC; linear_damp = .02; angular_damp = .6
 	var pm := PhysicsMaterial.new(); pm.friction = .25; pm.bounce = .08; physics_material_override = pm
 	var f := CollisionShape3D.new(); var x := BoxShape3D.new(); x.size = (T.demi as Vector3) * 2.; f.shape = x; f.position = T.centre; add_child(f)
 	for p: Variant in T.places: occupants.append(0)
@@ -36,20 +48,20 @@ func _init(j: Jeu, g: String, num: int, coul: int) -> void:
 	mat = Objets.matiere("vehicule", {}).duplicate(); peindre(mat, coul); corps.add_child(Objets.piece(infos.m.caisse, mat))
 	if infos.m.has("vitre"): var v := Objets.piece(infos.m.vitre, Objets.matiere("vitre")); v.sorting_offset = .5; corps.add_child(v)
 	if infos.m.has("fourche"): fourche = Node3D.new(); fourche.position = V(infos.fourche); corps.add_child(fourche); fourche.add_child(Objets.piece(infos.m.fourche, mat))
-	if infos.m.has("volant"): var s := Node3D.new(); s.position = V(infos.volant); s.rotation.x = .42; corps.add_child(s); volant = Node3D.new(); s.add_child(volant); volant.add_child(Objets.piece(infos.m.volant, mat))
+	if infos.m.has("volant"): var s := Node3D.new(); s.position = V(infos.volant); s.rotation.x = float(infos.get("incl", .42)); corps.add_child(s); volant = Node3D.new(); s.add_child(volant); volant.add_child(Objets.piece(infos.m.volant, mat))
 	for q: Array in infos.roues:
-		var w := Node3D.new(); w.add_child(Objets.piece(infos.m.roue, mat)); roues.append(w); _r.append({"o": V(q), "c": 0., "tour": 0., "v": 0., "sol": false, "avant": float(q[2]) > 0.})
+		var w := Node3D.new(); w.add_child(Objets.piece(infos.m[str(q[4]) if q.size() > 4 else "roue"], mat)); roues.append(w); _r.append({"o": V(q), "r": float(q[3]) if q.size() > 3 else float(infos.rayon), "c": 0., "tour": 0., "v": 0., "sol": false, "avant": float(q[2]) > 0.})
 		if fourche != null and q[2] > 0: fourche.add_child(w); w.position = V(q) - fourche.position
 		else: corps.add_child(w); w.position = V(q)
-	var qm := QuadMesh.new(); qm.orientation = PlaneMesh.FACE_Y; var d: Vector3 = T.demi; qm.size = Vector2(d.x + .7, d.z + .7) * 2.; var om := ShaderMaterial.new(); om.shader = load("res://objets/ombre.gdshader"); om.set_shader_parameter("demi", Vector2(d.x + (.06 if g == "voiture" else .02), d.z)); om.set_shader_parameter("force", .82 if g == "voiture" else .6); om.render_priority = -5
-	ombre = Objets.piece(qm, om); ombre.top_level = true; ombre.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF; add_child(ombre)
+	var qm := QuadMesh.new(); qm.orientation = PlaneMesh.FACE_Y; var d: Vector3 = T.demi; qm.size = Vector2(d.x + .7, d.z + .7) * 2.; var om := ShaderMaterial.new(); om.shader = load("res://objets/ombre.gdshader"); om.set_shader_parameter("demi", Vector2(d.x + (.02 if deux else .06), d.z)); om.set_shader_parameter("force", .6 if deux else .82); om.render_priority = -5
+	qm.center_offset = Vector3((T.centre as Vector3).x, 0, 0); ombre = Objets.piece(qm, om); ombre.top_level = true; ombre.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF; add_child(ombre)
 	for s: Array in [[son_m, T.moteur, -8., 46.], [son_d, "crisse", -60., 40.], [son_k, T.klaxon, 2., 90.]]: var p: AudioStreamPlayer3D = s[0]; p.unit_size = 5.; p.max_distance = s[3]; p.volume_db = s[2]; p.bus = "Dehors"; p.attenuation_filter_cutoff_hz = 6000.; corps.add_child(p); p.set_meta("nom", s[1])
 	body_entered.connect(_cogne)
 
 static func peindre(m: ShaderMaterial, k: int) -> void: k = posmod(k, PEINTURES.size()); m.set_shader_parameter("peinture", Color(PEINTURES[k])); m.set_shader_parameter("chrome_", BRILLE.get(k, 0.))
 static func halo_neon() -> MeshInstance3D: var q := QuadMesh.new(); q.orientation = PlaneMesh.FACE_Y; q.size = Vector2(4.4, 6.4); var o := ShaderMaterial.new(); o.shader = load("res://objets/neon.gdshader"); return Objets.piece(q, o)
 func equiper(k: String, c: String) -> void:   # le klaxon et les neons suivent celui qui conduit
-	son_k.stop(); son_k.stream = Son.flux("klaxon_" + k if k != "" else str(T.klaxon)); if neon == null and c != "": neon = halo_neon(); corps.add_child(neon); neon.position.y = .05; if genre == "moto": neon.scale = Vector3(.55, 1., .6)
+	son_k.stop(); son_k.stream = Son.flux("klaxon_" + k if k != "" else str(T.klaxon)); if neon == null and c != "": neon = halo_neon(); corps.add_child(neon); neon.position.y = .05; if deux: neon.scale = Vector3(.55, 1., .6)
 	if neon != null: neon.visible = c != ""; if c != "": (neon.material_override as ShaderMaterial).set_shader_parameter("teinte", Color(c))
 static func V(a: Array) -> Vector3: return Vector3(a[0], a[1], a[2])
 func _ready() -> void:
@@ -78,27 +90,39 @@ func _physics_process(dt: float) -> void:
 	if fond and not _eau: _plonger(v)
 	_eau = fond; noyee = fond
 	if fond: linear_velocity *= exp(-dt * 1.7); angular_velocity *= exp(-dt * 2.4); apply_central_force(Vector3.UP * poids * .62); gaz = 0.
-	var vmax: float = T.vmax * (1.45 if turbo > 0. else 1.); turbo = maxf(turbo - dt, 0.); var ang: float = braque * T.braque * lerpf(1., .22, clampf(absf(va) / 15., 0., 1.)); _braq_v = lerpf(_braq_v, ang, 1. - exp(-dt * 9.))
+	var vmax: float = T.vmax * (1.45 if turbo > 0. else 1.); turbo = maxf(turbo - dt, 0.); var ang: float = braque * T.braque * lerpf(1., lerpf(.62, .22, tient), clampf(absf(va) / 15., 0., 1.)); _braq_v = lerpf(_braq_v, ang, 1. - exp(-dt * 9.))
+	var vl_ := v.dot(b.x); angle = rad_to_deg(atan2(vl_, maxf(absf(va), .5))) if v.length() > 3. and va > 0. else 0.; var part := frein_main and v.length() > 4. and pilote() != 0
+	if part and not deux: apply_torque(b.y * mass * braque * 1.5 * clampf(1. - absf(angle) / 40., 0., 1.))
+	if part: tient = move_toward(tient, 0., dt * 5.)   # le frein a main decroche l'arriere ; les gaz l'entretiennent
+	elif absf(angle) > 9. and gaz > .3: tient = move_toward(tient, float(T.get("file", .30)), dt * .9)
+	else: tient = move_toward(tient, 1., dt * (1.6 if absf(angle) < 9. else .9))
+	if tient < .95 and not deux and pilote() != 0: apply_torque(b.y * mass * (clampf(absf(angle) - 45., 0., 30.) * .22 * signf(angle) - angular_velocity.dot(b.y) * .35))   # au-dela de cinquante degres, on evite le tete-a-queue
 	for w: Dictionary in _r:
-		var haut: Vector3 = global_transform * ((w.o as Vector3) + Vector3(0, .22, 0)); var lg: float = .22 + float(infos.rayon) + .10; var q := PhysicsRayQueryParameters3D.create(haut, haut - b.y * lg, 1); q.exclude = [get_rid()]; var h := esp.intersect_ray(q); var avant: float = w.c
+		var haut: Vector3 = global_transform * ((w.o as Vector3) + Vector3(0, .22, 0)); var lg: float = .22 + float(w.r) + .10; var q := PhysicsRayQueryParameters3D.create(haut, haut - b.y * lg, 1); q.exclude = [get_rid()]; var h := esp.intersect_ray(q); var avant: float = w.c
 		w.sol = not h.is_empty(); w.c = lg - .10 - haut.distance_to(h.position) + .10 if w.sol else 0.
 		if not w.sol: continue
 		var nn: Vector3 = h.normal; au_sol += 1; norm += nn; var bras: Vector3 = (h.position as Vector3) - global_position; var vp := v + angular_velocity.cross(bras - b * center_of_mass)
-		var ressort := poids / nr / .10; var fs := maxf(ressort * w.c + (w.c - avant) / dt * poids / nr / 9.8 * 7.5, 0.); fs = minf(fs, poids * 1.6); apply_force(b.y * fs, bras)
-		var av := (b.z.rotated(b.y, _braq_v) if w.avant else b.z).slide(nn).normalized(); var la := nn.cross(av); var charge := fs; var mu: float = 1.35 if not (frein_main and not w.avant) else .55; if jeu.quartier != null and jeu.quartier.zone(h.position) != "route": mu *= .72; sale = minf(sale + dt * absf(va) * .0012, 1.)
+		var fs := maxf(poids / nr * (1. + float(T.get("raide", 1.)) * (float(w.c) - .10) / .10) + (w.c - avant) / dt * poids / nr / 9.8 * 7.5, 0.); fs = minf(fs, poids * 1.6); apply_force(b.y * fs, bras)
+		var av := (b.z.rotated(b.y, _braq_v) if w.avant else b.z).slide(nn).normalized(); var la := nn.cross(av); var charge := fs; var mu: float = 1.35 * float(T.get("mu", 1.)) ; if not w.avant: mu *= lerpf(.36, 1., tient) * (float(T.get("ar", 1.)) if gaz > .7 and absf(va) > 2.5 else 1.)
+		if jeu.quartier != null and jeu.quartier.zone(h.position) != "route": mu *= T.get("hors", .72); sale = minf(sale + dt * absf(va) * .0012, 1.)
 		var vl := vp.dot(la); var fl := clampf(-vl * mass / nr / dt * .32, -charge * mu, charge * mu); if absf(vl) > 1.6: derape = maxf(derape, clampf((absf(vl) - 1.6) / 4., 0., 1.))
 		var ff := 0.; var pousse: float = T.pousse * (1.7 if turbo > 0. else 1.)
-		if pilote() == 0 or frein_main and not w.avant: ff = clampf(-vp.dot(av) * mass / nr / dt * .3, -charge * .8, charge * .8)
+		if pilote() == 0 or frein_main and not w.avant: var fr := .8 if gaz < .3 or pilote() == 0 else .12; ff = clampf(-vp.dot(av) * mass / nr / dt * .3, -charge * fr, charge * fr)
 		elif gaz * va < -.4: ff = -signf(va) * mass / nr * 11.   # on appuie a l'oppose : c'est le frein
 		elif absf(gaz) > .02: ff = gaz * pousse * mass / nr * clampf(1. - absf(va) / (vmax if gaz > 0. else 5.), 0., 1.)
 		else: ff = clampf(-va * mass / nr / dt * .3, -mass / nr * .7, mass / nr * .7)
-		apply_force(la * fl + av * ff, bras + b.y * .16)   # applique un peu plus haut que le sol : la caisse penche sans se coucher
-	if genre == "moto":   # une moto tient debout toute seule et se couche dans le virage
+		apply_force(la * fl + av * ff, bras + b.y * float(T.get("roulis", .16)))   # applique un peu plus haut que le sol : la caisse penche sans se coucher
+	if deux:   # une moto tient debout toute seule et se couche dans le virage
 		var cible := Vector3.UP; if norm.length() > .1: cible = (norm.normalized() + Vector3.UP).normalized()
 		var pen := clampf(va * angular_velocity.y / 9.8, -.75, .75) if pilote() != 0 else .09; _pen = lerpf(_pen, pen, 1. - exp(-dt * 6.)); cible = cible.rotated(b.z, -_pen); var e := b.y.cross(cible); var wz := angular_velocity.dot(b.z); apply_torque(b.z * (e.dot(b.z) * 900. - wz * 90.) * mass / 210.)
-		if au_sol == 0 and pilote() != 0: apply_torque(b.x * (gaz * 160. - angular_velocity.dot(b.x) * 60.) + b.y * (-braque * -60.))   # en l'air, on dose l'assiette
-		if au_sol > 0 and absf(va) > .3: angular_velocity.y = lerpf(angular_velocity.y, va * tan(_braq_v) / 1.35, 1. - exp(-dt * 8.))
-	elif au_sol == 0: apply_torque(b.x * gaz * 260. + b.z * -braque * 220.)
+		if au_sol == 0 and pilote() != 0: apply_torque(mass / 210. * b.x * (gaz * 160. - angular_velocity.dot(b.x) * 60.) + mass / 210. * b.y * (-braque * -60.))   # en l'air, on dose l'assiette
+		var pique := asin(clampf(b.z.y, -1., 1.)) - (asin(clampf(b.z.slide(norm.normalized()).normalized().y, -1., 1.)) if norm.length() > .1 else 0.); var fort: float = T.get("cabre", .8)
+		if cabre and pilote() != 0 and va > 2.5 and (au_sol > 0 or _cab > 0.) and gaz >= -.1: _cab += dt; apply_torque(-b.x * mass * ((minf(.22 + _cab * .34 * fort, 1.35) - pique) * 62. - angular_velocity.dot(-b.x) * 9. + 5.2 * cos(pique)))
+		else: _cab = 0.
+		if pique > 1.12 and _cab > .4: _cab = 0.; jeu.garage.choque.rpc(n, v * .6 + Vector3(0, 1, 0), .5); return   # trop tire : la moto continue sans lui
+		if au_sol > 0 and absf(va) > .3 and tient > .8: angular_velocity.y = lerpf(angular_velocity.y, va * tan(_braq_v) / empatte, 1. - exp(-dt * 8.))
+	elif au_sol == 0: apply_torque((b.x * gaz * 260. + b.z * -braque * 220.) * mass / 820.)
+	en_air = en_air + dt if au_sol == 0 and not fond else 0.
 	renversee = renversee + dt if b.y.y < .35 and v.length() < 1.2 else 0.
 	vitesse = linear_velocity; _av = v
 
@@ -134,19 +158,19 @@ func _process(dt: float) -> void:
 	else: var q := _tampon(); vue = q.t if not q.is_empty() else global_transform
 	corps.global_transform = vue; var va := vitesse.dot(vue.basis.z); var i := 0; var conduit := pilote() != 0
 	for w: Dictionary in _r:
-		w.v = 0. if frein_main and not w.avant else va / float(infos.rayon); w.tour = fmod(float(w.tour) + float(w.v) * dt, TAU); var y: float = clampf(float(w.c) - .10, -.09, .07) if a_moi() else 0.; var r := roues[i]; w.y = lerpf(w.get("y", 0.), y, 1. - exp(-dt * 20.)); i += 1
+		w.v = 0. if frein_main and not w.avant else va / float(w.r); w.tour = fmod(float(w.tour) + float(w.v) * dt, TAU); var y: float = clampf(float(w.c) - .10, -.09, .07) if a_moi() else 0.; var r := roues[i]; w.y = lerpf(w.get("y", 0.), y, 1. - exp(-dt * 20.)); i += 1
 		if fourche != null and w.avant: r.position = (w.o as Vector3) - fourche.position + Vector3(0, w.y, 0); r.basis = Basis(Vector3.RIGHT, w.tour)
 		else: r.position = (w.o as Vector3) + Vector3(0, w.y, 0); r.basis = Basis(Vector3.UP, _braq_v if w.avant else 0.) * Basis(Vector3.RIGHT, w.tour)
-	if fourche != null: fourche.basis = Basis(Vector3(0, .84, -.42).normalized(), _braq_v)
+	if fourche != null: fourche.basis = Basis(V(infos.get("axe", [0, .84, -.42])).normalized(), _braq_v)
 	if volant != null: volant.rotation.z = -_braq_v * 3.6
 	_ombre(); regime = lerpf(regime, clampf(absf(va) / (float(T.vmax) * .62), 0., 1.) * .75 + absf(gaz) * .30 if conduit else 0., 1. - exp(-dt * (4. if gaz != 0. else 2.))); var tourne := conduit and not noyee and is_inside_tree()
-	_boucle(son_m, tourne, -12. + 9. * regime, .72 + regime * 1.15); _boucle(son_d, derape > .05 and absf(va) + derape > .5 and not noyee, linear_to_db(clampf(derape, .02, 1.)) - 7., .9 + derape * .2); alarme = maxf(alarme - dt, 0.); _boucle(son_k, klaxon or alarme > 0. and fmod(alarme, .6) < .3, 0., 1.)
+	_boucle(son_m, tourne, -12. + 9. * regime, (.72 + regime * 1.15) * float(T.get("ton", 1.))); _boucle(son_d, derape > .05 and absf(va) + derape > .5 and not noyee, linear_to_db(clampf(derape, .02, 1.)) - 7., .9 + derape * .2); alarme = maxf(alarme - dt, 0.); _boucle(son_k, klaxon or alarme > 0. and fmod(alarme, .6) < .3, 0., 1.)
 	_cl = fmod(_cl + dt, .74); var cg := 1. if conduit and absf(_braq_v) > .16 and absf(va) < 9. and _cl < .37 else 0.; if renversee > .5 or noyee or alarme > 0.: cg = 1. if _cl < .37 else 0.; mat.set_shader_parameter("cligne", Vector2(cg, cg))
 	else: mat.set_shader_parameter("cligne", Vector2(cg if _braq_v > 0. else 0., cg if _braq_v < 0. else 0.))
 	_stop = lerpf(_stop, 1. if conduit and (gaz * va < -.4 or frein_main) else 0., 1. - exp(-dt * 18.)); mat.set_shader_parameter("feux", 1. if phares and conduit else 0.); mat.set_shader_parameter("stop_", _stop); mat.set_shader_parameter("sale", sale)
 	_fum -= dt
 	if _fum < 0. and jeu.fumee != null:
-		_fum = .05; var b := vue.basis; var pot := vue * (Vector3(-.45, .27, -2.) if genre == "voiture" else Vector3(-.19, .36, -1.02))
+		_fum = .05; var b := vue.basis; var lp: Array = infos.get("pots", [[-.19, .36, -1.02]] if deux else [[-.45, .27, -2.]]); var pot := vue * V(lp.pick_random())
 		if tourne and (randf() < .12 + absf(gaz) * .5): jeu.fumee.souffler(pot, b.z * -.7 + vitesse * .3 + Vector3(0, .12, 0), .05, .9, .16)
 		if turbo > 0. and tourne: jeu.fumee.souffler(pot, b.z * -2.4 + vitesse * .6, .10, .5, .5)
 		if derape > .25: for k in 2: jeu.fumee.souffler(vue * (_r[-1 - k].o as Vector3) - Vector3(0, .25, 0), vitesse * .15 + Vector3(randf() - .5, .3, randf() - .5), .16, 1.3, .30 * derape)
@@ -166,16 +190,18 @@ func _boucle(p: AudioStreamPlayer3D, joue: bool, db: float, ton: float) -> void:
 func siege(k: int) -> Transform3D: return vue * Transform3D(Basis(), T.places[k])
 func assise_de(g: Marcheur, k: int) -> Transform3D:   # les larges s'assoient un peu plus en arriere, au fond du siege
 	var s := siege(k); s.origin -= vue.basis.z * clampf(g.epais - .30, -.06, .10); return s
-func pieds(k: int, g: Marcheur) -> Transform3D: var s: Vector3 = T.places[k]; return vue * Transform3D(Basis(), Vector3(s.x, float(T.plancher) + (.07 if genre == "moto" and k > 0 else 0.), s.z - clampf(g.epais - .30, -.06, .10)))
+func a_cheval(k: int) -> bool: return T.ecarte > 0. and k < int(T.get("selle", 9))   # une jambe de chaque cote
+func ecart(k: int) -> float: return T.ecarte if a_cheval(k) else 0.
+func pieds(k: int, g: Marcheur) -> Transform3D: var s: Vector3 = T.places[k]; return vue * Transform3D(Basis(), Vector3(s.x, float((T.get("sols", {}) as Dictionary).get(k, T.plancher)) + (.07 if k > 0 and a_cheval(k) else 0.), s.z + (float(T.get("pz", 0.)) if k == 0 else 0.) - clampf(g.epais - .30, -.06, .10)))
 func tenir(p: Perso, k: int) -> void:   # les mains du conducteur suivent le volant ou le guidon ; a l'arriere d'une moto, on s'accroche
 	var b := vue.basis; var loin := 0.
 	for c: String in ["G", "D"]:
 		if p.tenu[c]: continue
 		var s := 1. if c == "G" else -1.
-		if k == 0 and genre == "voiture":
-			var w := volant.global_transform; var a := s * .95; var u := (w.basis * Vector3(sin(a), cos(a), 0)).normalized(); p._main(c, w.origin + u * .168, (b.z * .8 + b.y * .45).normalized(), -u, .92)
-		elif k == 0: var o := fourche.global_transform * Vector3(s * .315, .145, -.145); p._main(c, o + b.y * .022, (b.z - b.y * .35).normalized(), -b.y, .95)
-		elif genre == "moto": p._main(c, siege(0) * Vector3(s * .20, .16, .02), b.z, -b.x * s, .55)
+		if k == 0 and volant != null:
+			var w := volant.global_transform; var a := s * .95; var u := (w.basis * Vector3(sin(a), cos(a), 0)).normalized(); p._main(c, w.origin + u * float(T.get("main", .168)), (b.z * .8 + b.y * .45).normalized(), -u, .92)
+		elif k == 0: var m: Array = infos.get("mains", [.315, .145, -.145]); var o := fourche.global_transform * Vector3(s * float(m[0]), m[1], m[2]); p._main(c, o + b.y * .022, (b.z - b.y * .35).normalized(), -b.y, .95)
+		elif a_cheval(k): p._main(c, siege(0) * Vector3(s * .20, .16, .02), b.z, -b.x * s, .55)
 		if p.buts[c] != null: var e := p.monde(p.P[p.N["bras" + c]]).distance_to(p.buts[c].pos); loin = maxf(loin, e / ((p.la + p.lb) * p.ech))
-		elif k == 1 and s < 0.: p._main(c, vue * Vector3(-.78, .885, -.12), (b.z - b.x * .3).normalized(), -b.y, .15)
+		elif k == 1 and s < 0. and T.has("porte"): p._main(c, vue * (T.porte as Vector3), (b.z - b.x * .3).normalized(), -b.y, .15)
 	p.incline = clampf(p.incline + (loin - .90) * .12, -.12, .75) if loin > 0. else move_toward(p.incline, 0., .02)   # le buste avance jusqu'a ce que les bras suffisent

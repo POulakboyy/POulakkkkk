@@ -13,6 +13,7 @@ func _ready() -> void:
 	for q: String in o.quoi.split(","):
 		var t := Time.get_ticks_msec()
 		if q.begins_with("m_"): await _menu(q.substr(2))
+		elif q.begins_with("y_"): await _parc(q)
 		else: await call("_" + q)
 		print(q, " ", (Time.get_ticks_msec() - t) / 1000, " s")
 	get_tree().quit()
@@ -187,6 +188,9 @@ func _vie() -> void:   # ce qui vit dehors : les canards, les voisins, les frite
 	if "z_course" in _garde:
 		var v: Vehicule = await _engin(0, Vector3(-18, .1, 20.2), PI / 2); P.hud.visible = true; J.joueur.visible = true; J.course.demander("lancer"); await att(6.); await photo("z_course")
 func _engin(i: int, ou: Vector3, cap: float) -> Vehicule: var v := J.garage.engins[i]; v.placer(Transform3D(Basis(Vector3.UP, cap), ou)); J.garage.demander("monter", i, 0); await att(.8); return v
+func _parc(n: String) -> void:   # y_<genre> : de trois quarts, de dos, au guidon
+	var g := n.substr(2); J.garage._refaire(0, g); await att(.3); var v: Vehicule = await _engin(0, Vector3(3, .1, 18.6), PI / 2); await att(1.2); P.hud.visible = false; var c := Camera3D.new(); c.fov = 44.; c.far = 900.; add_child(c); c.make_current(); var x := v.vue; var l: float = (v.T.demi as Vector3).z; var h: float = (v.T.centre as Vector3).y
+	for k: Array in [["a", Vector3(-1.2 - l * .75, h + .75, 1.2 + l * 1.35), Vector3(0, h + .15, 0)], ["c", Vector3(2.3 + l * 1.1, h + .45, .1), Vector3(0, h + .15, 0)], ["d", Vector3(1.1 + l * .7, h + 1., -1.2 - l * 1.2), Vector3(0, h + .15, 0)]]: c.look_at_from_position(x * (k[1] as Vector3), x * (k[2] as Vector3)); await att(.15); await photo(n + "_" + k[0])
 func _voiture() -> void:   # de trois quarts avant, au volant, et en vraie conduite
 	var v: Vehicule = await _engin(0, Vector3(3, .1, 18.6), PI / 2); await att(1.2); await photo("v_suite"); P.hud.visible = false; var c := Camera3D.new(); c.fov = 46.; c.far = 900.; add_child(c); c.make_current(); var x := v.vue
 	for k: Array in [["v_avant", Vector3(-2.7, 1.55, 4.4), Vector3(0, .62, .2)], ["v_arriere", Vector3(2.9, 1.7, -4.4), Vector3(0, .62, -.2)], ["v_cote", Vector3(5., 1.1, .1), Vector3(0, .65, 0)], ["v_phares", Vector3(-4.2, 2.6, -5.5), Vector3(0, .2, 6)], ["v_volant", Vector3(-.95, 1.75, 1.75), Vector3(.25, .95, -.05)]]: c.look_at_from_position(x * (k[1] as Vector3), x * (k[2] as Vector3)); await att(.15); await photo(k[0])

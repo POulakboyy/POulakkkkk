@@ -21,6 +21,12 @@ const ENGINS := [   # genre, valeur, nom, prix, phrase
 	["klaxon", "canard", "Klaxon canard", 200, "Coin coin."], ["klaxon", "vache", "Klaxon vache", 250, "Pour les grands espaces."], ["klaxon", "mexicain", "Klaxon mexicain", 400, "Les voisins adorent. Les voisins mentent."], ["klaxon", "camion", "Klaxon de camion", 500, "Trente-huit tonnes dans une décapotable."], ["klaxon", "sirene", "Sirène", 600, "Personne ne se pousse, mais on peut rêver."],
 	["neon", "27c7ff", "Néons bleus", 700, "Sous la caisse, comme il se doit."], ["neon", "ff2e6e", "Néons roses", 700, "Sous la caisse, comme il se doit."], ["neon", "5dff4a", "Néons verts", 700, "On te verra venir."],
 	["peinture", 8, "Peinture chromée", 1800, "Pour se recoiffer dedans."], ["peinture", 9, "Peinture or", 2500, "La discrétion n'est pas en stock."], ["peinture", 10, "Peinture rose bonbon", 900, "Ça va plus vite, c'est prouvé."], ["peinture", 11, "Peinture violet nuit", 900, "Change avec la lumière."]]
+const MODELES := {   # genre : prix, phrase. Les quatre premiers sont offerts
+	"voiture": [0, "Quatre places, le vent, et la capote en option."], "moto": [0, "Pour arriver avant les autres."], "bulle": [0, "Trois cent quarante kilos, clé comprise."], "scooter": [0, "Se gare n'importe où. Vraiment n'importe où."],
+	"sidecar": [1200, "Un ami à côté, un ami derrière, zéro discrétion."], "combi": [1500, "Six places. Le trajet est la soirée."], "jeep": [1800, "La pelouse est une route comme une autre."], "chopper": [2200, "Les bras en l'air, tout le trajet."],
+	"muscle": [2800, "Tourne surtout de l'arrière."], "sportive": [3200, "Zéro à regret en trois secondes."], "coin": [4500, "Phares escamotables. Budget aussi."]}
+static func a_moi(g: String) -> bool: return MODELES.has(g) and (MODELES[g][0] == 0 or possede("modele:" + g))
+static func au_choix(i: int) -> String: var g: String = MODELES.keys()[clampi(i, 0, MODELES.size() - 1)]; return g if a_moi(g) else "voiture"   # l'engin avec lequel on arrive chez les autres
 const MAX := 40
 static func stock(k: String) -> int: return int(Carnet.d.meubles.get(k, 0))
 static func ajouter(k: String, n: int) -> void: Carnet.d.meubles[k] = maxi(stock(k) + n, 0); Carnet.ecrire()

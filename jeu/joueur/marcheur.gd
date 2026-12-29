@@ -110,8 +110,8 @@ func _au_tapis(_dt: float) -> void:
 
 func monter(v: Vehicule, k: int) -> void:
 	if siege != null: lever_si_assis()
-	if monture == null: Son.bruit("portiere" if v.genre == "voiture" else "tissu", v.siege(k).origin, .7)
-	monture = v; place = k; forme.disabled = true; collision_layer = 0; dans_eau = false; p.ecarte = v.T.ecarte; p.pente = Callable(); velocity = Vector3.ZERO; p._rendre()
+	if monture == null: Son.bruit("tissu" if v.a_cheval(k) else "portiere", v.siege(k).origin, .7)
+	monture = v; place = k; forme.disabled = true; collision_layer = 0; dans_eau = false; p.ecarte = v.ecart(k); p.pente = Callable(); velocity = Vector3.ZERO; p._rendre()
 func demonter(ejecte := false) -> void:   # du cote de sa place d'abord, puis la ou il y a de l'espace
 	var v := monture; if v == null: return
 	var k := place; monture = null; place = 0; p.assise = null; p.ecarte = 0.; p.incline = 0.; p.pente = sol_sous; collision_layer = 2; p._rendre(); forme.disabled = false; var b := v.vue.basis; cap = atan2(b.z.x, b.z.z); var s := v.siege(k).origin; p.global_rotation = Vector3(0, cap, 0)
@@ -120,7 +120,7 @@ func demonter(ejecte := false) -> void:   # du cote de sa place d'abord, puis la
 	for d: Vector3 in [b.x * c * l, b.x * -c * l, b.z * -2.6, b.z * 2.8]:
 		var q := v.vue.origin + b.z * (v.T.places[k] as Vector3).z * (1. if absf(d.dot(b.x)) > .1 else 0.) + d; var r := PhysicsRayQueryParameters3D.create(q + Vector3(0, 1.3, 0), q - Vector3(0, 2., 0), 1); r.exclude = [v.get_rid()]; var h := esp.intersect_ray(r); if h.is_empty(): continue
 		var f := PhysicsShapeQueryParameters3D.new(); f.shape = forme.shape; f.transform = Transform3D(Basis(), (h.position as Vector3) + Vector3(0, .06, 0) + forme.position); f.collision_mask = 1; f.exclude = [get_rid(), v.get_rid()]; if esp.intersect_shape(f, 1).is_empty(): ou = (h.position as Vector3) + Vector3(0, .03, 0); break
-	global_position = ou; velocity = v.vitesse * .8; Son.bruit("portiere" if v.genre == "voiture" else "tissu", s, .6); reset_physics_interpolation(); if v.vitesse.length() > 4.5: p.tomber(v.vitesse + Vector3(0, 1.4, 0), v.vitesse.cross(Vector3.UP) * -.6)
+	global_position = ou; velocity = v.vitesse * .8; Son.bruit("tissu" if v.a_cheval(k) else "portiere", s, .6); reset_physics_interpolation(); if v.vitesse.length() > 4.5: p.tomber(v.vitesse + Vector3(0, 1.4, 0), v.vitesse.cross(Vector3.UP) * -.6)
 func _en_selle() -> void: velocity = Vector3.ZERO; global_position = monture.siege(place).origin; p.vitesse = Vector3.ZERO; p.au_sol = true
 func _assis() -> void: velocity = Vector3.ZERO; p.vitesse = Vector3.ZERO; p.au_sol = true
 func asseoir(s: Transform3D) -> void: quitter_engin(); siege = s; p.assise = s; cap = s.basis.get_euler().y; forme.disabled = true; global_position = Vector3(s.origin.x, 0.0, s.origin.z)
