@@ -158,7 +158,7 @@ func _process(_dt: float) -> void:
 	var j := jeu.joueur; if j == null: return
 	if trajet > 0 and engins[trajet - 1].pilote() != Reseau.moi() and _parti: trajet = 0
 	elif trajet > 0 and j.monture != null and _arrive(j.monture): trajet = 0; arrive.rpc()
-	if trajet > 0 and not _parti and engins[trajet - 1].pilote() == Reseau.moi(): _parti = true; Reseau.ici.dit.emit("%s habite à %s de route. Suis les flèches." % [Reseau.nom(1), jeu.voyage.monde.distance_dite(Voyage.carte(j.global_position))])
+	if trajet > 0 and not _parti and engins[trajet - 1].pilote() == Reseau.moi(): _parti = true; jeu.guide.vers(Monde.PORTAIL, "Chez %s" % Reseau.nom(1)); Reseau.ici.dit.emit("%s habite à %s de route. Suis les pancartes." % [Reseau.nom(1), jeu.voyage.monde.distance_dite(Voyage.carte(j.global_position))])
 	if j.monture != null and j.p.chute != null: demander("descendre", j.monture.n)
 
 func offres(q: Vector3) -> Array:
@@ -189,4 +189,4 @@ func conduire(j: Joueur) -> Array:   # au volant ou passager : ce qu'on peut fai
 		elif jeu.course.inscrit() and not jeu.course.e.fini: l.append(["choix3", "Abandonner la course", jeu.course.demander.bind("abandon")])
 		elif trajet > 0: l.append(["choix3", "Arriver tout de suite", sauter_trajet])
 		elif v.turbo <= 0. and v.vitesse.length() < 1.5 and minf(Vector2(v.vue.origin.x + 31.1, v.vue.origin.z - 31.).length(), Vector2(v.vue.origin.x + 24.9, v.vue.origin.z - 31.).length()) < 4.2: l.append(["choix3", "Super plein, %d jetons" % PLEIN, func() -> void: if Catalogue.payer(PLEIN): demander("plein", v.n)])
-	return l
+	l.append(["carte", "La carte", func() -> void: pass]); return l

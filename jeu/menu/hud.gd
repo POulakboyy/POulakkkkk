@@ -3,8 +3,8 @@ class_name Hud extends CanvasLayer
 var _eau := ColorRect.new(); var jeu: Jeu; var bulle := Control.new(); var mot := Control.new(); var _a := 0.0; var _q := Vector2.ZERO; var _l: Array = []; var _m := 0.0; var _duree := 13.0; var actif := false; var _dits: Array = []; var _gain := 0; var _gt := -1.0; var _pieces: Array = []; var _jetons := -1.0; var _reste := 0.0; var _cle := ""; var _pan := 0.0; var _panneau := {}
 const CREME := Color(1., .95, .84); const AMBRE := Color(1., .74, .34)
 func _init(j: Jeu) -> void:
-	jeu = j; layer = 5; _eau.set_anchors_preset(Control.PRESET_FULL_RECT); _eau.mouse_filter = Control.MOUSE_FILTER_IGNORE; var me := ShaderMaterial.new(); me.shader = load("res://menu/gouttes.gdshader"); _eau.material = me; _eau.visible = false; add_child(_eau); bulle.set_anchors_preset(Control.PRESET_FULL_RECT); bulle.mouse_filter = Control.MOUSE_FILTER_IGNORE; bulle.draw.connect(_dessine); add_child(bulle); mot.mouse_filter = Control.MOUSE_FILTER_IGNORE; mot.draw.connect(_papier); add_child(mot); add_child(Roue.new(j)); jeu.hud_touche = _touche; jeu.gagne.connect(_fete)
-var _defi_a := 0.
+	jeu = j; layer = 5; _eau.set_anchors_preset(Control.PRESET_FULL_RECT); _eau.mouse_filter = Control.MOUSE_FILTER_IGNORE; var me := ShaderMaterial.new(); me.shader = load("res://menu/gouttes.gdshader"); _eau.material = me; _eau.visible = false; add_child(_eau); bulle.set_anchors_preset(Control.PRESET_FULL_RECT); bulle.mouse_filter = Control.MOUSE_FILTER_IGNORE; bulle.draw.connect(_dessine); add_child(bulle); mot.mouse_filter = Control.MOUSE_FILTER_IGNORE; mot.draw.connect(_papier); add_child(mot); bord = Bord.new(self); add_child(bord); add_child(Roue.new(j)); carte = Carte.new(self); add_child(carte); jeu.hud_touche = _touche; jeu.gagne.connect(_fete)
+var _defi_a := 0.; var bord: Bord; var carte: Carte
 func dire(t: String) -> void: _dits.append([t, 5.5 + t.length() * .03, 0.]); if _dits.size() > 3: _dits.pop_front()
 func _ech() -> float: return bulle.size.y / 1080. * Reglages.TEXTES[Reglages.d.textes]
 static func large_touche(k: String, e: float) -> float: return Manette.large(k, e) if k.begins_with("@") else maxf(46. * e, large(k, 25 * e) + 26 * e)
@@ -101,7 +101,12 @@ func _verdict(e: float) -> void:   # un coup de tampon
 	bulle.draw_string(Platine.police(f), Vector2(-l * .5, 35 * e), m, HORIZONTAL_ALIGNMENT_CENTER, l, maxi(int(104 * e), 1), c); bulle.draw_set_transform(Vector2.ZERO)
 	var qui := Table.nom_de(v.qui); var par := "la maison" if v.par == 0 else Table.nom_de(v.par); var n: int = v.n; var moi := Reseau.moi(); var d := "Tu trichais. Tu verses %d jetons à %s." % [n, par] if v.g and v.qui == moi and n > 0 else "%s trichait. %d jetons pour toi." % [qui, n] if v.g and v.par == moi and n > 0 else "Tu lui dois %d jetons." % n if not v.g and v.par == moi and n > 0 else "%s trichait. %d jetons pour %s." % [qui, n, par] if v.g and n > 0 else "%s trichait." % qui if v.g else "%s n'avait rien fait. %s lui doit %d jetons." % [qui, par, n] if n > 0 else "%s n'avait rien fait." % qui
 	ecrit(o + Vector2(0, h * .5 + 54 * e), d, 33 * e, Color(CREME, a), .5)
+var _calme := 0.   # au volant, l'aide s'efface d'elle-meme : la route d'abord
 func _offres(e: float) -> void:
+	if jeu.joueur.monture != null:
+		var f := e * .84; var a := _a * clampf(2.2 - _calme * .4, 0., 1.); if a < .02 or carte.ouverte: return
+		for i in _l.size(): signe(Vector2(34 * e - (1. - a) * 60 * e, bulle.size.y - (84 + (_l.size() - 1 - i) * 47) * e).round(), _l[i][0], _l[i][1], f, a)
+		return
 	var l := 0.; for x: Array in _l: l = maxf(l, large_signe(x[0], x[1], e))
 	for i in _l.size(): signe((_q + Vector2(-l * .5, (i - (_l.size() - 1) * .5) * 55 * e - 23 * e + (1. - _a) * 9 * e)).round(), _l[i][0], _l[i][1], e, _a)
 const BANDES: Array[Color] = [Color(.46, .10, .09), Color(.10, .22, .36), Color(.11, .30, .20), Color(.36, .20, .08), Color(.28, .12, .30), Color(.12, .11, .12)]
@@ -209,7 +214,7 @@ func texte_aide() -> String:
 	if Manette.active: return "%s  marcher     %s  courir\n%s  sauter     %s  utiliser\n%s  frapper, boire, fumer\n%s  bousculer     %s  gifler\n%s  réactions et danses\n%s  danser     %s  se lever, tomber\n%s  revoir ce mot" % [Manette.mot("@s0h"), t.call("courir"), t.call("sauter"), t.call("utiliser"), t.call("agir"), t.call("pousser"), t.call("gifler"), t.call("roue"), t.call("danser"), t.call("tomber"), t.call("aide")]
 	var l := "%s%s%s%s  marcher\n%s  courir     %s  sauter\n%s  utiliser     %s  se lever, tomber\n" % [t.call("avancer"), t.call("gauche"), t.call("reculer"), t.call("droite"), t.call("courir"), t.call("sauter"), t.call("utiliser"), t.call("tomber")]
 	if Reglages.d.tabac: l += "%s  cigarette     %s  cigare\n" % [t.call("fumer"), t.call("cigare")]
-	l += "clic  boire, frapper\nclic droit  bousculer\n%s  gifler     %s  poser l'arme\n%s  réactions, danses\n" % [t.call("gifler"), t.call("ranger"), t.call("roue")]
+	l += "clic  boire, frapper\nclic droit  bousculer\n%s  gifler     %s  poser l'arme\n%s  réactions, danses\n%s  la carte des environs\n" % [t.call("gifler"), t.call("ranger"), t.call("roue"), t.call("carte")]
 	if Reseau.ici != null and Reseau.ici.en_ligne: l += "%s  micro     code  %s" % [t.call("parler"), "caché" if Reglages.d.direct else Reseau.joli(Reseau.ici.code)]
 	else: l += "%s  revoir ce mot" % t.call("aide")
 	return l
@@ -223,7 +228,8 @@ func _process(dt: float) -> void:
 	if l.is_empty() and actif and jeu.mode == null and jeu.a_table == null and jeu.invite != "": l = [[Jeu.touche("utiliser"), jeu.invite]]
 	var on := not l.is_empty(); _a = move_toward(_a, 1. if on else 0., dt * 7.); var c := get_viewport().get_camera_3d()
 	if on:
-		if str(l) != _cle: _cle = str(l); _l = l; _a = minf(_a, .3)
+		if str(l) != _cle: _cle = str(l); _l = l; _a = minf(_a, .3); _calme = 0.
+		_calme = _calme + dt if jeu.joueur.monture != null and jeu.joueur.monture.vitesse.length() > 3. else maxf(_calme - dt * 6., 0.)
 		var but := Vector2(bulle.size.x * .5, bulle.size.y * .86)
 		if jeu.invite_ou != Vector3.INF and c != null and not c.is_position_behind(jeu.invite_ou): but = c.unproject_position(jeu.invite_ou).clamp(bulle.size * Vector2(.18, .12), bulle.size * Vector2(.82, .86))
 		var j := jeu.joueur; var dos := c.unproject_position(j.global_position + Vector3(0, j.taille * .6, 0)) if c != null and j.siege == null else Vector2(-1e4, 0); var la := 0.; for x: Array in _l: la = maxf(la, large(x[1], 30 * _ech()) + 58 * _ech())

@@ -41,6 +41,8 @@ func _pause() -> void:
 func _input(e: InputEvent) -> void:
 	if e is InputEventKey and e.pressed and not e.echo and e.keycode == KEY_F3: Reglages.d.ips = 0 if Reglages.d.ips else 1; Reglages.ecrire()
 	Manette.vu(e); if e is InputEventJoypadButton and e.pressed and Input.mouse_mode == Input.MOUSE_MODE_VISIBLE and en_jeu: Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+	if en_jeu and hud.carte.ouverte: return
+	if en_jeu and e.is_action_pressed("carte") and not (Manette.active and (jeu.armes.moi() >= 0 or jeu.mode != null)): hud.carte.basculer(); get_viewport().set_input_as_handled(); return
 	if en_jeu and e.is_action_pressed("pause"): _pause(); get_viewport().set_input_as_handled()
 	elif en_jeu and e is InputEventMouseButton and e.pressed and Input.mouse_mode != Input.MOUSE_MODE_CAPTURED: Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 func _notification(q: int) -> void: if q == NOTIFICATION_APPLICATION_FOCUS_OUT and en_jeu and not o.has("sans-auto"): _pause()

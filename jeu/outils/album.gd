@@ -274,3 +274,14 @@ func _balade() -> void:   # la camera d un joueur, partout et dans tous les sens
 func _loin() -> void:   # la vallee vue de la terrasse, sans personnage : --quoi=loin
 	P.hud.visible = false; J.renvoyer_les_habitues(); J.joueur.p.visible = false; var i := 0
 	for v: Array in [[Vector3(0, 1.7, -16.6), Vector3(-12, -4, -60)], [Vector3(-6, 1.7, -16.6), Vector3(-30, -22, -60)], [Vector3(84, 1.7, 30), Vector3(150, -14, 20)], [Vector3(6, 1.9, -14.), Vector3(60, -12, -90)]]: _cam(v[0], v[1], 58.); await photo("loin_%d" % i); i += 1
+
+func _volant() -> void:   # au volant : compteur, copilote, pancartes, carte
+	Carnet.d.km = 127.6; var g := J.garage; var v := g.engins[0]; var m: Monde = J.voyage.monde
+	g.teleporte.rpc(0, Transform3D(Basis(Vector3.UP, PI / 2), Vector3(20, .1, 20.2))); await att(.3); J.joueur.aller(Transform3D(Basis(), Vector3(20, .02, 22.6))); g.demander("monter", 0, 0); await att(.6)
+	J.guide.vers(J.voyage.maisons[6][1] + Vector3(14, 0, 18.5), "Chez Simone"); await att(.5); print("virages ", J.guide.virages.size(), " pancartes ", J.guide._plantes.size(), " long ", J.guide.long[-1]); Input.action_press("avancer"); await att(2.2); await photo("bord_1"); Input.action_release("avancer")
+	P.hud.carte.basculer(); await att(1.); P.hud.carte.vise = 7; await photo("bord_carte"); P.hud.carte.fermer(); await att(.5)
+	J.guide.vers(Vector3(Monde.LX[3], -66., Monde.LZ[2]), "La ville"); await att(.3)
+	for w: Dictionary in J.guide.virages: print("  virage ", w)
+	for x in [1, 2]:
+		if J.guide.virages.size() <= x: break
+		var d: float = J.guide.virages[x].d - 31.; var a: Vector3 = J.guide._a(d); var b: Vector3 = J.guide._a(d + 3.); g.teleporte.rpc(0, Transform3D(Basis(Vector3.UP, atan2(b.x - a.x, b.z - a.z)), Voyage.ici(a) + Vector3(0, .2, 0))); J.joueur.lacet = atan2(b.x - a.x, b.z - a.z) + PI; await att(1.2); await photo("bord_v%d" % x)
