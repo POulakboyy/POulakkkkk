@@ -2,7 +2,7 @@ class_name Jeu extends Node3D
 ## La soiree : assemble la villa, l'eau, les potes, les objets, et ce qu'on peut y faire.
 const POTES := {"ours": {"role": "bar", "ou": Vector3(-6.55, 0, .9), "cap": PI / 2}, "cochon": {"role": "canape", "siege": 8, "fume": "cigare"}, "chat": {"role": "poker", "siege": 1, "fume": "cigarette", "verre": true}, "lapin": {"role": "balade", "ou": Vector3(-1.6, 0, 1.2), "cap": 2.4, "chemin": [Vector3(-2.3, 0, 3.7), Vector3(-1.2, 0, 3.6), Vector3(2.6, 0, -4.4), Vector3(3.2, 0, -.6), Vector3(-2.6, 0, .4)]}, "canard": {"role": "nage", "ou": Vector3(2.4, -.4, -11.2), "cap": 0., "chemin": [Vector3(3.6, 0, -10.2), Vector3(3.4, 0, -12.6), Vector3(-1., 0, -12.8), Vector3(-3.4, 0, -11.6), Vector3(-.6, 0, -10.1)]}}
 var decor: Decor; var eau: Eau; var fumee: Fumee; var billard: Billard; var joueur: Joueur; var mains: Mains; var boule: Boule; var potes: Array[Pote] = []; var gens: Array[Marcheur] = []; var sieges: Array[Transform3D] = []; var ballons: Array[RigidBody3D] = []; var queue: Node3D
-var quartier: Quartier; var garage: Garage; var trafic: Trafic; var course: Course; var canards: Canards; var friterie: Friterie; var artifice: Artifice; var voyage: Voyage; var guide: Guide; var invites := {}; var tables: Array[Table] = []; var stands: Array[Stand] = []; var radios: Array[Radio] = []; var mode: Stand = null; var maison: Maison; var a_table: Table = null; var souris := Vector2.ZERO; var porte := 0; var armes: Armes; var defis: Defis; var souvenirs: Souvenirs; var triche: Triche; var figures: Figures; var acrobaties: Acrobaties; var livraison: Livraison; var oeufs: Oeufs; var rallye: Rallye
+var quartier: Quartier; var garage: Garage; var trafic: Trafic; var course: Course; var canards: Canards; var friterie: Friterie; var artifice: Artifice; var voyage: Voyage; var guide: Guide; var invites := {}; var tables: Array[Table] = []; var stands: Array[Stand] = []; var radios: Array[Radio] = []; var mode: Stand = null; var maison: Maison; var a_table: Table = null; var souris := Vector2.ZERO; var porte := 0; var armes: Armes; var defis: Defis; var souvenirs: Souvenirs; var triche: Triche; var figures: Figures; var acrobaties: Acrobaties; var livraison: Livraison; var oeufs: Oeufs; var rallye: Rallye; var tele: Tele
 var invite := ""; var invite_ou := Vector3.INF; var tir := 0.0; var au_billard := false; var angle := 0.0; var recharge := 0.0; var son: Node = null; var ligne: MeshInstance3D; var _sillage := 0.0; var ombre_max := 24
 
 static func touches() -> void:
@@ -47,7 +47,7 @@ func monter() -> void:   # le lourd, une seule fois
 	for q: Vector2 in [Vector2(6.70, 2.53), Vector2(6.03, 1.91), Vector2(4.57, 1.91), Vector2(3.90, 2.53)]: _siege(q.x, -q.y, .77, atan2(5.3 - q.x, 3.1 - q.y))   # tabourets du blackjack
 	tables.append(Table.new(self, "Poker", Vector3(1., .764, 1.7), Vector2(.98, .56), [0, 1, 2, 3, 4, 5], ["Le Seau", "Dés menteurs", "Poker"])); tables.append(Table.new(self, "Blackjack", Vector3(5.3, .864, 3.1), Vector2(.96, .82), [14, 15, 16, 17], ["Blackjack"], true))
 	for t in tables: add_child(t)
-	stands.assign([Billard8.new(self, billard), Flechettes.new(self), Pong.new(self), Petard.new(self), Bar.new(self), Maison.new(self), Boutique.new(self), Course.new(self), Petanque.new(self)]); maison = stands[5]; course = stands[7]; boule = Boule.new(self); add_child(boule); radios.assign([Radio.new(self, "Jukebox", Vector3(-7.6, 1.5, 3.2), false), Radio.new(self, "Enceinte", Vector3(-6.1, .0, -7.9), true)])
+	stands.assign([Billard8.new(self, billard), Flechettes.new(self), Pong.new(self), Petard.new(self), Bar.new(self), Maison.new(self), Boutique.new(self), Course.new(self), Petanque.new(self), Tele.new(self)]); tele = stands[9]; maison = stands[5]; course = stands[7]; boule = Boule.new(self); add_child(boule); radios.assign([Radio.new(self, "Jukebox", Vector3(-7.6, 1.5, 3.2), false), Radio.new(self, "Enceinte", Vector3(-6.1, .0, -7.9), true)])
 	for s: Node in stands + radios: add_child(s)
 	armes = Armes.new(self); add_child(armes); triche = Triche.new(self); add_child(triche); defis = Defis.new(self); add_child(defis); add_child(Personnel.new(self)); souvenirs = Souvenirs.new(self); add_child(souvenirs)
 	queue = Objets.queue(); add_child(queue); queue.visible = false; ligne = Objets.piece(BoxMesh.new(), Objets.matiere("vivant", {"teinte": Color("fff6df"), "emission": .8})); ligne.visible = false; add_child(ligne)
@@ -119,7 +119,7 @@ func partir(id: int, silencieux := false) -> void:
 func table_partie(id: int) -> void:
 	for s in stands: s.sortie(id)
 	for r in radios: r.lacher(id)
-	armes.lacher(id); garage.parti(id); defis.parti(id)
+	tele.parti(id); armes.lacher(id); garage.parti(id); defis.parti(id)
 	for i in _balle_a.size(): if _balle_a[i] == id: prend_balle.rpc(i)
 func etat_complet() -> Dictionary:
 	var m := {"balles": ballons.map(func(b: RigidBody3D) -> Vector3: return Voyage.carte(b.global_position))}
@@ -242,7 +242,7 @@ func _choisir(dt: float) -> void:
 		return
 	if mode != null:   # la touche qui ferme un jeu ne sert pas deux fois
 		souris += Input.get_vector("vue_gauche", "vue_droite", "vue_haut", "vue_bas") * dt * 520.; var m0 := mode; mode.jouer(dt)
-		if mode != null and m0 != maison: _communes(true)
+		if mode != null and m0 != maison and m0 != tele: _communes(true)
 		return
 	if a_table != null: _communes(false); return
 	var q := j.global_position; var av := j.p.global_basis.orthonormalized().z; var l: Array = []
@@ -259,6 +259,7 @@ func _choisir(dt: float) -> void:
 			var x := garage.offres(q); if not x.is_empty(): l.append(x)
 		else: _offres_ici(q, l, av)
 	var ob := Bar.ici.service(q) if Voyage.k == 0 else []; if not ob.is_empty(): l.append(ob)
+	if j.siege != null: var ot: Array = tele.offres(q); if not ot.is_empty(): l.append(ot)
 	if l.is_empty() and j.siege != null: l.append([0., Vector3.INF, [["utiliser", "Se lever", j.lever_du_siege]]])
 	if not l.is_empty():
 		var m: Array = l[0]; for x: Array in l: if x[0] < m[0]: m = x

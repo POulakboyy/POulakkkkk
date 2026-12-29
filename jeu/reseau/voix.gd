@@ -31,7 +31,7 @@ static func decoder(b: PackedByteArray) -> PackedVector2Array:
 		p = clampi(p - e if c & 8 else p + e, -32768, 32767); i = clampi(i + PAS_[c & 7], 0, 88); var v := p / 32768.; o[n] = Vector2(v, v)
 	return o
 static func gain(d: float) -> float: return 1. if d <= 2. else pow(2. / d, 1.6) * smoothstep(PORTEE, PORTEE - 3., d)   # net jusqu'a deux metres
-func ouvert() -> bool: return Reglages.d.micro == 1 or Reglages.d.micro == 2 and Input.is_action_pressed("parler")
+func ouvert() -> bool: return Reglages.d.micro == 1 or Reglages.d.micro == 2 and not Tele.saisie and Input.is_action_pressed("parler")
 func _process(dt: float) -> void:
 	var veut: bool = Reglages.d.micro > 0 and (Reseau.ici.en_ligne and not Reseau.seul() or essai); if veut != marche:
 		marche = veut

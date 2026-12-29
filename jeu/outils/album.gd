@@ -314,3 +314,13 @@ func _roues() -> void:   # tremplin, bowling, livraison, oeufs
 		b.ligne = 1; b._montrer(); await att(1.); await photo("ro_x"); b.quitter(); await att(.6)
 		await poser_a(12., 21., -PI / 2); J.rallye.depart(1, Vector3(60., -53.4, 1281.), "L'aérodrome", Reseau.horloge() + 1500); await att(.62); var fige := func() -> void: if not J.rallye.e.is_empty(): J.rallye.e.h = Reseau.horloge() + 1750
 		get_tree().process_frame.connect(fige); await photo("ro_depart"); get_tree().process_frame.disconnect(fige); J.rallye.fini(); J.figures._bilan = {"n": 1240, "t": 0., "ok": false, "l": "Dérapage  +  Saut de 21 m"}; await att(.55); await photo("ro_perdu")
+func _tele() -> void:   # l'ecran du salon : CHEZTOI_ESSAI=1 CHEZTOI_NAVIGATEUR=... et la page d'essai
+	var c: Camera3D; var t := J.tele; var u: String = o.get("film", "http://127.0.0.1:8765/soir.html")
+	var V := [["te_eteint", Vector3(6.3, 1.35, -2.2), Vector3(0., 1.2, -2.2), 70.], ["te_canape", Vector3(6.3, 1.35, -2.2), Vector3(0., 1.6, -2.2), 70.], ["te_dehors", Vector3(-.4, 1.5, -2.6), Vector3(7., 1.6, -2.2), 75.], ["te_haut", Vector3(7.2, 2.3, 1.8), Vector3(1.5, 1.2, -3.), 80.], ["te_table", Vector3(5.3, .95, -2.5), Vector3(4.9, .47, -2.0), 50.]]
+	c = _cam(V[0][1], V[0][2], V[0][3]); await att(.5); await photo("te_eteint"); c.queue_free(); poser_a(3.9, -1.5, 2.); await att(.8); await photo("te_offre"); t.mettre(u); var r := Time.get_ticks_msec()
+	while (t.nav.images < 8 or t._allume < 1.) and Time.get_ticks_msec() - r < 40000: await att(.1)
+	print("  images ", t.nav.images, " ", t.nav.etat, " ", t.nav.erreur)
+	for n: Array in V.slice(1): c = _cam(n[1], n[2], n[3]); await att(.6); await photo(n[0]); c.queue_free()
+	J.joueur.cam.make_current(); t.ouvrir(); await att(2.); await photo("te_main"); t.nav.plein(false); r = Time.get_ticks_msec()
+	while Time.get_ticks_msec() - r < 1500: await att(.1)
+	await photo("te_page"); t.quitter()
