@@ -3,7 +3,10 @@ import { useEffect, type ComponentProps } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Path } from 'react-native-svg';
+import { km } from '../../domain/format';
 import { fr } from '../../i18n/fr';
+import { forgetOpenedRide, social, useOpenedRide } from '../../services';
+import { BottomEdge } from '../../ui/Edges';
 import { Glass } from '../../ui/Glass';
 import { T } from '../../ui/text';
 import { tabBar, useColors } from '../../ui/theme';
@@ -23,10 +26,18 @@ export default function TabsLayout() {
     if (locked) router.dismissTo('/');
   }, [locked]);
 
+  // On a touché la notification « Trajet terminé » : elle mène à son bilan.
+  const opened = useOpenedRide();
+  useEffect(() => {
+    if (opened === null) return;
+    forgetOpenedRide();
+    router.push({ pathname: '/trajet/[id]', params: { id: opened } });
+  }, [opened]);
+
   return (
     <Tabs tabBar={(props) => (locked ? null : <Bar {...props} />)} screenOptions={{ headerShown: false, sceneStyle: { backgroundColor: c.ground } }}>
       <Tabs.Screen name="index" options={{ title: fr.tabs.ride }} />
-      <Tabs.Screen name="potes" options={{ title: fr.tabs.friends }} />
+      <Tabs.Screen name="potes" options={{ title: fr.tabs.friends, href: social ? undefined : null }} />
       <Tabs.Screen name="profil" options={{ title: fr.tabs.me }} />
     </Tabs>
   );
@@ -36,26 +47,36 @@ export default function TabsLayout() {
 function Bar({ state, descriptors, emitter, navigateToTab }: Parameters<NonNullable<ComponentProps<typeof Tabs>['tabBar']>>[0]) {
   const c = useColors();
   const { bottom } = useSafeAreaInsets();
+  const live = useLive();
   return (
-    <View pointerEvents="box-none" style={[styles.place, { bottom: tabBar.below(bottom) }]}>
-      <Glass radius={tabBar.height / 2} style={styles.bar} accessibilityRole="tablist">
-        {state.routes.map((route, i) => {
-          const on = state.index === i;
-          const press = () => {
-            const e = emitter.emit({ type: 'tabPress', target: route.key, canPreventDefault: true });
-            if (!on && !e.defaultPrevented) navigateToTab(route.key);
-          };
-          return (
-            <Pressable key={route.key} accessibilityRole="tab" accessibilityState={{ selected: on }} aria-selected={on} onPress={press} style={styles.tab}>
-              <Svg width={26} height={26} viewBox="0 0 28 28">
-                <Path d={icons[route.name]} stroke={on ? c.ink : c.soft} strokeWidth={2.2} strokeLinecap="round" fill="none" />
-              </Svg>
-              <T size="small" strong={on} maxFontSizeMultiplier={1.1} color={on ? c.ink : c.soft} style={styles.label}>{descriptors[route.key].options.title}</T>
-            </Pressable>
-          );
-        })}
-      </Glass>
-    </View>
+    <>
+      {state.routes[state.index].name !== 'index' && <BottomEdge />}
+      <View pointerEvents="box-none" style={[styles.place, { bottom: tabBar.below(bottom) }]}>
+        <Glass radius={tabBar.height / 2} style={styles.bar} accessibilityRole="tablist">
+          {state.routes.map((route, i) => {
+            // Sans comptes, l'onglet Potes ne mènerait à rien.
+            if (route.name === 'potes' && !social) return null;
+            const on = state.index === i;
+            // Un trajet en cours se voit depuis les autres onglets.
+            const ongoing = route.name === 'index' && !on && live ? km(live.distanceM) : null;
+            const press = () => {
+              const e = emitter.emit({ type: 'tabPress', target: route.key, canPreventDefault: true });
+              if (!on && !e.defaultPrevented) navigateToTab(route.key);
+            };
+            return (
+              <Pressable key={route.key} accessibilityRole="tab" accessibilityLabel={ongoing ? fr.ride.ongoing(ongoing) : undefined} accessibilityState={{ selected: on }} aria-selected={on} onPress={press} style={styles.tab}>
+                <Svg width={26} height={26} viewBox="0 0 28 28">
+                  <Path d={icons[route.name]} stroke={ongoing ? c.accent : on ? c.ink : c.soft} strokeWidth={2.2} strokeLinecap="round" fill="none" />
+                </Svg>
+                <T size="small" strong={on || ongoing !== null} maxFontSizeMultiplier={1.1} color={ongoing ? c.accent : on ? c.ink : c.soft} style={styles.label}>
+                  {ongoing ?? descriptors[route.key].options.title}
+                </T>
+              </Pressable>
+            );
+          })}
+        </Glass>
+      </View>
+    </>
   );
 }
 

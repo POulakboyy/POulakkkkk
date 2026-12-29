@@ -1,4 +1,4 @@
-import type { Vehicle } from './types';
+import type { PathPoint, Vehicle } from './types';
 
 export type Period = 'month' | 'year' | 'all';
 
@@ -59,4 +59,23 @@ export function dayBounds(t: number): [number, number] {
   const d = new Date(t);
   const at = (day: number) => new Date(d.getFullYear(), d.getMonth(), d.getDate() + day).getTime();
   return [at(0), at(1)];
+}
+
+/** Distance parcourue à l'instant `t`, d'après le tracé. */
+export function distanceAt(path: PathPoint[], t: number): number {
+  const i = path.findIndex((p) => p.t >= t);
+  if (i === 0 || path.length === 0) return 0;
+  if (i < 0) return path[path.length - 1].d;
+  const [a, b] = [path[i - 1], path[i]];
+  return a.d + ((b.d - a.d) * (t - a.t)) / Math.max(1, b.t - a.t);
+}
+
+/** Les jours touchés par un tracé, et la distance atteinte à la fin de chacun. */
+export function daysOf(path: PathPoint[]): { from: number; to: number; untilM: number }[] {
+  const days = [];
+  for (let [from, to] = dayBounds(path[0].t); ; [from, to] = dayBounds(to)) {
+    const last = to > path[path.length - 1].t;
+    days.push({ from, to, untilM: last ? Infinity : distanceAt(path, to) });
+    if (last) return days;
+  }
 }

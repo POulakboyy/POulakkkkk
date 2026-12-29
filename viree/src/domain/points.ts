@@ -133,9 +133,12 @@ export function analyseTrack(path: PathPoint[], isKnown: (cell: string) => boole
   };
 }
 
-/** Points de route. La vitesse n'y entre jamais. */
-export function scorePoints(a: TrackAnalysis, alreadyTodayM: number): Points {
-  const left = Math.max(0, S.dailyCapM - alreadyTodayM);
+/**
+ * Points de route. La vitesse n'y entre jamais. `days` : pour chaque jour du trajet, la distance où il
+ * s'achève et ce qui peut encore y rapporter des points.
+ */
+export function scorePoints(a: TrackAnalysis, days: { untilM: number; leftM: number }[]): Points {
+  let day = 0;
   let km = 0;
   let newRoad = 0;
   let winding = 0;
@@ -143,8 +146,12 @@ export function scorePoints(a: TrackAnalysis, alreadyTodayM: number): Points {
   let ridden = 0;
   for (const p of a.pieces) {
     const len = p.toM - p.fromM;
+    while (day < days.length - 1 && p.fromM >= days[day].untilM) {
+      day++;
+      ridden = 0;
+    }
     ridden += len;
-    if (ridden > left) {
+    if (ridden > (days[day]?.leftM ?? S.dailyCapM)) {
       cappedM += len;
       continue;
     }

@@ -4,7 +4,7 @@ Appli iPhone et Android pour rouler, seul ou entre potes. Faite avec Expo.
 
 **Lot 1, rouler seul :** trajet enregistré téléphone verrouillé, km et moyenne en direct, arrêts, vitesse de pointe GPS, points (km, routes jamais faites, routes sinueuses), carte et statistiques. Tout reste sur le téléphone.
 
-**Lot 2, potes et profil :** les écrans sont dessinés et se visitent dans l'aperçu, avec des personnes inventées (`src/social/demo.ts`). Sur un téléphone, `social` vaut `null` tant que le serveur n'existe pas : le profil n'affiche que tes trajets, et l'onglet Potes le dit.
+**Lot 2, potes et profil :** les écrans sont dessinés et se visitent dans l'aperçu, avec des personnes inventées (`src/social/demo.ts`). Sur un téléphone, `social` vaut `null` tant que le serveur n'existe pas : le profil n'affiche que tes trajets, et l'onglet Potes est masqué.
 
 La conception complète est dans [`docs/superpowers/specs`](../docs/superpowers/specs/2026-12-28-virees-entre-potes-design.md).
 
@@ -36,6 +36,13 @@ npx eas-cli@latest device:create
 npx eas-cli@latest build --profile essai --platform ios
 ```
 
+Pour passer par TestFlight, sans enregistrer chaque iPhone :
+
+```bash
+npx eas-cli@latest build --profile testflight --platform ios
+npx eas-cli@latest submit --platform ios
+```
+
 L'appli ne marche pas dans Expo Go, à cause de la carte et du suivi en arrière-plan.
 
 ## Vérifier
@@ -62,6 +69,6 @@ Sobre : du bitume, de l'encre et des filets. La seule couleur est la route parco
 - **Virée Trace**, la police du nom et des nombres, est dessinée pour l'appli par `design/police.py`. Relancer le script après une retouche : il écrit le `.ttf` dans `assets`. Le reste est en Instrument Sans.
 - Le verre (`src/ui/Glass.tsx`) est réservé à ce qui flotte : barre d'onglets, bouton retour, panneau de route. C'est le Liquid Glass d'Apple à partir d'iOS 26, une surface unie ailleurs.
 - Le portrait d'une personne est la forme d'une route, pas une photo.
-- L'icône vient de `design/icone.svg`.
+- L'icône vient de `design/icone.svg`. `assets/notification-icon.png` est le même tracé en blanc sur fond transparent, comme Android le demande.
 
 La carte utilise OpenFreeMap et OpenStreetMap, dont la mention doit rester visible.

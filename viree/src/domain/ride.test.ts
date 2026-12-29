@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { offset } from './geo';
 import { newRide, step, tick, type RideEvent } from './ride';
 import { MIN, Sim } from './testing/simulate';
 
@@ -211,5 +212,128 @@ describe('fin de trajet', () => {
     }
     sim.drive(90, 300);
     expect(run(sim).state.distanceM / 1000).toBeCloseTo(15, 0);
+  });
+});
+
+describe('cas de vraie route', () => {
+  it('compte un long bouchon qui ne dépasse jamais 10 km/h', () => {
+    const sim = new Sim().drive(60, 600);
+    for (let i = 0; i < 40; i++) sim.still(25).drive(9, 60);
+    const { state } = run(sim.drive(60, 600));
+    near(state.distanceM, 26_000);
+    expect(state.stops).toEqual([]);
+  });
+
+  it('reprend en ville après une longue pause, malgré les feux', () => {
+    const sim = new Sim().drive(80, 1800).still(50 * 60);
+    for (let i = 0; i < 20; i++) sim.drive(40, 28).still(20);
+    const { state, events } = run(sim);
+    expect(events).toEqual(['askEnd', 'paused', 'resumed']);
+    near(state.distanceM, 46_200);
+    expect(state.stops).toHaveLength(1);
+  });
+
+  it('reste en pause si le téléphone ne bouge vite qu’un instant', () => {
+    const sim = new Sim().drive(80, 600).still(50 * 60);
+    for (let i = 0; i < 6; i++) sim.drive(30, 8).still(150);
+    expect(run(sim).state.phase).toBe('paused');
+  });
+
+  it('ne compte pas une coupure qui suit un feu rouge', () => {
+    const sim = new Sim().drive(90, 300).still(30).drive(90, 360, 0, true);
+    sim.seg = 1;
+    const { state } = run(sim.drive(6, 5).drive(90, 300));
+    near(state.distanceM, 15_000);
+    expect(state.path.filter((p) => p.brk)).toHaveLength(1);
+  });
+
+  it('laisse 2 h de plus quand on reprend après une coupure', () => {
+    const sim = new Sim().drive(80, 600).still(100 * 60).wait(15 * MIN);
+    sim.seg = 1;
+    const { state, events } = run(sim.still(10 * 60).drive(80, 600));
+    expect(events).not.toContain('autoEnd');
+    expect(state.phase).toBe('moving');
+    near(state.distanceM, 26_667);
+    expect(Math.round((state.stops[0].to - state.stops[0].from) / MIN)).toBe(125);
+  });
+
+  it('ne prend pas une position en intérieur, loin de la moto, pour un départ', () => {
+    const sim = new Sim().drive(60, 1200).still(60).drive(5, 200);
+    sim.acc = 60;
+    sim.still(90 * 60);
+    sim.acc = 20;
+    const { state } = run(sim.still(3));
+    expect((state.lastMoveAt! - sim.t0) / MIN).toBeCloseTo(20, 0);
+    expect(state.phase).toBe('paused');
+  });
+
+  it('retient un arrêt sans signal même si on ressort plus loin', () => {
+    const sim = new Sim().drive(60, 1200).still(100).wait(55 * MIN).drive(30, 30, 0, true);
+    const { state } = run(sim.drive(60, 1200));
+    expect(state.stops).toHaveLength(1);
+    near(state.distanceM, 40_000);
+  });
+
+  it('comprend qu’une vitesse à zéro peut vouloir dire « inconnue »', () => {
+    const sim = new Sim().drive(50, 600);
+    const from = sim.fixes.length;
+    sim.drive(50, 300, 0.5);
+    for (const f of sim.fixes.slice(from)) f.speed = 0;
+    const { state } = run(sim.drive(50, 600));
+    near(state.distanceM, 20_833);
+    near(state.movingMs, 25 * MIN);
+    expect(state.stops).toEqual([]);
+  });
+
+  it.each([40, 70])('ignore des sauts isolés de %i m entre les immeubles', (jump) => {
+    const sim = new Sim();
+    sim.noiseM = 3;
+    for (let i = 1; i <= 3600; i++) {
+      sim.drive(30, 1);
+      if (i % 90 === 0) Object.assign(sim.fixes.at(-1)!, offset(sim.pos, 0, jump));
+    }
+    near(run(sim).state.distanceM, 30_000, 0.02);
+  });
+
+  it('ne compte pas la distance d’une première position fausse', () => {
+    const sim = new Sim();
+    sim.t += 1000;
+    sim.emit(8, offset(sim.pos, 3000, 0));
+    near(run(sim.drive(50, 600)).state.distanceM, 8_333, 0.02);
+  });
+
+  it.each([15, 20])('ne prend pas la dérive du GPS à l’arrêt pour de la route (bruit de %i m)', (noise) => {
+    const sim = new Sim();
+    sim.noiseM = noise;
+    sim.acc = 10;
+    const { state } = run(sim.still(600).drive(60, 300).still(900).drive(60, 300));
+    near(state.distanceM, 10_000, 0.05);
+    near(state.movingMs, 10 * MIN, 0.05);
+    expect(state.stops).toHaveLength(1);
+  });
+
+  it('ne compte ni l’aller ni le retour à pied jusqu’au café', () => {
+    const sim = new Sim().drive(60, 600).still(40).drive(4, 180).still(1200);
+    sim.heading = 180;
+    sim.drive(4, 180).heading = 0;
+    const { state } = run(sim.still(40).drive(60, 600));
+    near(state.distanceM, 20_000);
+    near(state.movingMs, 20 * MIN);
+    expect((state.stops[0].from - sim.t0) / MIN).toBeCloseTo(10, 0);
+  });
+
+  it('ne prend pas 12 min sans signal en roulant pour un arrêt', () => {
+    const { state, events } = run(new Sim().drive(90, 300).drive(90, 720, 0, true).drive(90, 300));
+    expect(events).toEqual([]);
+    expect(state.stops).toEqual([]);
+    near(state.distanceM, 15_000);
+  });
+
+  it('ne compte pas un saut de position pendant un arrêt', () => {
+    const sim = new Sim().drive(60, 300).still(300);
+    sim.pos = offset(sim.pos, 0, 800);
+    const { state } = run(sim.still(300).drive(60, 300));
+    near(state.distanceM, 10_000);
+    expect(state.stops).toHaveLength(1);
   });
 });

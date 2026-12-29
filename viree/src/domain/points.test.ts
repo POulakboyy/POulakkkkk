@@ -84,7 +84,7 @@ describe('routes sinueuses', () => {
   it('donne le même résultat à toutes les vitesses', () => {
     const slow = analyseTrack(bends(40, 80), never);
     const fast = analyseTrack(bends(90, 80), never);
-    expect(Math.abs(scorePoints(slow, 0).total - scorePoints(fast, 0).total)).toBeLessThanOrEqual(1);
+    expect(Math.abs(scorePoints(slow, []).total - scorePoints(fast, []).total)).toBeLessThanOrEqual(1);
   });
 });
 
@@ -92,18 +92,18 @@ describe('points', () => {
   const track = analyseTrack(path(new Sim().drive(90, 4_000)), never);
 
   it('donne 1 par km, plus 1 par km neuf', () => {
-    expect(scorePoints(track, 0)).toEqual({ km: 100, newRoad: 100, winding: 0, total: 200, cappedM: 0 });
+    expect(scorePoints(track, [])).toEqual({ km: 100, newRoad: 100, winding: 0, total: 200, cappedM: 0 });
   });
 
   it('plafonne à 400 km par jour', () => {
-    const p = scorePoints(track, 360_000);
+    const p = scorePoints(track, [{ untilM: Infinity, leftM: 40_000 }]);
     expect(p.km).toBe(40);
     expect(p.newRoad).toBe(40);
     expect(Math.round(p.cappedM / 1000)).toBe(60);
-    expect(scorePoints(track, 500_000).total).toBe(0);
+    expect(scorePoints(track, [{ untilM: Infinity, leftM: -100_000 }]).total).toBe(0);
   });
 
   it('supporte un tracé vide', () => {
-    expect(scorePoints(analyseTrack([], never), 0).total).toBe(0);
+    expect(scorePoints(analyseTrack([], never), []).total).toBe(0);
   });
 });

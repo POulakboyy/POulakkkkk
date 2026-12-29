@@ -4,7 +4,7 @@ import { computeStats } from './stats';
 import { simplify, summarize } from './summary';
 import { MIN, Sim } from './testing/simulate';
 
-const ctx = { knownCells: () => new Set<string>(), alreadyTodayM: 0 };
+const ctx = { knownCells: () => new Set<string>(), riddenBetween: () => 0 };
 
 describe('bilan', () => {
   it('résume un trajet avec un arrêt', () => {
@@ -32,6 +32,44 @@ describe('bilan', () => {
     expect(s.path.length).toBeLessThan(40);
     expect(s.path.filter((p) => p.brk)).toHaveLength(1);
     expect(simplify([])).toEqual([]);
+  });
+});
+
+describe('fin et pointe du bilan', () => {
+  it('ne compte pas la marche avant d’appuyer sur terminer', () => {
+    const sim = new Sim().drive(40, 420).still(40).drive(5, 240);
+    const { summary: s } = summarize(sim.fixes, sim.t0, ctx)!;
+    expect(s.avgMps * 3.6).toBeCloseTo(40, 0);
+    expect(s.movingMs / MIN).toBeCloseTo(7, 0);
+  });
+
+  it('place la pointe au bon kilomètre malgré un long arrêt', () => {
+    const sim = new Sim().drive(60, 300).still(1800).drive(60, 10).drive(100, 5).drive(60, 300);
+    const { summary: s } = summarize(sim.fixes, sim.t0, ctx)!;
+    expect(s.top!.d / 1000).toBeCloseTo(5.2, 1);
+  });
+
+  it('ne prend pas de pointe hors du trajet', () => {
+    const sim = new Sim().drive(60, 1200).still(121 * 60).drive(250, 600);
+    expect(summarize(sim.fixes, sim.t0, ctx)!.summary.top!.mps * 3.6).toBeCloseTo(60, 0);
+  });
+});
+
+describe('plafond de 400 km par jour', () => {
+  const at = (h: number, m = 0) => new Date(2026, 5, 10, h, m).getTime();
+  it('compte chaque jour à part quand le trajet passe minuit', () => {
+    const sim = new Sim(at(22)).drive(100, 4 * 3600);
+    // Le 10 juin : 350 km déjà faits. Le 11 : 380 km.
+    const riddenBetween = (from: number) => (from === at(0) ? 350_000 : 380_000);
+    const { points } = summarize(sim.fixes, sim.t0, { ...ctx, riddenBetween })!.summary;
+    expect(points.km).toBe(70);
+    expect(points.cappedM / 1000).toBeCloseTo(330, 0);
+  });
+
+  it('range un trajet dans le jour où on a vraiment roulé', () => {
+    const sim = new Sim(at(23, 58)).still(300).drive(80, 3600);
+    const riddenBetween = (from: number) => (from === at(0) ? 400_000 : 0);
+    expect(summarize(sim.fixes, sim.t0, { ...ctx, riddenBetween })!.summary.points.km).toBe(80);
   });
 });
 

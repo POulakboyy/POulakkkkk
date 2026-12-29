@@ -1,4 +1,3 @@
-import { dayBounds } from './domain/stats';
 import type { RideSummary } from './domain/types';
 import { summarize } from './domain/summary';
 import { Sim } from './domain/testing/simulate';
@@ -29,7 +28,7 @@ function demo(daysAgo: number, vehicle: 'moto' | 'voiture', ride: (s: Sim) => Si
   const { id } = store.startRide(vehicle, sim.t0);
   const r = summarize(sim.fixes, sim.t0, {
     knownCells: (c) => store.knownCells(c),
-    alreadyTodayM: store.distanceBetween(...dayBounds(sim.t0)),
+    riddenBetween: (from, to) => store.distanceBetween(from, to),
   })!;
   store.finishRide(id, r.summary, r.cells);
 }
@@ -94,6 +93,7 @@ const source: FixSource = {
 
 const silent = () => {};
 export const rides = new RideController(store, source, {
-  askEnd: silent, resumed: silent, autoEnded: silent, clear: silent,
+  askEnd: silent, resumed: silent, autoEnded: silent, clear: silent, watch: silent, unwatch: silent,
 });
-export async function askNotifications() {}
+export const useOpenedRide = (): number | null => null;
+export const forgetOpenedRide = silent;

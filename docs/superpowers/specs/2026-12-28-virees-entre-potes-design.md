@@ -50,7 +50,7 @@ Quatre onglets : **Rouler**, **Potes**, **Planifier**, **Profil**. La liste comp
 - Choix moto ou voiture (le dernier choix est gardé), choix de qui me voit : un ou plusieurs groupes, ou personne.
 - Un gros bouton **Démarrer**.
 - En route : la carte, les km, la durée, la vitesse moyenne, et les potes en train de rouler. Chiffres très grands, un seul bouton (**Terminer**, à maintenir appuyé), écran allumé tant que l'appli est affichée.
-- Au-dessus de 10 km/h, les autres onglets sont remplacés par l'écran de route. **[proposé]**
+- Dès qu'on roule, et jusqu'à un vrai arrêt (plus d'une minute), les autres onglets sont remplacés par l'écran de route. Un feu rouge ou un ralentissement ne change rien : le bouton **Terminer** ne bouge jamais sous le doigt. **[proposé]**
 - Le suivi continue téléphone verrouillé, dans la poche ou avec Waze au premier plan.
 
 ```
@@ -68,10 +68,10 @@ Quatre onglets : **Rouler**, **Potes**, **Planifier**, **Profil**. La liste comp
 **Fin de trajet.** Le partage s'arrête quand on termine. Après 10 min sans bouger, une notification demande « Trajet terminé ? ». Ensuite **[proposé]** :
 
 - après 45 min d'arrêt, le trajet passe **en pause** et le partage est suspendu : les potes voient « en pause », sans position ;
-- il reprend tout seul si on repart en véhicule (plus de 20 km/h pendant 30 s) dans les 2 h, avec une notification. Un repas pendant une sortie ne coupe donc rien ;
+- il reprend tout seul si on repart en véhicule (30 s au total au-dessus de 20 km/h, feux rouges non compris) dans les 2 h, avec une notification. Un repas pendant une sortie ne coupe donc rien ;
 - au-delà de 2 h, ou après 10 min d'arrêt dans une zone privée, il se termine, à l'heure du dernier mouvement.
 
-**Si l'appli a été fermée ou a planté**, elle propose à la réouverture de reprendre ou de terminer. Le trou est affiché sur le tracé, et n'est compté ni en km ni en temps de roulage.
+**Si l'appli a été fermée ou a planté**, elle propose à la réouverture de reprendre ou de terminer, et continue seule si on roule déjà. Le trou est affiché sur le tracé, et n'est compté ni en km ni en temps de roulage. Si plus aucune position n'arrive pendant 15 min, le téléphone prévient de lui-même, même si l'appli a été tuée.
 
 ### Potes
 
@@ -168,14 +168,15 @@ Pas de défi à texte libre, qui servirait vite à parier sur la vitesse. **[pro
 ### Trajets
 
 - **Bilan :** tracé, distance, durée totale, temps de roulage, moyenne en roulant, **vitesse de pointe avec son emplacement**, arrêts et leur durée, détail des points.
-- **Statistiques :** par mois, par an et depuis le début, filtrables moto ou voiture.
+- **Statistiques :** par mois, par an et depuis le début, filtrables moto ou voiture. La liste est rangée par mois, avec les km et la moyenne de chacun.
+- Le véhicule d'un trajet se corrige depuis son bilan.
 - Un trajet peut être supprimé ; ses points le sont aussi.
 
 ## Règles de calcul
 
 Tous les seuils sont des réglages de départ **[proposé]**, regroupés à un seul endroit du code pour être ajustés après de vrais trajets.
 
-**Mesure.** Une position par seconde. Celles dont la précision est pire que 30 m sont ignorées pour la distance. On est à l'arrêt sous 3 km/h pendant plus de 60 s, et on en sort au-dessus de 10 km/h pendant 3 s : marcher jusqu'à la caisse de la station ne relance pas le trajet. Un arrêt figure au bilan à partir de 3 min. La moyenne en roulant exclut les arrêts.
+**Mesure.** Une position par seconde. Celles dont la précision est pire que 30 m sont ignorées pour la distance. On est à l'arrêt sous 3 km/h pendant plus de 60 s, et on en sort au-dessus de 10 km/h pendant 3 s : marcher jusqu'à la caisse de la station ne relance pas le trajet. Un arrêt figure au bilan à partir de 3 min. La moyenne en roulant exclut les arrêts. Quand on se gare puis qu'on marche, la marche ne compte pas ; un bouchon lent compte, tant qu'on y dépasse 7 km/h de temps en temps. Plus lent que ça, rien ne le distingue de la marche. Un saut de position incompatible avec la vitesse GPS est ignoré. Si l'horloge du téléphone est fausse, c'est celle du GPS qui sert.
 
 **Vitesse de pointe [demandé].** Vitesse mesurée par le GPS, pas déduite de l'écart entre deux points. Une pointe compte si elle est tenue sur trois mesures consécutives couvrant au moins 2 s, avec une précision de 15 m ou mieux, et si elle reste cohérente avec la distance parcourue à 20 % près. La valeur retenue est la plus basse des trois.
 
@@ -191,7 +192,7 @@ Tous les seuils sont des réglages de départ **[proposé]**, regroupés à un s
 | Signaler un danger ou un contrôle | +5 |
 | Chaque confirmation de mon signalement par quelqu'un d'autre | +2, jusqu'à +10 |
 
-- Au-delà de 400 km dans la journée, plus aucun point de route : l'appli ne doit pas récompenser la fatigue.
+- Au-delà de 400 km dans la journée, plus aucun point de route : l'appli ne doit pas récompenser la fatigue. Un trajet qui passe minuit est réparti entre les deux jours.
 - **Route jamais faite :** la carte est découpée en cases d'environ 50 m ; un km est neuf si ses cases et leurs voisines n'ont jamais été traversées. Calcul fait sur le téléphone, à partir de ses propres trajets.
 - **Km sinueux :** d'après la forme du tracé (somme des changements de direction par km), jamais d'après la façon de prendre le virage. Les demi-tours, ronds-points et rues de ville ne doivent pas compter comme sinueux.
 - **Signalements :** 10 au plus rapportent des points par jour, et deux avis contraires annulent les points. Signaler au hasard ne paie pas. Ces points sont comptés par le serveur.
@@ -229,7 +230,7 @@ Tous les seuils sont des réglages de départ **[proposé]**, regroupés à un s
 - **Connexion :** « Se connecter avec Apple » sur iPhone, compte Google sur Android. Aucun compte n'est demandé pour rouler seul.
 - **Dépôt public :** aucune clé, adresse ou trace réelle dans le code ou les tests.
 
-**Limites connues.** Fermer complètement l'appli arrête le suivi. La localisation « Lorsque l'app est active » suffit, car le trajet est lancé à la main, mais elle doit être exacte. Le projet Supabase gratuit se met en pause après une semaine sans activité et doit alors être relancé à la main ; la formule à 25 $ par mois l'évite.
+**Limites connues.** Fermer complètement l'appli arrête le suivi. Un ferry est compté comme de la route. Une rue de ville qui tourne à 45-60° peut compter comme sinueuse. Les points sont arrondis trajet par trajet. La localisation « Lorsque l'app est active » suffit, car le trajet est lancé à la main, mais elle doit être exacte. Le projet Supabase gratuit se met en pause après une semaine sans activité et doit alors être relancé à la main ; la formule à 25 $ par mois l'évite.
 
 ## Ordre de construction
 

@@ -34,6 +34,8 @@ export interface TopSpeed {
   lat: number;
   lon: number;
   t: number;
+  /** Distance parcourue à cet instant, en m. */
+  d: number;
 }
 
 export interface Points {

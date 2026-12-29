@@ -23,8 +23,8 @@ const light: typeof dark = {
   ink: '#15161A',
   soft: '#5D5E66',
   line: '#E0E0DC',
-  trail: ['#C4102C', '#E0430F', '#EE7A00', '#F5A000'],
-  known: '#A3A39F',
+  trail: ['#C4102C', '#D63E10', '#BE6400', '#9A6F00'],
+  known: '#85857F',
   accent: '#B84300',
   danger: '#B3141F',
   glass: '#FFFFFF',
@@ -46,6 +46,9 @@ export const font = {
 };
 
 export const space = { page: 20, gap: 12, tap: 52 };
+
+/** Un bouton ou un champ ; un gros bouton ou un encadré ; le panneau qui les contient. */
+export const radius = { control: 12, block: 18, panel: 28 };
 
 /** Place occupée en bas par la barre d'onglets flottante. */
 export const tabBar = { height: 62, below: (inset: number) => Math.max(inset - 6, 12) };

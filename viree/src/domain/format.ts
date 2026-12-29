@@ -26,7 +26,7 @@ export const kmh = (mps: number) => `${kmhValue(mps)}${NBSP}km/h`;
 export function duration(ms: number): string {
   const total = Math.max(0, Math.round(ms / 60_000));
   const h = Math.floor(total / 60);
-  return h === 0 ? `${total}${NBSP}min` : `${h}${NBSP}h${NBSP}${pad(total % 60)}`;
+  return h === 0 ? `${total}${NBSP}min` : `${integer(h)}${NBSP}h${NBSP}${pad(total % 60)}`;
 }
 
 export function time(t: number): string {
@@ -41,6 +41,8 @@ export function day(t: number, now = Date.now()): string {
   return `${DAYS[d.getDay()]} ${first} ${MONTHS[d.getMonth()]}${year}`;
 }
 
+/** « décembre 2026 » */
+export const monthOf = (t: number) => `${monthName(t)} ${new Date(t).getFullYear()}`;
 export const monthName = (t: number) => MONTHS[new Date(t).getMonth()];
 export const capital = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 export const plural = (n: number, one: string, many = `${one}s`) =>

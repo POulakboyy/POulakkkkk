@@ -1,6 +1,6 @@
 import { Camera, GeoJSONSource, Layer, Map } from '@maplibre/maplibre-react-native';
-import type { ExpressionSpecification } from '@maplibre/maplibre-gl-style-spec';
-import { useMemo } from 'react';
+import type { ExpressionSpecification, StyleSpecification } from '@maplibre/maplibre-gl-style-spec';
+import { useMemo, useState } from 'react';
 import { StyleSheet } from 'react-native';
 import { bounds, lines, type RouteMapProps } from './mapTypes';
 import { useColors } from './theme';
@@ -8,9 +8,15 @@ import { useColors } from './theme';
 const STYLE = 'https://tiles.openfreemap.org/styles/';
 const round = { 'line-join': 'round', 'line-cap': 'round' } as const;
 
+/** Sans réseau, un fond uni : le tracé reste visible. */
+const blank = (color: string): StyleSpecification => ({
+  version: 8, sources: {}, layers: [{ id: 'ground', type: 'background', paint: { 'background-color': color } }],
+});
+
 /** Carte MapLibre, avec les données d'OpenStreetMap servies par OpenFreeMap. */
-export function RouteMap({ path, follow, marks = [], covered = { top: 0, bottom: 0 } }: RouteMapProps) {
+export function RouteMap({ path, follow, marks = [], still, covered = { top: 0, bottom: 0 } }: RouteMapProps) {
   const c = useColors();
+  const [offline, setOffline] = useState(false);
   const padding = { top: covered.top + 40, right: 40, bottom: covered.bottom + 40, left: 40 };
   const route = useMemo<GeoJSON.Feature>(
     () => ({ type: 'Feature', properties: {}, geometry: { type: 'MultiLineString', coordinates: lines(path) } }),
@@ -34,7 +40,21 @@ export function RouteMap({ path, follow, marks = [], covered = { top: 0, bottom:
   ];
 
   return (
-    <Map style={StyleSheet.absoluteFill} mapStyle={STYLE + (c.isDark ? 'dark' : 'liberty')} touchPitch={false} compass={false} logo={false} attribution>
+    <Map
+      style={StyleSheet.absoluteFill}
+      // Les deux styles sont gris : la seule couleur reste la route parcourue.
+      mapStyle={offline ? blank(c.ground) : STYLE + (c.isDark ? 'dark' : 'positron')}
+      onDidFailLoadingMap={() => setOffline(true)}
+      dragPan={!still}
+      touchZoom={!still}
+      touchRotate={!still}
+      touchPitch={false}
+      compass={false}
+      logo={false}
+      attribution
+      // En haut, jamais sous le panneau : la licence d'OpenStreetMap veut qu'on la voie.
+      attributionPosition={{ top: 8, right: 8 }}
+    >
       {follow ? (
         <Camera center={[follow.lon, follow.lat]} zoom={14} padding={padding} duration={900} easing="linear" />
       ) : (

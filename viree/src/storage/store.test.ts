@@ -3,7 +3,6 @@ import { mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { dayBounds } from '../domain/stats';
 import { summarize } from '../domain/summary';
 import { MIN, Sim } from '../domain/testing/simulate';
 import { createMemoryStore } from './memoryStore';
@@ -16,7 +15,7 @@ function save(store: RideStore, sim: Sim, vehicle: 'moto' | 'voiture' = 'moto') 
   store.appendFixes(ride.id, sim.fixes);
   const r = summarize(store.fixesOf(ride.id), sim.t0, {
     knownCells: (c) => store.knownCells(c),
-    alreadyTodayM: store.distanceBetween(...dayBounds(sim.t0)),
+    riddenBetween: (from, to) => store.distanceBetween(from, to),
   })!;
   store.finishRide(ride.id, r.summary, r.cells);
   return ride.id;
@@ -80,6 +79,23 @@ describe.each([
     expect(store.getRide(id)!.summary.path.length).toBeGreaterThan(1);
   });
 
+  it('corrige le véhicule d’un trajet', () => {
+    const store = open();
+    const id = save(store, new Sim(T0).drive(90, 600));
+    store.setVehicle(id, 'voiture');
+    expect(store.getRide(id)!.vehicle).toBe('voiture');
+    expect(store.listRides()[0].vehicle).toBe('voiture');
+  });
+
+  it('partage un trajet de nuit entre les deux jours', () => {
+    const store = open();
+    save(store, new Sim(T0).drive(100, 7200));
+    const cut = T0 + 90 * MIN;
+    expect(store.distanceBetween(T0 - MIN, cut) / 1000).toBeCloseTo(150, 0);
+    expect(store.distanceBetween(cut, T0 + 600 * MIN) / 1000).toBeCloseTo(50, 0);
+    expect(store.distanceBetween(T0 + 300 * MIN, T0 + 600 * MIN)).toBe(0);
+  });
+
   it('retient les réglages', () => {
     const store = open();
     expect(store.getPref('vehicle')).toBeNull();
@@ -101,4 +117,22 @@ it('retrouve toutes les positions après une coupure', () => {
   expect(reopened.activeRide()!.id).toBe(id);
   expect(reopened.fixesOf(id)).toEqual(fixes);
   db.close();
+});
+
+it('reprend la base d’une première version', () => {
+  const db = nodeDb();
+  db.exec(`CREATE TABLE rides (id INTEGER PRIMARY KEY AUTOINCREMENT, vehicle TEXT NOT NULL, started_at INTEGER NOT NULL,
+    seg INTEGER NOT NULL DEFAULT 0, ended_at INTEGER, distance_m REAL, moving_ms INTEGER, points INTEGER, summary TEXT);
+    PRAGMA user_version = 1;`);
+  const { summary } = summarize(new Sim(T0).drive(90, 600).fixes, T0, { knownCells: () => new Set(), riddenBetween: () => 0 })!;
+  const { d, ...top } = summary.top!;
+  db.run('INSERT INTO rides (vehicle, started_at, ended_at, distance_m, moving_ms, points, summary) VALUES (?, ?, ?, ?, ?, ?, ?)', [
+    'moto', summary.startedAt, summary.endedAt, summary.distanceM, summary.movingMs, 30, JSON.stringify({ ...summary, top }),
+  ]);
+  const store = createSqlStore(db);
+  expect(store.listRides()[0].trace.length).toBeGreaterThan(1);
+  expect(store.listRides()[0].windingM).toBe(summary.windingM);
+  expect(store.getRide(1)!.summary.top!.d / 1000).toBeCloseTo(d / 1000, 1);
+  save(store, new Sim(T0 + 600 * MIN).drive(90, 600));
+  expect(createSqlStore(db).listRides()).toHaveLength(2);
 });

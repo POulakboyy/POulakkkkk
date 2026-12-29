@@ -1,7 +1,7 @@
 import type { Social } from './social/social';
 import { openStore } from './storage/openStore';
 import { RideController } from './tracking/controller';
-import { askNotifications, phoneNotifier, prepareNotifications } from './tracking/notify';
+import { phoneNotifier, prepareNotifications } from './tracking/notify';
 import { listenToLocation, phoneSource } from './tracking/task';
 
 export const store = openStore();
@@ -13,4 +13,4 @@ export const social: Social | null = null as Social | null;
 listenToLocation((fixes) => rides.ingest(fixes));
 void prepareNotifications().catch(() => {});
 
-export { askNotifications };
+export { forgetOpenedRide, useOpenedRide } from './tracking/notify';

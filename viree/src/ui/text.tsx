@@ -12,11 +12,12 @@ const sizes: Record<Size, { fontSize: number; lineHeight: number; fontFamily: st
 };
 
 export function T({
-  size = 'body', soft, strong, color, style, ...rest
-}: TextProps & { size?: Size; soft?: boolean; strong?: boolean; color?: string }) {
+  size = 'body', soft, strong, color, style, heading = size === 'title', ...rest
+}: TextProps & { size?: Size; soft?: boolean; strong?: boolean; color?: string; heading?: boolean }) {
   const c = useColors();
   return (
     <Text
+      accessibilityRole={heading ? 'header' : undefined}
       maxFontSizeMultiplier={size === 'figure' || size === 'title' ? 1.3 : 1.8}
       {...rest}
       style={[sizes[size], { color: color ?? (soft ? c.soft : c.ink) }, strong && { fontFamily: font.strong }, style]}

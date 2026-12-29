@@ -62,7 +62,7 @@ export function Section({ title, children }: { title: string; children: React.Re
   const c = useColors();
   return (
     <View style={[styles.section, { borderTopColor: c.line }]}>
-      <T strong style={styles.sectionTitle}>{title}</T>
+      <T strong heading style={styles.sectionTitle}>{title}</T>
       {children}
     </View>
   );
@@ -70,8 +70,8 @@ export function Section({ title, children }: { title: string; children: React.Re
 
 const styles = StyleSheet.create({
   head: { flexDirection: 'row', alignItems: 'center', gap: 16 },
-  counts: { flexDirection: 'row', gap: 28 },
+  counts: { flexDirection: 'row', flexWrap: 'wrap', columnGap: 28 },
   count: { flexDirection: 'row', alignItems: 'center', gap: 7, minHeight: 44 },
-  section: { paddingTop: 8 },
+  section: { paddingTop: 20, borderTopWidth: 1 },
   sectionTitle: { fontSize: 20, lineHeight: 26, marginBottom: 4 },
 });

@@ -22,6 +22,8 @@ export default function Layout() {
     // Si le GPS ne repart pas, l'écran de route propose de reprendre à la main.
     rides.restore().catch(() => {}).finally(() => setRestored(true));
     const sub = AppState.addEventListener('change', (state) => rides.setVisible(state !== 'background'));
+    // Android peut rouvrir l'écran avant qu'on écoute : on lit aussi l'état du moment.
+    rides.setVisible(AppState.currentState !== 'background');
     return () => sub.remove();
   }, []);
   useEffect(() => {

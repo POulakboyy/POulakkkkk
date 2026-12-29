@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
-import { capital, integer, km, monthName } from '../domain/format';
+import { capital, km, kmValue, monthName } from '../domain/format';
 import { fr } from '../i18n/fr';
 import { Big, T } from './text';
 import { useColors } from './theme';
@@ -20,7 +20,7 @@ export function MonthBars({ months, now }: { months: number[]; now: number }) {
 
   return (
     <View>
-      <Big size={60} value={integer(shown / 1000)} unit="km" />
+      <Big size={60} value={kmValue(shown)} unit="km" />
       <T soft accessibilityLiveRegion="polite">{picked === null ? fr.profile.year : capital(names[picked])}</T>
       <View style={styles.bars}>
         {months.map((m, i) => {

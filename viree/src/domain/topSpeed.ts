@@ -6,8 +6,8 @@ import type { Fix, TopSpeed } from './types';
  * Plus haute vitesse réellement tenue. On prend la vitesse mesurée par le GPS, on exige qu'elle
  * dure, et on la compare à la distance parcourue pour écarter les pics inventés.
  */
-export function topSpeed(fixes: Fix[]): TopSpeed | null {
-  let best: TopSpeed | null = null;
+export function topSpeed(fixes: Fix[]): Omit<TopSpeed, 'd'> | null {
+  let best: Omit<TopSpeed, 'd'> | null = null;
 
   for (let end = S.topMinFixes - 1; end < fixes.length; end++) {
     let start = end;

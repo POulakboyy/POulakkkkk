@@ -6,6 +6,8 @@ export interface RouteMapProps {
   follow?: { lat: number; lon: number } | null;
   /** Bords cachés par des boutons ou un panneau, en points. */
   covered?: { top: number; bottom: number };
+  /** Une vignette dans une page : le doigt fait défiler la page, pas la carte. */
+  still?: boolean;
   marks?: { lat: number; lon: number; kind: 'stop' | 'top' }[];
 }
 

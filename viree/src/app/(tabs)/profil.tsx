@@ -9,6 +9,7 @@ import { store } from '../../services';
 import { publicStats, readMe } from '../../social/me';
 import { useSocial } from '../../social/useSocial';
 import { Button, PlainButton } from '../../ui/controls';
+import { TopEdge } from '../../ui/Edges';
 import { Counts, ProfileHead, PublicFigures, Section } from '../../ui/ProfileHead';
 import { RideLine, Rule } from '../../ui/Rows';
 import { T } from '../../ui/text';
@@ -27,37 +28,40 @@ export default function ProfileScreen() {
   const people = social?.people() ?? [];
 
   return (
-    <ScrollView contentContainerStyle={{ paddingHorizontal: space.page, paddingTop: insets.top + 16, paddingBottom: tabSpace(insets.bottom) + 16, gap: 20 }}>
-      <ProfileHead name={me.name || fr.profile.unnamed} machine={me.machine || fr.profile.unnamedMachine} trace={best?.trace ?? FIRST_ROAD} />
-      {social && (
-        <Counts
-          followers={people.filter((p) => p.followsMe).length}
-          following={people.filter((p) => p.relation === 'following').length}
-          onPress={(list) => router.push({ pathname: '/personnes/[liste]', params: { liste: list } })}
-        />
-      )}
-      <Button quiet label={fr.profile.edit} onPress={() => router.push('/modifier')} />
-      <View>
-        {rows.length > 0 ? <PublicFigures stats={publicStats(rows, now)} now={now} /> : <T>{fr.profile.noStats}</T>}
-        <T size="small" soft style={{ marginTop: 8 }}>{social ? fr.profile.private : fr.profile.closed}</T>
-      </View>
-      {rows.length > 0 && (
-        <Section title={fr.profile.mine}>
-          {rows.slice(0, 3).map((r, i) => (
-            <View key={r.id}>
-              {i > 0 && <Rule />}
-              <RideLine
-                trace={r.trace}
-                title={capital(day(r.startedAt))}
-                detail={`${fr.vehicle[r.vehicle]}, ${duration(r.movingMs)}`}
-                value={km(r.distanceM)}
-                onPress={() => router.push({ pathname: '/trajet/[id]', params: { id: r.id } })}
-              />
-            </View>
-          ))}
-          <PlainButton label={fr.profile.all} onPress={() => router.push('/trajets')} />
-        </Section>
-      )}
-    </ScrollView>
+    <View style={{ flex: 1 }}>
+      <ScrollView contentContainerStyle={{ paddingHorizontal: space.page, paddingTop: insets.top + 16, paddingBottom: tabSpace(insets.bottom) + 16, gap: 20 }}>
+        <ProfileHead name={me.name || fr.profile.unnamed} machine={me.machine || fr.profile.unnamedMachine} trace={best?.trace ?? FIRST_ROAD} />
+        {social && (
+          <Counts
+            followers={people.filter((p) => p.followsMe).length}
+            following={people.filter((p) => p.relation === 'following').length}
+            onPress={(list) => router.push({ pathname: '/personnes/[liste]', params: { liste: list } })}
+          />
+        )}
+        <Button quiet label={fr.profile.edit} onPress={() => router.push('/modifier')} />
+        <View>
+          {rows.length > 0 ? <PublicFigures stats={publicStats(rows, now)} now={now} /> : <T>{fr.profile.noStats}</T>}
+          <T size="small" soft style={{ marginTop: 8 }}>{social ? fr.profile.private : fr.profile.closed}</T>
+        </View>
+        {rows.length > 0 && (
+          <Section title={fr.profile.mine}>
+            {rows.slice(0, 3).map((r, i) => (
+              <View key={r.id}>
+                {i > 0 && <Rule />}
+                <RideLine
+                  trace={r.trace}
+                  title={capital(day(r.startedAt))}
+                  detail={`${fr.vehicle[r.vehicle]}, ${duration(r.movingMs)} ${fr.trips.moving}`}
+                  value={km(r.distanceM)}
+                  onPress={() => router.push({ pathname: '/trajet/[id]', params: { id: r.id } })}
+                />
+              </View>
+            ))}
+            <PlainButton label={fr.profile.all} onPress={() => router.push('/trajets')} />
+          </Section>
+        )}
+      </ScrollView>
+      <TopEdge />
+    </View>
   );
 }

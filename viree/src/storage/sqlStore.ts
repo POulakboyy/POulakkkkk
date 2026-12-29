@@ -1,3 +1,4 @@
+import { distanceAt } from '../domain/stats';
 import { traceOf, type Trace } from '../domain/trace';
 import type { Fix, RideSummary, Vehicle } from '../domain/types';
 import type { RideRow, RideStore } from './store';
@@ -44,15 +45,35 @@ CREATE TABLE IF NOT EXISTS cells (
 ) WITHOUT ROWID;
 CREATE INDEX IF NOT EXISTS cells_by_ride ON cells (ride_id);
 CREATE TABLE IF NOT EXISTS prefs (key TEXT PRIMARY KEY, value TEXT NOT NULL);
-PRAGMA user_version = 1;
 `;
+const VERSION = 2;
 
 const chunks = <T>(list: T[], size: number): T[][] =>
   Array.from({ length: Math.ceil(list.length / size) }, (_, i) => list.slice(i * size, (i + 1) * size));
 
+/** La toute première version ne gardait ni la forme du trajet, ni ses km sinueux, ni le km de la pointe. */
+function upgradeFrom1(db: SqlDb) {
+  const columns = db.all<{ name: string }>('PRAGMA table_info(rides)', []).map((c) => c.name);
+  for (const [name, type] of [['winding_m', 'REAL'], ['trace', 'TEXT']]) {
+    if (!columns.includes(name)) db.exec(`ALTER TABLE rides ADD COLUMN ${name} ${type}`);
+  }
+  for (const { id, summary } of db.all<{ id: number; summary: string }>('SELECT id, summary FROM rides WHERE ended_at IS NOT NULL', [])) {
+    const s = JSON.parse(summary) as RideSummary;
+    if (s.top) s.top.d ??= distanceAt(s.path, s.top.t);
+    db.run('UPDATE rides SET winding_m = ?, trace = ?, summary = ? WHERE id = ?', [
+      s.windingM, JSON.stringify(traceOf(s.path)), JSON.stringify(s), id,
+    ]);
+  }
+}
+
 export function createSqlStore(db: SqlDb): RideStore {
-  db.exec(SCHEMA);
   const one = <T>(sql: string, params: Value[]) => db.all<T>(sql, params)[0] ?? null;
+  const from = one<{ user_version: number }>('PRAGMA user_version', [])!.user_version;
+  db.exec(SCHEMA);
+  db.transaction(() => {
+    if (from === 1) upgradeFrom1(db);
+    db.exec(`PRAGMA user_version = ${VERSION}`);
+  });
 
   const store: RideStore = {
     startRide(vehicle, startedAt) {
@@ -105,6 +126,10 @@ export function createSqlStore(db: SqlDb): RideStore {
       });
     },
 
+    setVehicle(id, vehicle) {
+      db.run('UPDATE rides SET vehicle = ? WHERE id = ?', [vehicle, id]);
+    },
+
     deleteRide(id) {
       db.transaction(() => {
         db.run('DELETE FROM fixes WHERE ride_id = ?', [id]);
@@ -144,10 +169,17 @@ export function createSqlStore(db: SqlDb): RideStore {
     },
 
     distanceBetween: (from, to) =>
-      one<{ m: number | null }>(
-        'SELECT SUM(distance_m) AS m FROM rides WHERE ended_at IS NOT NULL AND started_at >= ? AND started_at < ?',
-        [from, to],
-      )?.m ?? 0,
+      db
+        .all<{ startedAt: number; endedAt: number; m: number; id: number }>(
+          `SELECT id, started_at AS startedAt, ended_at AS endedAt, distance_m AS m
+           FROM rides WHERE ended_at >= ? AND started_at < ?`,
+          [from, to],
+        )
+        .reduce((sum, r) => {
+          if (r.startedAt >= from && r.endedAt < to) return sum + r.m;
+          const { path } = store.getRide(r.id)!.summary;
+          return sum + distanceAt(path, to) - distanceAt(path, from);
+        }, 0),
 
     purgeRawFixes(before) {
       db.run('DELETE FROM fixes WHERE ride_id IN (SELECT id FROM rides WHERE ended_at < ?)', [before]);

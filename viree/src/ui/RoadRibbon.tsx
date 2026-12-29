@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import Svg, { Path, Rect, Text as SvgText } from 'react-native-svg';
+import { km } from '../domain/format';
 import type { RideSummary } from '../domain/types';
 import { fr } from '../i18n/fr';
 import { T } from './text';
@@ -40,13 +41,13 @@ export function RoadRibbon({ ride }: { ride: RideSummary }) {
         return `${k ? 'L' : 'M'}${px.toFixed(1)} ${y(px).toFixed(1)}`;
       }).join('');
     }
-    return <Path key={r.fromM} d={d} stroke={r.isNew ? c.accent : c.known} strokeWidth={5} strokeLinejoin="round" fill="none" />;
+    return <Path key={r.fromM} d={d} stroke={r.isNew ? c.accent : c.known} strokeWidth={r.isNew ? 5 : 3} strokeLinejoin="round" fill="none" />;
   });
 
-  const topM = ride.top ? distanceAt(ride, ride.top.t) : null;
+  const topM = ride.top?.d ?? null;
   return (
     <View>
-      <View onLayout={(e) => setW(e.nativeEvent.layout.width)} style={{ height: H }} accessible accessibilityLabel={fr.trip.road}>
+      <View onLayout={(e) => setW(e.nativeEvent.layout.width)} style={{ height: H }} accessible accessibilityRole="image" accessibilityLabel={fr.trip.road(km(ride.distanceM), km(ride.newRoadM), km(ride.windingM), ride.stops.length)}>
         {w > 0 && (
           <Svg width={w} height={H}>
             {segments}
@@ -59,8 +60,8 @@ export function RoadRibbon({ ride }: { ride: RideSummary }) {
       </View>
       <View style={styles.legend}>
         {ride.newRoadM > 0 && <Key color={c.accent} label={fr.trip.legendNew} />}
-        {ride.newRoadM < ride.distanceM * 0.98 && <Key color={c.known} label={fr.trip.legendKnown} />}
-        {ride.windingM > 0 && <Key wave color={c.soft} label={fr.trip.legendWinding} />}
+        {ride.newRoadM < ride.distanceM * 0.98 && <Key thin color={c.known} label={fr.trip.legendKnown} />}
+        {ride.windingM > 0 && <Key wave thin color={c.soft} label={fr.trip.legendWinding} />}
         {ride.stops.length > 0 && (
           <View style={styles.key}>
             <Svg width={18} height={18}><StopMark x={9} y={0} fill={c.ink} text={c.ground} edge={c.ground} /></Svg>
@@ -87,23 +88,15 @@ function StopMark({ x, y = MID - 9, fill, text, edge }: { x: number; y?: number;
   );
 }
 
-function Key({ color, label, wave }: { color: string; label: string; wave?: boolean }) {
+function Key({ color, label, wave, thin }: { color: string; label: string; wave?: boolean; thin?: boolean }) {
   return (
     <View style={styles.key}>
       <Svg width={24} height={14}>
-        <Path d={wave ? 'M2 7q5 -9 10 0t10 0' : 'M2 7h20'} stroke={color} strokeWidth={4} strokeLinecap="round" fill="none" />
+        <Path d={wave ? 'M2 7q5 -9 10 0t10 0' : 'M2 7h20'} stroke={color} strokeWidth={thin ? 3 : 5} strokeLinecap="round" fill="none" />
       </Svg>
       <T size="small" soft>{label}</T>
     </View>
   );
-}
-
-/** Distance parcourue à l'instant `t`, d'après le tracé. */
-export function distanceAt(ride: RideSummary, t: number): number {
-  const i = ride.path.findIndex((p) => p.t >= t);
-  if (i <= 0) return i === 0 ? 0 : ride.distanceM;
-  const [a, b] = [ride.path[i - 1], ride.path[i]];
-  return a.d + ((b.d - a.d) * (t - a.t)) / Math.max(1, b.t - a.t);
 }
 
 const styles = StyleSheet.create({

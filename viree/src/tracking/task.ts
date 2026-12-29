@@ -3,6 +3,7 @@ import * as TaskManager from 'expo-task-manager';
 import { fr } from '../i18n/fr';
 import { theme } from '../ui/theme';
 import { LocationDenied, LocationOff, type FixSource, type RawFix } from './controller';
+import { askNotifications } from './notify';
 
 const TASK = 'viree-trajet';
 
@@ -36,6 +37,8 @@ export const phoneSource: FixSource = {
     const permission = await Location.requestForegroundPermissionsAsync();
     const vague = permission.ios?.accuracy === 'reduced' || permission.android?.accuracy === 'coarse';
     if (!permission.granted || vague) throw new LocationDenied();
+    // Avant le départ : Android n'affiche plus la notification de suivi si on l'autorise après.
+    await askNotifications().catch(() => {});
     await Location.startLocationUpdatesAsync(TASK, {
       accuracy: Location.Accuracy.BestForNavigation,
       activityType: Location.ActivityType.AutomotiveNavigation,

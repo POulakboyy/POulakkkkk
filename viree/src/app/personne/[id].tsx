@@ -28,28 +28,30 @@ export default function PersonScreen() {
   }
   const rides = person.relation === 'following' ? social!.rides(person.id) : null;
   return (
-    <ScrollView contentContainerStyle={{ paddingBottom: insets.bottom + 24 }}>
+    <View style={{ flex: 1 }}>
       <PageTitle />
-      <View style={{ paddingHorizontal: space.page, gap: 20 }}>
-        <ProfileHead name={person.name} machine={person.machine} trace={person.trace} badge={person.followsMe ? fr.profile.followsMe : undefined} />
-        <Counts followers={person.followers} following={person.following} />
-        <FollowButton person={person} />
-        <PublicFigures stats={person.stats} now={now} />
-        <Section title={fr.profile.theirs}>
-          {rides === null ? (
-            <T soft>{person.relation === 'asked' ? fr.profile.hidden : fr.profile.followFirst}</T>
-          ) : rides.length === 0 ? (
-            <T soft>{fr.profile.noRides}</T>
-          ) : (
-            rides.map((r, i) => (
-              <View key={r.id}>
-                {i > 0 && <Rule />}
-                <RideLine trace={r.trace} title={capital(day(r.startedAt))} detail={fr.friends.winding(km(r.windingM))} value={km(r.distanceM)} />
-              </View>
-            ))
-          )}
-        </Section>
-      </View>
-    </ScrollView>
+      <ScrollView contentContainerStyle={{ paddingBottom: insets.bottom + 24 }}>
+        <View style={{ paddingHorizontal: space.page, gap: 20 }}>
+          <ProfileHead name={person.name} machine={person.machine} trace={person.trace} badge={person.followsMe ? fr.profile.followsMe : undefined} />
+          <Counts followers={person.followers} following={person.following} />
+          <FollowButton person={person} />
+          <PublicFigures stats={person.stats} now={now} />
+          <Section title={fr.profile.theirs}>
+            {rides === null ? (
+              <T soft>{person.relation === 'asked' ? fr.profile.hidden : fr.profile.followFirst}</T>
+            ) : rides.length === 0 ? (
+              <T soft>{fr.profile.noRides}</T>
+            ) : (
+              rides.map((r, i) => (
+                <View key={r.id}>
+                  {i > 0 && <Rule />}
+                  <RideLine trace={r.trace} title={capital(day(r.startedAt))} detail={fr.friends.winding(km(r.windingM))} value={km(r.distanceM)} />
+                </View>
+              ))
+            )}
+          </Section>
+        </View>
+      </ScrollView>
+    </View>
   );
 }

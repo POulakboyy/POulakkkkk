@@ -5,6 +5,9 @@ import type { Notifier } from './controller';
 
 const CHANNEL = 'trajet';
 const ID = 'trajet';
+const SILENCE = 'silence';
+const SILENCE_S = 15 * 60;
+const REARM_MS = 60_000;
 
 export async function prepareNotifications() {
   Notifications.setNotificationHandler({
@@ -30,17 +33,51 @@ export async function askNotifications() {
   if (!granted && canAskAgain) await Notifications.requestPermissionsAsync();
 }
 
-function send(content: { title: string; body: string }) {
-  Notifications.scheduleNotificationAsync({
-    identifier: ID,
-    content,
-    trigger: Platform.OS === 'android' ? { channelId: CHANNEL } : null,
-  }).catch(() => {});
+/** L'une après l'autre : annuler ne doit pas passer devant une programmation encore en cours. */
+let queue: Promise<unknown> = Promise.resolve();
+const later = (work: () => Promise<unknown>) => {
+  queue = queue.then(work).catch(() => {});
+};
+
+function send(content: { title: string; body: string }, rideId?: number) {
+  later(() =>
+    Notifications.scheduleNotificationAsync({
+      identifier: ID,
+      content: { ...content, data: rideId === undefined ? {} : { rideId } },
+      trigger: Platform.OS === 'android' ? { channelId: CHANNEL } : null,
+    }),
+  );
 }
+
+let armedAt = 0;
 
 export const phoneNotifier: Notifier = {
   askEnd: () => send(fr.notify.askEnd),
   resumed: () => send(fr.notify.resumed),
-  autoEnded: () => send(fr.notify.autoEnded),
-  clear: () => void Notifications.dismissNotificationAsync(ID).catch(() => {}),
+  autoEnded: (rideId) => send(fr.notify.autoEnded, rideId),
+  clear: () => later(() => Notifications.dismissNotificationAsync(ID)),
+  // Confié au téléphone : l'alerte part même si l'appli a été tuée, tant qu'elle n'est pas repoussée.
+  watch() {
+    if (Date.now() - armedAt < REARM_MS) return;
+    armedAt = Date.now();
+    later(() =>
+      Notifications.scheduleNotificationAsync({
+        identifier: SILENCE,
+        content: fr.notify.silence,
+        trigger: { type: Notifications.SchedulableTriggerInputTypes.TIME_INTERVAL, seconds: SILENCE_S, channelId: CHANNEL },
+      }),
+    );
+  },
+  unwatch() {
+    armedAt = 0;
+    later(() => Notifications.cancelScheduledNotificationAsync(SILENCE));
+    later(() => Notifications.dismissNotificationAsync(SILENCE));
+  },
 };
+
+/** Le trajet dont on vient de toucher la notification de fin. */
+export function useOpenedRide(): number | null {
+  const id = Notifications.useLastNotificationResponse()?.notification.request.content.data?.rideId;
+  return typeof id === 'number' ? id : null;
+}
+export const forgetOpenedRide = () => Notifications.clearLastNotificationResponse();

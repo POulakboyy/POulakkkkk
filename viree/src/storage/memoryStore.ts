@@ -1,3 +1,4 @@
+import { distanceAt } from '../domain/stats';
 import { traceOf } from '../domain/trace';
 import type { Fix } from '../domain/types';
 import type { ActiveRide, RideStore, SavedRide } from './store';
@@ -42,6 +43,9 @@ export function createMemoryStore(): RideStore {
       active.delete(id);
       cells.set(id, new Set(list));
     },
+    setVehicle(id, vehicle) {
+      done.set(id, { ...done.get(id)!, vehicle });
+    },
     deleteRide(id) {
       for (const m of [active, done, fixes, cells]) m.delete(id);
     },
@@ -49,7 +53,7 @@ export function createMemoryStore(): RideStore {
     getRide: (id) => done.get(id) ?? null,
     knownCells: (list) => new Set(list.filter((c) => [...cells.values()].some((s) => s.has(c)))),
     distanceBetween: (from, to) =>
-      rows().filter((r) => r.startedAt >= from && r.startedAt < to).reduce((s, r) => s + r.distanceM, 0),
+      [...done.values()].reduce((s, { summary: { path } }) => s + distanceAt(path, to) - distanceAt(path, from), 0),
     purgeRawFixes(before) {
       for (const r of rows()) if (r.endedAt < before) fixes.delete(r.id);
     },

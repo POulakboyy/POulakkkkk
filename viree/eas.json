@@ -1,5 +1,5 @@
 {
-  "cli": { "appVersionSource": "remote" },
+  "cli": { "appVersionSource": "remote", "promptToConfigurePushNotifications": false },
   "build": {
     "essai": { "distribution": "internal", "android": { "buildType": "apk" } },
     "testflight": { "autoIncrement": true }
