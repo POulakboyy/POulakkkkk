@@ -60,17 +60,23 @@ static func entrees(s: Stand, t: String) -> Array:   # ce qu'on propose a celui 
 		_: if libre_service or id in e.l: traiter(id, a, v)
 func sortie(id: int) -> void:
 	var i: int = e.l.find(id); if i < 0: return
-	if Reseau.seul(): for x: int in e.l: if x < 0: (jeu.qui(x) as Pote).poste = null; e.l.erase(x)
+	if Reseau.seul(): for x: int in e.l: if x < 0 and jeu.qui(x) != null: (jeu.qui(x) as Pote).poste = null
+	if Reseau.seul(): e.l = e.l.filter(func(x: int) -> bool: return x >= 0); i = e.l.find(id)
 	e.l.remove_at(i); if e.t > i: e.t -= 1
 	e.t = e.t % maxi(e.l.size(), 1); e.fini = false; e.txt = ""; retire(i); envoyer()
 func retire(_i: int) -> void: neuf()
+func sans_habitues() -> void:   # un ami arrive : les habitues rentrent chez eux, la partie contre eux s'arrete
+	if not e.l.any(func(x: int) -> bool: return x < 0): return
+	e.l = e.l.filter(func(x: int) -> bool: return x > 0); e.t = 0; e.fini = false; e.txt = ""; neuf(); envoyer()
 func envoyer() -> void: etat.rpc(e.duplicate(true))
 @rpc("authority", "call_local", "reliable") func etat(n: Dictionary) -> void: var a := e; e = n; recu(a)
 func gagnant(id: int, nom: String) -> void:   # chez l'hote : la mise de chacun va au vainqueur
 	jeu.defis.regler(self, id)
 	e.fini = true; e.g = id; var reel: bool = e.l.size() > 1 and not Reseau.seul(); e.txt = "%s gagne%s" % [Table.nom_de(id), " %d jetons" % (MISE * (e.l.size() - 1)) if reel else ""] if e.l.size() > 1 else "Bien joué."
+	var pot := 0; if reel: for x: int in e.l: if x != id: pot += mini(MISE, int(Reseau.ici.membres[x].jetons)) if Reseau.ici.membres.has(x) else 0   # on ne gagne que ce que les autres ont vraiment perdu
+	if reel: e.txt = "%s gagne %d jetons" % [Table.nom_de(id), pot]
 	for x: int in (e.l if reel else []):
-		var n: int = MISE * (e.l.size() - 1) if x == id else -MISE; if Reseau.ici.membres.has(x): Reseau.ici.membres[x].jetons = maxi(int(Reseau.ici.membres[x].jetons) + n, 0)
+		var n: int = pot if x == id else -mini(MISE, int(Reseau.ici.membres[x].jetons) if Reseau.ici.membres.has(x) else MISE); if Reseau.ici.membres.has(x): Reseau.ici.membres[x].jetons = maxi(int(Reseau.ici.membres[x].jetons) + n, 0)
 		if x == Reseau.moi(): solde(n, nom, x == id)
 		else: solde.rpc_id(x, n, nom, x == id)
 	envoyer()

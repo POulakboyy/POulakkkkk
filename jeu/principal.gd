@@ -35,10 +35,11 @@ func _entrer() -> void:
 	_habiller()
 	_de = menu.cam.global_transform; _fov = menu.cam.fov; menu.fermer(); menu.en_partie = true; _fondu = 0.; en_jeu = true; hud.actif = true; jeu.joueur.actif = true; Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 func _pause() -> void:
+	_fondu = -1.
 	if jeu.mode != null: jeu.mode.quitter()
 	en_jeu = false; hud.actif = false; jeu.joueur.actif = false; jeu.invite = ""; jeu.offres = []; menu.ouvrir("porte")
 func _input(e: InputEvent) -> void:
-	if e is InputEventKey and e.pressed and not e.echo and e.keycode == KEY_F3: Reglages.d.ips = 0 if Reglages.d.ips else 1
+	if e is InputEventKey and e.pressed and not e.echo and e.keycode == KEY_F3: Reglages.d.ips = 0 if Reglages.d.ips else 1; Reglages.ecrire()
 	Manette.vu(e); if e is InputEventJoypadButton and e.pressed and Input.mouse_mode == Input.MOUSE_MODE_VISIBLE and en_jeu: Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 	if en_jeu and e.is_action_pressed("pause"): _pause(); get_viewport().set_input_as_handled()
 	elif en_jeu and e is InputEventMouseButton and e.pressed and Input.mouse_mode != Input.MOUSE_MODE_CAPTURED: Input.mouse_mode = Input.MOUSE_MODE_CAPTURED

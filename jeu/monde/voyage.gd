@@ -17,7 +17,9 @@ func habitant(i: int) -> int:   # qui habite la, 0 si personne
 	for id: int in Reseau.ici.membres: if int(Reseau.ici.membres[id].get("site", 0)) == i: return id
 	return 0
 func _maille(b: PackedByteArray, o: int, q: Dictionary) -> ArrayMesh:
-	var a := []; a.resize(Mesh.ARRAY_MAX); var nv := int(q.nv); var p := o + int(q.o); a[Mesh.ARRAY_VERTEX] = b.slice(p, p + nv * 12).to_vector3_array(); a[Mesh.ARRAY_COLOR] = Decor.couleurs(b.slice(p + nv * 12, p + nv * 16)); a[Mesh.ARRAY_INDEX] = b.slice(p + nv * 16, p + nv * 16 + int(q.ni) * 4).to_int32_array(); var m := ArrayMesh.new(); m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a); return m
+	var a := []; a.resize(Mesh.ARRAY_MAX); var nv := int(q.nv); var p := o + int(q.o); a[Mesh.ARRAY_VERTEX] = b.slice(p, p + nv * 12).to_vector3_array(); a[Mesh.ARRAY_COLOR] = Decor.couleurs(b.slice(p + nv * 12, p + nv * 16)); var nu := b.slice(p + nv * 16, p + nv * 20); var u := PackedVector2Array(); var w := PackedVector2Array(); u.resize(nv); w.resize(nv)
+	for x in nv: u[x] = Vector2(nu[x * 4], nu[x * 4 + 1]) / 255.; w[x] = Vector2(nu[x * 4 + 2] / 255., 0.)
+	a[Mesh.ARRAY_TEX_UV] = u; a[Mesh.ARRAY_TEX_UV2] = w; a[Mesh.ARRAY_INDEX] = b.slice(p + nv * 20, p + nv * 20 + int(q.ni) * 4).to_int32_array(); var m := ArrayMesh.new(); m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a); return m
 func _proches() -> void:   # le quartier et les villas vus de loin ; la villa du moment en vrai
 	var b := FileAccess.get_file_as_bytes("res://donnees/loin.bin"); var n := b.decode_s32(0); var h: Dictionary = JSON.parse_string(b.slice(4, 4 + n).get_string_from_utf8()); var mt := ShaderMaterial.new(); mt.shader = load("res://monde/loin.gdshader"); mt.set_shader_parameter("lut", Textures.lire("lut")); var q := _maille(b, 4 + n, h.quartier); var v := _maille(b, 4 + n, h.villa)
 	for i in maisons.size(): var o := Objets.piece(q if i == 0 else v, mt); o.position = maisons[i][1]; o.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; monde.add_child(o); _loin[i] = o; o.visible = i > 0
@@ -28,7 +30,9 @@ func _terrain() -> void:   # le sol du quartier et celui de chaque villa restent
 	solides = jeu.quartier.solide; solides.get_parent().remove_child(solides); monde.add_child(solides); var v := PackedVector3Array(); var i := jeu.quartier.infos
 	for t in range(0, i.sol.size(), 3):
 		var l := []; for x in 3: var q: Array = i.sol[t + x]; l.append(Vector3(q[0], q[2], -q[1]))
-		if LOT.grow(.3).has_point(Vector2((l[0].x + l[1].x + l[2].x) / 3., (l[0].z + l[1].z + l[2].z) / 3.)): v.append_array(PackedVector3Array(l))
+		var g := PackedVector3Array(l)   # coupe au bord du terrain : une grande face de trottoir depassait en travers de la route
+		for e: Plane in [Plane(Vector3.RIGHT, LOT.end.x), Plane(Vector3.LEFT, -LOT.position.x), Plane(Vector3.BACK, LOT.end.y), Plane(Vector3.FORWARD, -LOT.position.y)]: if g.size() > 2: g = Geometry3D.clip_polygon(g, e)
+		for x in range(1, g.size() - 1): v.append_array(PackedVector3Array([g[0], g[x], g[x + 1]]))
 	var c := ConcavePolygonShape3D.new(); c.set_faces(v); c.backface_collision = true; var murs := []
 	for q: Array in i.col: if LOT.has_point(Vector2(q[0][0], -q[0][1])): var x := BoxShape3D.new(); x.size = Vector3(q[1][0], q[1][2], q[1][1]) * 2.; murs.append([x, Transform3D(Basis(Vector3.UP, q[2]), Vector3(q[0][0], q[0][2], -q[0][1]))])
 	var ra: Array = i.rampe; var y := BoxShape3D.new(); y.size = Vector3(ra[1][0], ra[1][2], ra[1][1]) * 2.; murs.append([y, Transform3D(Basis(Vector3.BACK, -float(ra[2])), Vector3(ra[0][0], ra[0][2], -ra[0][1]))]); murs.append([c, Transform3D()])

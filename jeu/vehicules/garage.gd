@@ -114,6 +114,7 @@ func vider() -> void:   # soiree en ligne finie : chacun retrouve son quartier
 	if jeu.joueur != null: jeu.joueur.demonter()
 	for v in engins.slice(RESERVE): v.servir(false)
 	trajet = 0; _mes_couleurs()
+	if jeu.trafic != null: jeu.trafic.installer()
 
 # ------------------------------------------------------------------ arriver chez l'autre
 func faire_venir(id: int, veut: String) -> bool:   # chez l'hote : l'ami se reveille chez lui, quelque part sur la carte, sa voiture devant la porte

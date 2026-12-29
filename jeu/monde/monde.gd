@@ -47,7 +47,7 @@ func zone(w: Vector3) -> String:
 		var l: Variant = _rues.get(c + Vector2i(x - 1, y - 1)); if l == null: continue
 		for q: Vector4 in l: if Vector2(q.x - w.x, q.y - w.z).length_squared() < (q.z + .8) * (q.z + .8): return "route"
 	return "herbe"
-func noye(w: Vector3) -> bool: return w.y < -90. or w.y < infos.mer - .1 and w.x < 0. or absf(w.x - 960.) < 320. and absf(w.z - 1130.) < 260. and w.y < infos.lac - .1
+func noye(w: Vector3) -> bool: return w.y < -90. or w.y < infos.mer - .1 and w.x < 0. or Vector2((w.x - 960.) / 1.25, w.z - 1130.).length() < 296. and w.y < infos.lac - .1
 func sur_route(w: Vector3) -> Transform3D:   # le point de route le plus proche, dans le sens de la marche
 	var m := 1e12; var o := Transform3D()
 	for n: String in infos.routes:

@@ -32,6 +32,7 @@ def naturel():
     # le lac
     l = np.hypot((GX-960)/1.25, GZ-1130)+14*b2; h = np.where(l < 330, h*lisse(150, 330, l)+(-57)*(1-lisse(150, 330, l)), h)-9*lisse(165, 95, l); return h, l, d
 H, LAC, COTE = naturel(); EAU_LAC = -58.6
+def grille(a, p): return map_coordinates(a, [(p[:, 1]-Z0)/PAS, (p[:, 0]-X0)/PAS], order=1, mode='nearest')
 def nat(p): p = np.atleast_2d(p); return map_coordinates(H, [(p[:, 1]-Z0)/PAS, (p[:, 0]-X0)/PAS], order=1, mode='nearest')
 # ---------------------------------------------------------------- routes : points de passage, largeur, pente permise
 def spl(q, pas=3.):
@@ -43,7 +44,7 @@ def spl(q, pas=3.):
 ROUTES = {
  "corniche": (3.6, .115, [(-88, 70), (-112, 69), (-132, 58), (-140, 36), (-141, -6), (-149, -28), (-166, -30), (-176, -14), (-178, 24), (-184, 52), (-202, 66), (-222, 54), (-230, 20), (-232, -60), (-226, -140), (-214, -230), (-216, -330), (-216, -440), (-211, -533)]),
  "bois": (3.6, .11, [(88, 10), (118, 12), (170, 30), (240, 70), (330, 90), (430, 62), (520, 66), (610, 120), (700, 205), (800, 235), (890, 310), (950, 430), (985, 560), (1060, 690), (1130, 800)]),
- "descente": (3.4, .10, [(-222, 54), (-236, 92), (-262, 150), (-340, 230), (-450, 300), (-540, 420), (-640, 560), (-720, 730), (-770, 900), (-840, 1050), (-930, 1160)]),
+ "descente": (3.4, .10, [(-204, 66), (-221, 73), (-239, 98), (-262, 150), (-340, 230), (-450, 300), (-540, 420), (-640, 560), (-720, 730), (-770, 900), (-840, 1050), (-930, 1160)]),
  "littoral": (3.9, .08, [(-462, -780), (-560, -782), (-700, -800), (-850, -850), (-1000, -885), (-1090, -902), (-1170, -902), (-1270, -870), (-1390, -820), (-1450, -740), (-1440, -620), (-1480, -480), (-1560, -330), (-1592, -215), (-1566, -125), (-1500, -98), (-1436, -88), (-1398, -30), (-1410, 80), (-1440, 200), (-1430, 330), (-1450, 480), (-1420, 640), (-1310, 780), (-1220, 900), (-1110, 1030), (-1010, 1120), (-930, 1160)]),
  "plaine": (3.9, .07, [(-930, 1160), (-800, 1225), (-640, 1240), (-480, 1210), (-320, 1235), (-140, 1290), (60, 1300), (260, 1285), (430, 1325), (590, 1395), (780, 1440), (960, 1452), (1140, 1410), (1260, 1300), (1290, 1160), (1240, 1010), (1165, 900), (1130, 800)]),
  "col": (3.6, .115, [(1130, 800), (1190, 760), (1260, 770), (1310, 735), (1300, 680), (1240, 640), (1210, 590), (1240, 545), (1310, 545), (1360, 510), (1350, 450), (1300, 400), (1290, 340), (1330, 280), (1400, 230), (1440, 150), (1450, 40), (1430, -90), (1400, -220), (1330, -330), (1240, -390), (1160, -380), (1090, -420), (1060, -500), (1000, -570), (900, -610), (790, -660), (700, -697), (640, -700), (580, -703), (470, -740), (320, -776), (162, -780)]),
@@ -56,7 +57,7 @@ cle = lambda p: (int(round(p[0])), int(round(p[1])))
 # la descente part de la corniche : sa hauteur suit
 PLATS = {"littoral": [(-1500, -98), (-1130, -880), (-640, -790)], "plaine": [(60, 1300), (960, 1452)], "bois": [(520, 66)], "col": [(640, -700)]}   # la route est droite et plate devant les maisons
 def profil(n):
-    r = R[n]; p = r["p"]; y = gaussian_filter(nat(p), 9, mode='nearest'); s = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(p, axis=0), axis=1))]); a, b = fixe.get(cle(p[0])), fixe.get(cle(p[-1])); m = r["pente"]*.88; y = np.maximum(y, MER+4.5)
+    r = R[n]; p = r["p"]; y = gaussian_filter(nat(p), 9, mode='nearest'); s = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(p, axis=0), axis=1))]); a, b = fixe.get(cle(p[0])), fixe.get(cle(p[-1])); m = r["pente"]*.88; y = np.maximum(y, MER+4.5); y = np.maximum(y, EAU_LAC+1.6-14*lisse(330, 480, grille(LAC, p)))   # au bord du lac, la route reste au-dessus de l'eau
     if n == "col": k = (p[:, 1] < TUNNEL[1]+60) & (p[:, 1] > TUNNEL[2]-60) & (p[:, 0] > 1350); y[k] = 44.
     y = gaussian_filter(y, 12, mode='nearest'); PL = [int(np.argmin(np.hypot(p[:, 0]-a, p[:, 1]-b))) for a, b in PLATS.get(n, [])]
     for i in PL: q = slice(i-8, i+9); y[q] = y[q].mean()
@@ -67,7 +68,7 @@ def profil(n):
     for i in PL: q = slice(i-8, i+9); c = lisse(70, 22, np.abs(s-s[i])); y = y*(1-c)+y[q].mean()*c
     y2 = gaussian_filter(np.pad(y, 30, mode='reflect', reflect_type='odd'), 4)[30:-30]; c = np.minimum(1, np.minimum(s, s[-1]-s)/20); y = y*(1-c)+y2*c
     r["y"], r["s"] = y, s; print(n, "%.0f m" % s[-1], "pente max %.3f" % (np.abs(np.diff(y))/np.diff(s)).max(), "y %.0f..%.0f" % (y.min(), y.max()))
-profil("corniche"); c = R["corniche"]; i = int(np.argmin(np.linalg.norm(c["p"]-V(-222, 54), axis=1))); R["descente"]["p"][0] = c["p"][i]; fixe[cle(c["p"][i])] = c["y"][i]
+profil("corniche"); c = R["corniche"]; i = int(np.argmin(np.linalg.norm(c["p"]-V(-204, 66), axis=1))); R["descente"]["p"][0] = c["p"][i]; fixe[cle(c["p"][i])] = c["y"][i]
 fixe[(-930, 1160)] = float(max(nat(V(-930, 1160))[0], MER+5)); fixe[(1130, 800)] = float(nat(V(1130, 800))[0])
 for n in R:
     if n != "corniche": profil(n)
@@ -80,12 +81,20 @@ PADS = [[s[1]+3, s[2]-1, 19, 18, s[3]-.05, 26] for s in SITES]+[[40, 1392, 330, 
 for q in PADS:
     if q[4] is None: q[4] = float(np.median(nat([(q[0]+u*q[2], q[1]) for u in np.linspace(-1, 1, 9)])))
 PISTE = PADS[-1]
+# ---------------------------------------------------------------- les carrefours : une seule surface pour toutes les routes qui s'y croisent, sinon l'une fait une marche dans l'autre
+CARR = [(-204, 66), (-930, 1160), (1130, 800)]
+for r in R.values(): p, s = r["p"], r["s"]; t = np.gradient(p, axis=0); t /= np.linalg.norm(t, axis=1)[:, None]; r["g"] = t*np.gradient(r["y"], s)[:, None]; r["ab"] = cKDTree(p)
+def pres(q): return lisse(46, 30, np.min([np.hypot(q[:, 0]-a, q[:, 1]-b) for a, b in CARR], 0))
+def commun(q):   # hauteur de chaussee partagee
+    S_, W_ = np.zeros(len(q)), np.zeros(len(q))
+    for r in R.values(): d, k = r["ab"].query(q); w = lisse(r["w"]+9, 0, d)**2+1e-9/(1+d*d); S_ += w*(r["y"][k]+((q-r["p"][k])*r["g"][k]).sum(1)); W_ += w
+    return S_/W_
 # ---------------------------------------------------------------- le terrain epouse les routes
 RP = np.concatenate([np.c_[r["p"], r["y"], np.full(len(r["p"]), r["w"])] for r in R.values()]); RT = np.concatenate([np.full(len(r["p"]), i) for i, r in enumerate(R.values())])
 def tunnel(p): return (p[:, 0] > 1330) & (p[:, 1] < TUNNEL[0+1]) & (p[:, 1] > TUNNEL[2])
-SOUS = tunnel(RP); ARB = cKDTree(RP[~SOUS, :2]); RPO = RP[~SOUS]; TOUT = cKDTree(RP[:, :2])
+RG = np.concatenate([r["g"] for r in R.values()]); SOUS = tunnel(RP); ARB = cKDTree(RP[~SOUS, :2]); RPO = RP[~SOUS]; RGO = RG[~SOUS]; TOUT = cKDTree(RP[:, :2])
 def rout(p):   # distance a la route la plus proche, hauteur et largeur de la route
-    d, k = ARB.query(p, k=14); w = np.exp(-(d*d-d[:, :1]**2)/18.); w /= w.sum(1)[:, None]; return d[:, 0], (RPO[k, 2]*w).sum(1), RPO[k[:, 0], 3]
+    d, k = ARB.query(p, k=14); w = np.exp(-(d*d-d[:, :1]**2)/18.); w /= w.sum(1)[:, None]; y = ((RPO[k, 2]+((p[:, None]-RPO[k, :2])*RGO[k]).sum(2).clip(-1.5, 1.5))*w).sum(1); c = pres(p); m = (c > 0) & (d[:, 0] < 40); y[m] = y[m]*(1-c[m])+commun(p[m])*c[m]; return d[:, 0], y, RPO[k[:, 0], 3]
 def sol(p, coupe=True):
     p = np.atleast_2d(np.asarray(p, 'f8')); h = nat(p)
     for cx, cz, hx, hz, y, f in PADS: d = np.hypot(np.maximum(np.abs(p[:, 0]-cx)-hx, 0), np.maximum(np.abs(p[:, 1]-cz)-hz, 0)); w = lisse(f, 0, d); h = h*(1-w)+y*w
@@ -124,7 +133,6 @@ k &= ~perce(VT[T], 0.); T = T[k]
 A = VT[T]; no = np.cross(A[:, 1]-A[:, 0], A[:, 2]-A[:, 0]); s_ = no[:, 1] < 0; T[s_] = T[s_][:, ::-1]; no[s_] *= -1; NO = np.zeros_like(VT); [np.add.at(NO, T[:, i], no) for i in range(3)]; NO /= np.maximum(np.linalg.norm(NO, axis=1), 1e-9)[:, None]
 print("terrain : %d sommets, %d triangles" % (len(VT), len(T)))
 # ---------------------------------------------------------------- de quoi le sol est fait : roche, sable, sous-bois, culture
-def grille(a, p): return map_coordinates(a, [(p[:, 1]-Z0)/PAS, (p[:, 0]-X0)/PAS], order=1, mode='nearest')
 def foret(p):   # densite d'arbres, 0 a 1
     x, z = p[:, 0], p[:, 1]; n = grille(b2, p); f = np.exp(-((x-620)/360)**2-((z-90)/440)**2)*1.5+np.exp(-((x-1480)/330)**2-((z-60)/900)**2)*1.25+np.exp(-((x-700)/330)**2-((z+800)/260)**2)*1.1+np.exp(-((x+420)/230)**2-((z-560)/330)**2)*.9+np.exp(-((x+1000)/260)**2-((z+1250)/330)**2)*.9; return lisse(.42, .85, f+n*.22)
 def cultivable(p): x, z = p[:, 0], p[:, 1]; f = foret(p); return (lisse(230, 420, z)*lisse(-1290, -1100, x)*(1-lisse(.25, .6, f))+lisse(-1050, -1150, z)*lisse(-900, -700, x)*(1-lisse(.25, .6, f))+lisse(-250, -420, x)*lisse(-420, -300, z)*(1-lisse(.25, .6, f))*lisse(-1290, -1100, x))

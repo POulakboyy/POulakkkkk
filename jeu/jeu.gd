@@ -20,7 +20,7 @@ static func paire(a: String, b: String) -> String: return Manette.signe(a) if Ma
 static func touche(n: String) -> String:   # le nom de la touche telle qu'elle est ecrite sur ce clavier, ou le signe de la manette
 	if Manette.active: return Manette.signe(n)
 	for e in InputMap.action_get_events(n):
-		if e is InputEventKey: var k: int = DisplayServer.keyboard_get_keycode_from_physical(e.physical_keycode) if DisplayServer.get_name() != "headless" else e.physical_keycode; var t := OS.get_keycode_string(k if k != 0 else e.physical_keycode); return {"Shift": "Maj", "Space": "Espace", "Escape": "Échap", "Up": "Haut", "Down": "Bas", "Left": "Gauche", "Right": "Droite", "Enter": "Entrée", "Ampersand": "1", "Eacute": "2", "QuoteDbl": "3", "Apostrophe": "4", "ParenLeft": "5"}.get(t, t)
+		if e is InputEventKey: var k: int = DisplayServer.keyboard_get_keycode_from_physical(e.physical_keycode) if DisplayServer.get_name() != "headless" else e.physical_keycode; var t := OS.get_keycode_string(k if k != 0 else e.physical_keycode); return {"Shift": "Maj", "Space": "Espace", "Escape": "Échap", "Up": "Haut", "Down": "Bas", "Left": "Gauche", "Right": "Droite", "Enter": "Entrée", "Ampersand": "1", "Eacute": "2", "QuoteDbl": "3", "Apostrophe": "4", "ParenLeft": "5", "Minus": "6", "Egrave": "7", "Underscore": "8", "Ccedilla": "9", "Agrave": "0", "ParenRight": ")", "Equal": "=", "Comma": ",", "Semicolon": ";", "Colon": ":", "Exclam": "!", "Asterisk": "*", "Dollar": "$", "Ugrave": "ù", "Less": "<", "Ctrl": "Ctrl", "Alt": "Alt", "BackSpace": "Retour", "Backspace": "Retour", "Delete": "Suppr", "Insert": "Inser", "Home": "Début", "End": "Fin", "PageUp": "Page haut", "PageDown": "Page bas", "CapsLock": "Verr. maj", "Kp 1": "Pavé 1", "Kp 2": "Pavé 2", "Kp 3": "Pavé 3"}.get(t, t)
 	return "?"
 func _siege(x: float, y: float, h: float, cap: float) -> void: sieges.append(Transform3D(Basis(Vector3.UP, cap), Vector3(x, h, -y)))
 
@@ -84,6 +84,8 @@ func renvoyer_les_habitues() -> void:
 	for t in tables: if t.essai: t.arreter()
 	for b in potes: gens.erase(b); b.queue_free()
 	potes.clear()
+	if Reseau.maitre():   # plus personne derriere ces numeros : les jeux ne les attendent pas
+		for s in stands: s.sans_habitues()
 func revenir_si_seul() -> void: if joueur != null and potes.is_empty() and invites.is_empty(): revenir()
 func _brancher(g: Marcheur) -> void:
 	g.plouf.connect(func(o: Vector3, f: float) -> void: eau.eclabousser(o, f); Son.bruit("plouf", o, clampf(f, .3, 1.)))
@@ -112,7 +114,7 @@ func etat_complet() -> Dictionary:
 	var m := {"balles": ballons.map(func(b: RigidBody3D) -> Vector3: return Voyage.carte(b.global_position))}
 	for s in stands: m[s.name] = s.e.duplicate(true)
 	for r in radios: m[r.name] = r.e.duplicate(true)
-	m["Armes"] = armes.e.duplicate(true); m["Garage"] = garage.etat(); m["Defi"] = defis.d.duplicate()
+	m["Armes"] = armes.e.duplicate(true); m["Garage"] = garage.etat(); m["Defi"] = defis.d.duplicate(); m["balle_a"] = Array(_balle_a)
 	return m
 func recevoir_etat(m: Dictionary) -> void:
 	for s in stands: if m.get(str(s.name)) is Dictionary: s.etat(m[str(s.name)])
@@ -120,6 +122,7 @@ func recevoir_etat(m: Dictionary) -> void:
 	if m.get("Armes") is Dictionary: armes.etat(m["Armes"])
 	if m.get("Defi") is Dictionary and not m["Defi"].is_empty(): defis.d = m["Defi"]
 	if m.get("Garage") is Array: garage.recevoir_etat(m["Garage"])
+	if m.get("balle_a") is Array: for i in mini(_balle_a.size(), m.balle_a.size()): _balle_a[i] = int(m.balle_a[i])
 	for i in mini(ballons.size(), (m.get("balles", []) as Array).size()): ballons[i].global_position = Voyage.ici(m.balles[i]); ballons[i].linear_velocity = Vector3.ZERO
 func repris(id: int) -> void: Reseau.ici.dit.emit("%s t'a bousculé." % Reseau.nom(id))
 func remettre() -> void:   # la soiree en ligne est finie : on repart de zero
@@ -127,6 +130,7 @@ func remettre() -> void:   # la soiree en ligne est finie : on repart de zero
 	voyage.aller(0)
 	for t in tables: t.partie = null; t.montre({})
 	for x: Dictionary in armes.e.l: x.port = 0
+	for r in radios: r.e.port = 0; r.etat(r.e)
 	armes._poser_tout(); garage.vider()
 	for s in stands: if s.actif: s.quitter()
 	for s in stands: s.e.l = []; s.e.txt = ""; s.neuf(); s.recu(s.e)
@@ -200,6 +204,7 @@ func _input(e: InputEvent) -> void: if e is InputEventMouseMotion and Input.mous
 var _souris := Vector2.ZERO
 func _choisir(dt: float) -> void:
 	invite = ""; invite_ou = Vector3.INF; offres = []; souris = _souris; _souris = Vector2.ZERO; var j := joueur
+	if j.monture != null and j.place == 0 and (not j.actif or Roue.ici != null and Roue.ici.ouverte or triche.occupe()): garage.conduire(j)   # menu ouvert : on lache les pedales, la voiture ne continue pas toute seule
 	if j.p.chute != null or not j.actif:
 		if mode != null: mode.quitter()
 		ligne.visible = false; return
@@ -258,7 +263,7 @@ func _communes(occupe: bool) -> void:   # ce qu'on fait partout : fumer, boire, 
 		for x: Array in [["fumer", false], ["cigare", true]]: if Input.is_action_just_pressed(x[0]) and (mains.fume == null or mains.cigare == x[1]): mains.allumer(x[1])
 	if occupe or Roue.ici != null and Roue.ici.ouverte: return
 	if Input.is_action_just_pressed("danser") and j.siege == null: j.p.gesticuler(3)
-	if Input.is_action_just_pressed("epaule"): Reglages.d.epaule = 1 - int(Reglages.d.epaule)
+	if Input.is_action_just_pressed("epaule"): Reglages.d.epaule = 1 - int(Reglages.d.epaule); Reglages.ecrire()
 	if Input.is_action_just_pressed("gifler") and a_table == null and not (Manette.active and triche.a_portee()): armes.frapper(true)
 	if Input.is_action_just_pressed("ranger"): armes.ranger()
 	if Input.is_action_just_pressed("agir"):

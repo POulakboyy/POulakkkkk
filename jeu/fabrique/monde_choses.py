@@ -20,14 +20,14 @@ MUR, TOIT, UNI, VERRE, NEONN, PIERRE, BOIS, METAL = range(8)
 INFOS = {"mer": MER, "lac": EAU_LAC, "routes": {}, "lampes": [], "sites": SITES, "panneaux": [], "col": [], "ville": [VX0, VX1, VZ0, VZ1], "piste": PISTE[:5], "plaine": PLAINE}
 case = lambda x, z: "%04d" % (int((x-X0)//CH)*100+int((z-Z0)//CH))
 # ---------------------------------------------------------------- les rubans de route
-noeuds = [(-222, 54), (-930, 1160), (1130, 800)]; RU = defaultdict(Tas); GL = defaultdict(Tas); lamp = []; bornes = []; GLC = []
+noeuds = [(-204, 66), (-930, 1160), (1130, 800)]; RU = defaultdict(Tas); GL = defaultdict(Tas); lamp = []; bornes = []; GLC = []
 def lampe(x, y, z, a, f=1., b=0.): lamp.append((x, y, z, a, f, b))
 PRI = {"plaine": 0., "corniche": 0., "littoral": -.012, "col": -.012, "bois": -.02, "descente": -.02}
 for nom, r in R.items():
     p, y, w, s_ = r["p"], r["y"], r["w"], r["s"]; t = np.gradient(p, axis=0); t /= np.linalg.norm(t, axis=1)[:, None]; n = np.c_[-t[:, 1], t[:, 0]]; r["n"] = n; m = len(p); co = np.unwrap(np.arctan2(t[:, 1], t[:, 0])); cu = gaussian_filter(np.gradient(co)/np.gradient(s_), 3); r["cu"] = cu; de = np.clip(cu*2.2, -.055, .055)   # devers dans les virages
     dn = np.min([np.hypot(p[:, 0]-a, p[:, 1]-b) for a, b in noeuds], 0); dg = np.minimum(np.hypot(p[:, 0]+88, p[:, 1]-70), np.hypot(p[:, 0]-88, p[:, 1]-10)); de *= lisse(0, 40, np.minimum(np.minimum(dn, dg), np.minimum(s_, s_[-1]-s_))); r["de"] = de
     U = [-w-1.3, -w-.25, -w*.5, 0, w*.5, w+.25, w+1.3]; V_ = np.zeros((m, 7, 3)); 
-    for k, u in enumerate(U): h = y-u*de*np.where(abs(u) > w+.3, 1, 1)+(.035*(1-(u/w)**2) if abs(u) <= w+.3 else -.26); V_[:, k] = np.c_[p[:, 0]+n[:, 0]*u, h+PRI[nom], p[:, 1]+n[:, 1]*u]
+    for k, u in enumerate(U): h = y-u*de*np.where(abs(u) > w+.3, 1, 1)+(.035*(1-(u/w)**2) if abs(u) <= w+.3 else -.26); q_ = p+n*u; cq = pres(q_); h = h*(1-cq)+(commun(q_)+(0. if abs(u) <= w+.3 else -.26))*cq; V_[:, k] = np.c_[p[:, 0]+n[:, 0]*u, h+PRI[nom], p[:, 1]+n[:, 1]*u]
     du = np.gradient(V_, axis=1); dv = np.gradient(V_, axis=0); N_ = np.cross(du, dv); N_ *= np.sign(N_[..., 1:2]+1e-9); N_ /= np.linalg.norm(N_, axis=2)[..., None]
     lig = lisse(9, 15, dn)*(lisse(3, 9, np.minimum(s_, s_[-1]-s_))); tun = tunnel(np.c_[p]); r["tun"] = tun
     for a in range(0, m-1, 60):
@@ -35,7 +35,7 @@ for nom, r in R.items():
         uv = np.dstack([np.broadcast_to(np.array(U), (k, 7)), np.broadcast_to(s_[a:b+1, None], (k, 7))]).reshape(-1, 2); c_ = np.zeros((k*7, 4)); c_[:, 0] = np.repeat(lig[a:b+1], 7); c_[:, 1] = w/8.; c_[:, 2] = np.repeat(np.clip(np.abs(cu[a:b+1])*22, 0, 1), 7); RU[case(*p[(a+b)//2])].plus(v, N_[a:b+1].reshape(-1, 3), uv, c_, (0, 0, 0, 0), f)
     # glissieres du cote du vide, balises ailleurs dans les virages
     for sg in (-1, 1):
-        q = p+n*sg*(w+6.5); q2 = p+n*sg*(w+13.); vide = np.maximum(y-sol(q, False), (y-sol(q2, False))*.55); on = (vide > 1.9) & (dn > 13) & ~tun & (TOUT.query(p+n*sg*(w+1.))[0] > w+.6) & (np.minimum(s_, s_[-1]-s_) > 6); on = gaussian_filter(on.astype('f8'), 2.2) > .32; on &= (dn > 11) & ~tun & (np.minimum(s_, s_[-1]-s_) > 4)
+        q = p+n*sg*(w+6.5); q2 = p+n*sg*(w+13.); vide = np.maximum(y-sol(q, False), (y-sol(q2, False))*.55); on = (vide > 1.9) & (dn > 13) & ~tun & (TOUT.query(p+n*sg*(w+1.))[0] > w+.6) & (np.minimum(s_, s_[-1]-s_) > 6); on = gaussian_filter(on.astype('f8'), 2.2) > .32; on &= (dn > 14) & ~tun & (np.minimum(s_, s_[-1]-s_) > 4)
         for x_ in SITES: on &= ~((np.abs(p[:, 0]-x_[1]-3) < 17) & (np.abs(p[:, 1]-x_[2]-18.5) < 8))
         i = 0
         while i < m:
