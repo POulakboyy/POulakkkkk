@@ -4,6 +4,7 @@ var jeu: Jeu; var menu: Menu; var hud: Hud; var reseau: Reseau; var voix: Voix; 
 signal charge
 func _ready() -> void:
 	for a in OS.get_cmdline_user_args(): var i := a.find("="); o[a.substr(2, i - 2) if i > 0 else a.substr(2)] = a.substr(i + 1) if i > 0 else "1"
+	get_tree().node_added.connect(func(n: Node) -> void: if n is Label3D: n.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC)   # les enseignes ne crenelent plus de loin
 	Reglages.lire(); Carnet.lire(); Jeu.touches(); var c := Chargement.new(o.get("ecran", "")); add_child(c); Reglages.appliquer(get_viewport(), null)
 	for i in 3: await get_tree().process_frame
 	jeu = Jeu.new(); reseau = Reseau.new(jeu); add_child(jeu); add_child(reseau); voix = Voix.new(jeu); add_child(voix); jeu.son = Son.new(); jeu.add_child(jeu.son); c.part = .12; await get_tree().process_frame; await jeu.monter_doucement(func(p: float) -> void: c.part = .12 + .5 * p); _peupler(); c.part = .72; await get_tree().process_frame

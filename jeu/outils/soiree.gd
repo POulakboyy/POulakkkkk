@@ -15,7 +15,7 @@ func _ready() -> void:
 	for k in 60: if J.invites.is_empty(): await att(.2)
 	await att(.6); dire("a deux : %d membres, %d habitues" % [R.membres.size(), J.potes.size()], R.membres.size() == 2 and J.potes.is_empty() and J.invites.size() == 1); if J.invites.is_empty(): finir(); return
 	autre = J.invites.keys()[0]; var g: Invite = J.invites[autre]; dire("je vois %s, %s" % [g.nom, g.p.espece], g.nom == ("Simone" if hote else "Marcel") and g.p.espece == ("chat" if hote else "ours"))
-	for x: String in ["_vehicule", "_personnel", "_maison", "_defis", "_positions", "_gestes", "_bousculer", "_coups", "_bar", "_table", "_triche", "_poker", "_flechettes", "_gobelets", "_billard", "_petard", "_ballon", "_radio", "_telephone", "_voix", "_fermeture", "_depart"]:
+	for x: String in ["_vehicule", "_dehors", "_course", "_personnel", "_maison", "_defis", "_positions", "_gestes", "_bousculer", "_coups", "_bar", "_table", "_triche", "_poker", "_flechettes", "_gobelets", "_billard", "_petard", "_ballon", "_radio", "_telephone", "_voix", "_fermeture", "_depart"]:
 		var l := ("_" + str(o.get("seul", ""))).split(","); if x == "_fermeture" and not x in l or x == "_depart" and "_fermeture" in l: continue
 		if o.has("seul") and not x in l and x != "_depart": continue
 		await rdv(); print("-- ", x.substr(1)); await call(x, g if is_instance_valid(g) else null)
@@ -49,6 +49,40 @@ func _vehicule(g: Invite) -> void:   # l'invite arrive au volant, l'hote le voit
 		dire("j'arrive au volant", await jusque(func() -> bool: return moi_.monture != null, 4.)); if moi_.monture == null: return
 		var v := moi_.monture; dire("sur la rue du fond %s" % v.global_position.snapped(Vector3.ONE * .1), absf(v.global_position.z - 58.5) < 1.5); await rdv(); Input.action_press("avancer"); await att(3.); Input.action_release("avancer"); await rdv(); J.garage.sauter_trajet(); await att(.6); dire("raccourci pris %s" % v.global_position.snapped(Vector3.ONE * .1), v.global_position.x > 12.); await rdv()
 		dire("il est a cote de moi", await jusque(func() -> bool: return lui.monture == v and lui.place == 1, 2.)); Input.action_press("reculer"); await att(1.6); Input.action_release("reculer"); await rdv(); await att(.6); J.garage.demander("descendre", v.n); dire("descendu", await jusque(func() -> bool: return moi_.monture == null, 2.)); await att(.5)
+func _dehors(g: Invite) -> void:   # les voisins, les canards, les frites, les fusees et la petanque : les deux voient la meme chose
+	aller(4. if hote else 2.5, 22.2); await att(1.5); var ecart := 0.; var bouge := 0.; var de: Array = J.trafic.gens.map(func(q: Passant) -> Vector3: return q.global_position)
+	for k in 3:
+		await rdv(); var t := Reseau.horloge() + 900; while Reseau.horloge() < t: await get_tree().process_frame
+		var l := []; for q in J.trafic.gens: l.append([q.global_position.x, q.global_position.z])
+		for c: Vector3 in J.canards.places(): l.append([c.x, c.z])
+		var n := "%s/pos_%s_%d" % [o.rdv, o.role, k]; FileAccess.open(n, FileAccess.WRITE).store_string(JSON.stringify([t, l])); await rdv(); var a: Array = JSON.parse_string(FileAccess.get_file_as_string(n.replace(o.role, "invite" if hote else "hote")))
+		for i in l.size():
+			var d := Vector2(l[i][0], l[i][1]).distance_to(Vector2(a[1][i][0], a[1][i][1])); if d > 1.: print("     %d a %.1f m, decalage %d ms" % [i, d, int(a[0]) - t])
+			ecart = maxf(ecart, d - absf(float(a[0]) - t) * .012)
+	for i in 6: bouge = maxf(bouge, de[i].distance_to(J.trafic.gens[i].global_position))
+	dire("voisins et canards au meme endroit chez les deux, a %.2f m pres" % ecart, ecart < 2.5); dire("ils ont bouge de %.0f m" % bouge, bouge > 10.); await rdv()
+	aller(-4.6 if hote else -2., 24.8); await att(.6); if hote: Carnet.d.jetons = 500; J.friterie.commander(1)
+	if hote: dire("servi", await jusque(func() -> bool: return J.mains.verre != null, 4.))
+	else: dire("je vois son cornet", await jusque(func() -> bool: return g.mains.verre != null and g.mains.verre.has_meta("frites"), 5.))
+	await rdv(); aller(4., 42. if hote else 40.); await att(.3); if not hote: J.artifice.lance.rpc(1, 7)
+	dire("la fusee part chez les deux", await jusque(func() -> bool: return not J.artifice._g.is_empty(), 1.5)); await rdv()
+	var s: Petanque = _stand("Petanque"); aller(-1.2 if hote else -.6, 33.); await att(.4); if hote: s.demander("entrer")
+	await jusque(func() -> bool: return s.e.l.size() == 1); await rdv(); if not hote: s.demander("entrer")
+	dire("petanque a deux", await jusque(func() -> bool: return s.e.l.size() == 2, 3.)); var t := 0.; var lances := 0
+	while t < 45. and not s.e.b.size() >= 4:
+		if s.a_moi() and s.sim.is_empty() and s.e.n[s.e.t] > 0: var v := Vector3(randf_range(-.4, .4), 3.4, 5.6); s.demander("lancer", [Vector3(Petanque.C.x, 1.05, Petanque.LIGNE + .3), v]); lances += 1; await att(1.); t += 1.
+		await att(.1); t += .1
+	await jusque(func() -> bool: return s.sim.is_empty(), 6.); await att(.6); await rdv(); var n := "%s/boules_%s" % [o.rdv, o.role]; FileAccess.open(n, FileAccess.WRITE).store_string(JSON.stringify(s.e.b)); var nb: int = s.e.b.size(); await rdv(); dire("%d boules, dont %d a moi, aux memes places" % [nb, lances], nb >= 4 and lances > 0 and FileAccess.get_file_as_string(n) == FileAccess.get_file_as_string(n.replace(o.role, "invite" if hote else "hote"))); await rdv()
+	s.demander("sortir"); await att(.6)
+func _course(g: Invite) -> void:   # deux voitures sur la ligne, le meme depart, le meme classement
+	var c: Course = J.course; var v: Vehicule = J.garage.engins[0 if hote else 2]; var l := Trafic.point(Course.S0 - 3., 1.6 if hote else -1.6)
+	if hote:
+		for i in 2: J.garage.teleporte.rpc([0, 2][i], Transform3D(Basis(Vector3.UP, PI / 2), Trafic.point(Course.S0 - 3., [1.6, -1.6][i]) + Vector3(0, .06, 0)))
+	await att(.5); aller(l.x, l.z + (1.9 if l.z > 18.5 else -1.9)); await att(.3); J.garage.demander("monter", v.n, 0); dire("au volant", await jusque(func() -> bool: return J.joueur.monture == v, 3.)); await rdv()
+	if hote: c.demander("lancer")
+	dire("depart donne", await jusque(func() -> bool: return c.e.ph == "course", 20.)); dire("deux inscrits %s" % [c.e.l], c.e.l.size() == 2); var de := J.joueur.global_position; var a: Vehicule = J.garage.engins[2 if hote else 0]; var da := a.vue.origin; Input.action_press("avancer"); await att(2.5); Input.action_release("avancer")
+	dire("je roule %.0f m, et je vois l'autre rouler" % de.distance_to(J.joueur.global_position), de.distance_to(J.joueur.global_position) > 8. and da.distance_to(a.vue.origin) > 5.); print("     ", c.panneau()); await rdv()
+	c.demander("abandon"); dire("course rangee", await jusque(func() -> bool: return c.e.ph == "", 3.)); J.garage.demander("descendre", v.n); await att(1.)
 func _maison(g: Invite) -> void:   # l'hote amenage, l'invite voit, se sert, s'assoit, offre
 	var m := J.maison; if hote: Carnet.d.jetons = 1000; R.bourse()
 	aller(3. if hote else 1.4, -4.5 if hote else 3.4); await att(.4); await rdv()
@@ -157,10 +191,12 @@ func _table(g: Invite) -> void:
 	dire("mes cartes visibles, pas les siennes : %s et %s, au tour de %s" % [moi.get("main"), lui.get("main"), t.vue.get("t")], moi.get("main", []).size() == 5 and moi.main.min() >= 0 and lui.get("main", []).size() in [2, 3, 4, 5] and lui.main.max() < 0); dire("mise payee : %d" % (Carnet.d.jetons - av), Carnet.d.jetons - av == -50); await _jouer(t, 6.); dire("la partie avance : « %s »" % Table.lire(t.vue.get("txt", "")), not t.vue.is_empty())
 	J.joueur.lever_du_siege(); aller(-1. if hote else 1., 4.6); dire("table liberee", await jusque(func() -> bool: return t.vue.is_empty(), 12.)); await att(.5); print("     jetons ", Carnet.d.jetons)
 func _poker(_g: Invite) -> void:
-	J.joueur.asseoir(J.sieges[1 if hote else 4]); await att(1.2); var t := J.tables[0]
+	var total := await _bourses("avant"); J.joueur.asseoir(J.sieges[1 if hote else 4]); await att(1.2); var t := J.tables[0]
 	if not hote: t.demande.rpc_id(1, "lancer", 2)
 	dire("poker lance par l'invite", await jusque(func() -> bool: return t.vue.get("j", "") == "Poker", 2.)); await _jouer(t, 7.); J.joueur.lever_du_siege(); aller(-1. if hote else 1., 4.6); dire("fini", await jusque(func() -> bool: return t.vue.is_empty(), 12.)); await att(.6)
-	var f := FileAccess.open("%s/%s_jetons" % [o.rdv, o.role], FileAccess.WRITE); f.store_string(str(Carnet.d.jetons)); f.close(); await rdv(); var a := int(FileAccess.get_file_as_string(o.rdv + "/hote_jetons")); var b := int(FileAccess.get_file_as_string(o.rdv + "/invite_jetons")); dire("rien ne se perd : %d + %d" % [a, b], a + b == 2000)
+	var fin := await _bourses("apres"); dire("rien ne se perd : %d puis %d" % [total, fin], total == fin)
+func _bourses(x: String) -> int:   # la somme des deux bourses
+	var n := "%s/%s_" + x; var f := FileAccess.open(n % [o.rdv, o.role], FileAccess.WRITE); f.store_string(str(Carnet.d.jetons)); f.close(); await rdv(); return int(FileAccess.get_file_as_string(n % [o.rdv, "hote"])) + int(FileAccess.get_file_as_string(n % [o.rdv, "invite"]))
 func _stand(n: String) -> Stand: return J.stands.filter(func(s: Stand) -> bool: return str(s.name) == n)[0]
 func _entrer(s: Stand) -> void:
 	if not hote: await att(.4)

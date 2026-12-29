@@ -174,6 +174,9 @@ func _vie() -> void:   # ce qui vit dehors : les canards, les voisins, les frite
 	P.hud.visible = false; var K := J.canards; for i in 6: K.l[i].p = Vector3(3.2 - i * .33, 0, 21.6); K.l[i].cap = PI / 2
 	K._k = 3; J.joueur.visible = false
 	if "z_canards" in _garde: J.joueur.global_position = Vector3(3., 0, 24.8); var c := _cam(Vector3(3.5, .55, 23.9), Vector3(2.4, .12, 21.6), 40.); await att(.7); K._pause = 0.; await photo("z_canards"); c.queue_free()
+	if "z_canards2" in _garde:
+		for i in 6: K.l[i].p = Vector3(4.6 - i * .33, 0, 12.); K.l[i].cap = PI / 2
+		J.joueur.global_position = Vector3(3., 0, 9.); var c := _cam(Vector3(4.6, .7, 14.2), Vector3(3.8, .12, 12.), 40.); await att(1.2); print("canards ", K.places(), " ", K.l.map(func(d: Dictionary) -> float: return d.n.global_position.y if d.has("n") else -9.)); await photo("z_canards2"); c.queue_free()
 	if "z_josiane" in _garde: var g := J.trafic.gens[3]; J.joueur.global_position = g.but() + Vector3(4, 0, 3); await att(.8); var o := g.global_position; var c := _cam(o + Vector3(2.6, 1.35, 1.7), o + Vector3(.3, .85, 0), 44.); await att(.4); await photo("z_josiane"); c.queue_free()
 	if "z_frites" in _garde: J.joueur.visible = true; await poser_b(-4.6, 24.9, 0.); J.mains.servir(Friterie.plat(true)); await att(.6); J.joueur.p.gesticuler(0); var c := _cam(Vector3(-2.6, 1.5, 26.) if false else Vector3(-3.1, 1.35, 23.6), Vector3(-4.6, 1.05, 24.9), 44.); J.joueur.p.global_rotation.y = 0.; J.joueur.cap = 2.4; await att(.6); await photo("z_frites"); c.queue_free()
 	if "z_fusee" in _garde: J.joueur.global_position = Vector3(4, 0, 40); _cam(Vector3(-6, 1.7, 30.), Vector3(4., 15., 45.), 70.); for k in 3: J.artifice.lance(k, 3 + k * 4)

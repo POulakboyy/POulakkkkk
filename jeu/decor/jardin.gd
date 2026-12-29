@@ -29,7 +29,7 @@ func _boule(c: Vector3, r: Vector3, g: int, te: int) -> void:   # g : 0 arbre, 1
 		_rameau(p, nn, t * (.55 if fl else 1.), [0, 2, 1, 1][g], FLEURS[te] if fl else VERTS[te % 4], (.35 + .35 * d.y + (k - .76) * 1.3) if not fl else .8)
 func _haie(v: Array, te: int) -> void:   # x, y, z, longueur, epaisseur, hauteur, angle ; mince : du lierre a plat sur un mur
 	var L: float = v[3]; var e: float = v[4]; var h: float = v[5]; var lierre := e < .2; var b := Basis(Vector3.UP, float(v[6])); var o := Vector3(v[0], v[2], -float(v[1])); var t := .40 if not lierre else .46; var n := int(L * (2. * h + e) / (t * t) * (1.9 if not lierre else 1.1))
-	var fond := int(n * .55) if not lierre else 0   # d'abord un fond serre et sombre : on ne voit jamais a travers
+	var fond := int(n * (.55 if h > .8 else 1.5)) if not lierre else 0   # d'abord un fond serre et sombre : on ne voit jamais a travers
 	for i in n + fond:
 		var x := _r.randf_range(-.5, .5) * L; var q := _r.randf() * (2. * h + e); var p: Vector3; var nn: Vector3
 		if q < h: p = Vector3(x, q, e * .46); nn = Vector3(0, .25, 1)
@@ -46,6 +46,7 @@ func _herbe() -> void:
 	var mm := MultiMesh.new(); mm.transform_format = MultiMesh.TRANSFORM_3D; mm.mesh = s.commit(); mm.instance_count = 8000; for i in 8000: mm.set_instance_transform(i, Transform3D())
 	var mt := _mat("brins"); var im := Image.new(); im.load_png_from_buffer(FileAccess.get_file_as_bytes("res://donnees/gazon.png.bin")); mt.set_shader_parameter("gazon", ImageTexture.create_from_image(im))
 	brins = MultiMeshInstance3D.new(); brins.multimesh = mm; brins.material_override = mt; brins.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; brins.custom_aabb = AABB(Vector3(-88, -1, -18), Vector3(176, 3, 103)); add_child(brins)
+func densite(k: float) -> void: brins.multimesh.visible_instance_count = int(brins.multimesh.instance_count * k)
 func voir(dedans: bool) -> void:   # porte fermee, seul le jardin cote terrasse se voit du salon
 	brins.visible = not dedans
 	for m in cases: m.visible = not dedans or m.custom_aabb.position.z < 3.

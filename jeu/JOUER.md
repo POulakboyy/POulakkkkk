@@ -48,6 +48,18 @@ On en gagne aux jeux, en servant au bar (mieux c'est dosé, plus on paie), en re
 - **Le night shop**, au bout de la rue : mêmes objets, 20 % moins cher, et de quoi équiper ta voiture ou ta moto (peinture, néon, klaxon).
 - **La station** : un super plein, et l'engin va plus vite pendant 25 secondes.
 
+## Dans la rue
+
+- **Les voisins** roulent, promènent leur ennui et ont des choses à dire. On peut leur parler, leur faire les poches (de dos, ça passe mieux) ou les virer de leur voiture. Ils s'en souviennent.
+- **La friterie de Gustave**, en face de chez toi : des frites, avec ou sans sauce, et la fricadelle, dont personne ne sait ce qu'il y a dedans. Les frites épongent un peu l'alcool. Les canards les adorent.
+- **Le terrain de pétanque**, derrière la friterie : on s'y inscrit comme aux autres jeux, le premier à 7 gagne. On peut y tricher du pied.
+- **La course** : au volant, sur le damier. « Lancer une course » appelle tout le monde sur la ligne, deux tours. Seul, c'est Kévin qui vient. Médailles à 57, 48 et 42 secondes.
+- **Les mortiers**, sur la pelouse : une fusée, ou tout d'un coup. La ville tire aussi son feu d'artifice toutes les dix minutes.
+
+## Si l'image n'est pas fluide
+
+Le jeu s'ajuste tout seul. Pour aller plus loin : Réglages, Image, Qualité « légère ». « Mesures : à l'écran » affiche les images par seconde dans un coin : une photo de cette ligne aide à régler le jeu pour ton PC.
+
 ## Si tu diffuses
 
 Réglages, Soirée, « En direct » : le code de la soirée disparaît de l'écran et la musique du téléphone des autres est coupée chez toi. Les morceaux de la radio sont faits pour le jeu.
@@ -64,6 +76,8 @@ Réglages, Soirée, « En direct » : le code de la soirée disparaît de l'écr
 | Fléchettes, 301 | 1 à 8 | terrasse |
 | Gobelets | 1 ou 2 | terrasse |
 | Le pétard (on se le passe avant qu'il saute) | 2 à 8 | bout du bar |
+| Pétanque, en 7 points | 1 à 8 | rue, derrière la friterie |
+| Le tour du quartier, à deux tours | 1 à 8 | rue, au damier |
 
 Seul, on s'entraîne contre les habitués, sans jetons.
 

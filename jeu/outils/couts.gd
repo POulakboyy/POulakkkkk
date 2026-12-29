@@ -12,6 +12,10 @@ func _ready() -> void:
 	get_viewport().msaa_3d = Viewport.MSAA_DISABLED; get_viewport().scaling_3d_scale = 1.
 	var env: Environment = get_world_3d().environment if get_world_3d().environment else get_viewport().find_world_3d().environment
 	for w in find_children("*", "WorldEnvironment", true, false): env = w.environment
+	if "--crans" in OS.get_cmdline_user_args():
+		await _mesure("chauffe")
+		for q in 4: Reglages.d.qualite = q; Reglages.appliquer(get_viewport(), J); get_viewport().msaa_3d = Viewport.MSAA_DISABLED; await _mesure("qualite %d" % q)
+		get_tree().quit(); return
 	await _mesure("chauffe"); var base := await _mesure("tout")
 	var v := get_viewport(); v.scaling_3d_scale = .5; await _mesure("4x moins de pixels", base); v.scaling_3d_scale = 1.
 	env.glow_enabled = false; await _mesure("sans halo", base); env.glow_enabled = true

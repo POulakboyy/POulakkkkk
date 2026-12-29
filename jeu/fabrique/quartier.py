@@ -409,8 +409,9 @@ with props():
     box_((-1.1, 1.36, 1.30), (.34, .26, .18), LAMBX, .01); box_((1.2, -.5, .9), (.7, .7, .85), INOX, .02); LA(K, (1.2, -.5, 1.33), [(.24, 0), (.24, .3), (.22, .3), (.21, .05), (.001, .05)], INOX, 20)
     box_((-1.83, 1.055, 1.80), (.62, .02, .98), NOIR, .01)
     for i, (n_, q_) in enumerate((("frites", "3"), ("fricadelle", "4"), ("mitraillette", "7"), ("sauce andalouse", "1"))): o = texte(n_, .075, CREME, (0, 0, 0), 0, .004, "main-feutre"); o.data.transform(K @ T_(-1.86, 1.068, 2.15-i*.17) @ Rz(P) @ Mx.Rotation(0, 4, 'X')); o = texte(q_, .10, NEONJ, (0, 0, 0), 0, .004, "main-feutre"); o.data.transform(K @ T_(-1.60, 1.068, 2.00-i*.17+.07) @ Rz(P))
-    o = texte("FRITERIE", .42, NEONJ, (0, 0, 0), 0, .06); o.data.transform(K @ T_(0, .95, 2.86) @ Rz(P)); o = texte("chez Gustave", .20, NEONC, (0, 0, 0), 0, .04); o.data.transform(K @ T_(.0, .97, 2.60) @ Rz(P))
-    for sx in (-1.25, 1.25): TU(K, [(sx, .92, 2.5), (sx, .92, 2.72)], .015, NOIRM)
+    ENSJ = mat("enseignejaune", None, "#ffa21e", emit=3.2); ENSC = mat("enseignecyan", None, "#3ad0ff", emit=2.6)
+    o = texte("FRITERIE", .42, ENSJ, (0, 0, 0), 0, .06); o.data.transform(K @ T_(.42, .95, 3.06) @ Rz(P)); o = texte("chez Gustave", .20, ENSC, (0, 0, 0), 0, .04); o.data.transform(K @ T_(.42, .97, 2.72) @ Rz(P))
+    for sx in (-1.25, 1.25): TU(K, [(sx+.42, .92, 2.5), (sx+.42, .92, 2.90)], .015, NOIRM)
     # un cornet de frites geant sur le toit
     o = lathe((0, 0, 0), [(.10, 0), (.36, .85), (.34, .85), (.10, .1)], ROUGE, 24); o.data.transform(K @ T_(-1.72, -.2, 2.55) @ Mx.Rotation(.12, 4, 'Y')); r = random.Random(5); FRITE = mat("frite", None, "#f0b93a", .55, emit=.25)
     for i in range(26): u, v = r.uniform(-.26, .26), r.uniform(-.26, .26); o = box((0, 0, .32), (.075, .075, .72+r.uniform(-.1, .2)), FRITE, .012); o.data.transform(K @ T_(-1.65+u*.7, -.2+v*.7, 3.12+r.uniform(-.05, .1)) @ Mx.Rotation(u*1.1, 4, 'Y') @ Mx.Rotation(-v*1.1, 4, 'X'))
@@ -438,7 +439,7 @@ with props():
     for A_, B_ in ((PO[0], PO[2]), (PO[1], PO[3]), (PO[0], PO[3]), (PO[1], PO[2])):
         pts = [(*Vector(A_).lerp(Vector(B_), t), 3.22-.62*4*t*(1-t)) for t in np.linspace(0, 1, 21)]; tube(pts, .008, NOIRM, 4)
         for q in pts[1:-1:2]: lathe((q[0], q[1], q[2]-.10), [(.001, 0), (.028, .02), (.034, .045), (.015, .085)], AMP, 8); GLOW.append([[q[0], q[1], q[2]-.06], .34, "#ffb867"])
-    box((QBX+3.6, QBY+4.9, .9), (.08, .08, 1.8), LAMBX, .01); box((QBX+3.6, QBY+4.9, 1.75), (1.1, .06, .8), NOIR, .02); o = texte("PÉTANQUE", .17, CREME, (0, 0, 0), 0, .006, "main-feutre"); o.data.transform(T_(QBX+3.6, QBY+4.94, 1.98) @ Rz(P)); o = texte("le dernier paie\nles frites", .12, NEONJ, (0, 0, 0), 0, .006, "main-feutre"); o.data.transform(T_(QBX+3.6, QBY+4.94, 1.66) @ Rz(P))
+    box((QBX+3.6, QBY+4.82, .9), (.08, .08, 1.8), LAMBX, .01); box((QBX+3.6, QBY+4.9, 1.75), (1.1, .06, .8), NOIR, .02); o = texte("PÉTANQUE", .17, CREME, (0, 0, 0), 0, .006, "main-feutre"); o.data.transform(T_(QBX+3.6, QBY+4.94, 1.98) @ Rz(P)); o = texte("le dernier paie\nles frites", .12, NEONJ, (0, 0, 0), 0, .006, "main-feutre"); o.data.transform(T_(QBX+3.6, QBY+4.94, 1.66) @ Rz(P))
 for dy in (-4., 0., 4.): light('AREA', (QBX, QBY+dy, 2.75), 30, "#ffb867", 2.6, (0, 0, 0), size_y=1.2)
 with props():   # pas japonais entre la rue, la friterie et le terrain
     for i in range(12): t = i/11; box((2.0-1.6*t+.12*math.sin(i*2.), -25.4-6.4*t, -.035), (.75, .46, .06), TROT, .015, .2*math.sin(i*1.9))

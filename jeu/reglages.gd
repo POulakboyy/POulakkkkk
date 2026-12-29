@@ -13,9 +13,10 @@ static func ecrire() -> void:
 	for k: String in d: c.set_value("jeu", k, d[k])
 	c.save(FICHIER)
 static func appliquer(v: Viewport, j: Jeu) -> void:
-	var q: int = d.qualite; v.msaa_3d = [Viewport.MSAA_DISABLED, Viewport.MSAA_2X, Viewport.MSAA_2X, Viewport.MSAA_4X][q]; v.anisotropic_filtering_level = [Viewport.ANISOTROPY_2X, Viewport.ANISOTROPY_4X, Viewport.ANISOTROPY_8X, Viewport.ANISOTROPY_16X][q]; v.scaling_3d_scale = 1.; Engine.max_fps = LIMITES[d.limite]
+	var q: int = d.qualite; v.msaa_3d = [Viewport.MSAA_DISABLED, Viewport.MSAA_2X, Viewport.MSAA_2X, Viewport.MSAA_4X][q]; v.anisotropic_filtering_level = [Viewport.ANISOTROPY_2X, Viewport.ANISOTROPY_4X, Viewport.ANISOTROPY_8X, Viewport.ANISOTROPY_16X][q]; v.scaling_3d_scale = 1.; v.mesh_lod_threshold = [5., 3., 1.6, 1.][q]; Engine.max_fps = LIMITES[d.limite]
 	if j != null:
 		j.ombre_max = [9, 15, 24, 24][q]; for g in j.gens: g.p.qualite(q)
+		if j.quartier != null: j.quartier.jardin.densite([.35, .6, 1., 1.][q])
 		if j.joueur != null: j.joueur.sensible = .0024 * d.souris / 5.
 	AudioServer.set_bus_volume_linear(0, d.son / 10.)
 	for n: String in ["Musique", "Effets", "Ambiance", "Voix"]: AudioServer.set_bus_volume_linear(Son.bus(n), pow(d[n.to_lower()] / 10., 1.5) * (1. if n != "Musique" else 1.4))

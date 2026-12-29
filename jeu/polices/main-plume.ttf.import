@@ -14,7 +14,7 @@ dest_files=["res://.godot/imported/main-plume.ttf-b374ee9e6477ff2015d044061fec8d
 
 Rendering=null
 antialiasing=1
-generate_mipmaps=false
+generate_mipmaps=true
 disable_embedded_bitmaps=true
 multichannel_signed_distance_field=false
 msdf_pixel_range=8

@@ -7,7 +7,8 @@ func _init(j: Jeu) -> void:
 	for i in 6:
 		var n := Node3D.new(); add_child(n); var petit := i > 0; var e := .46 if petit else 1.; var c := Node3D.new(); n.add_child(c); var d := corps(petit); c.add_child(Objets.piece(d[0], Objets.matiere("vivant", {"rug": .85}))); c.scale = Vector3.ONE * e; var pi := []
 		for s: float in [-1., 1.]: var q := Node3D.new(); q.position = Vector3(s * .048, .085, -.01); c.add_child(q); q.add_child(Objets.piece(d[1], Objets.matiere("vivant", {"teinte": Color("e07f22"), "rug": .6}))); pi.append(q)
-		l.append({"n": n, "c": c, "p": TOUR[0] + Vector3(0, 0, -.35 * i), "v": Vector3.ZERO, "cap": 0., "h": 0., "vy": 0., "pas": i * 1.3, "pi": pi, "e": e, "peur": 0.})
+		var om := QuadMesh.new(); om.orientation = PlaneMesh.FACE_Y; om.size = Vector2.ONE * 1.3; var mo := ShaderMaterial.new(); mo.shader = load("res://objets/ombre.gdshader"); mo.set_shader_parameter("demi", Vector2.ONE * .34); mo.set_shader_parameter("force", .9); mo.render_priority = -1; var o := Objets.piece(om, mo); add_child(o)
+		l.append({"sol": 0., "o": o, "n": n, "c": c, "p": TOUR[0] + Vector3(0, 0, -.35 * i), "v": Vector3.ZERO, "cap": 0., "h": 0., "vy": 0., "pas": i * 1.3, "pi": pi, "e": e, "peur": 0.})
 static func corps(petit: bool) -> Array:
 	# un seul boyau du croupion au sommet du crane, puis le bec, les ailes, les yeux
 	if _maille.is_empty():
@@ -42,10 +43,13 @@ func _gourmand() -> Marcheur:
 		var a: Mains = jeu.mains if g == jeu.joueur else g.get("mains"); if a == null or a.verre == null or int(a.bois.get("r", 0)) != Friterie.FRITES or a.niveau < .06: continue
 		var d := g.global_position.distance_to(l[0].p); if d < m: m = d; r = g
 	return r
+var _tour := 0
 func _process(dt: float) -> void:
 	dt = minf(dt, .05); _t += dt; var cam := get_viewport().get_camera_3d(); if cam == null or jeu.joueur == null: return
 	var c := cam.global_position; visible = c.distance_to(l[0].p) < 60. and not (absf(c.x) < 8. and absf(c.z) < 5. and jeu.quartier.ouvert < .02); _pause -= dt; _coin -= dt; var fr := _gourmand(); if fr != _suit: _suit = fr; _coin = 0. if fr != null else _coin
 	if visible and _coin < 0.: _coin = randf_range(2.5, 8.) if fr == null else randf_range(.7, 1.6); Son.bruit("coin" if randf() < .5 else "coin_petit", (l[0] if randf() < .5 else l[1 + randi() % 5]).p, .5)
+	_tour = (_tour + 1) % 6; var ds := l[_tour]   # un canard par image lit la hauteur du sol sous lui
+	if is_inside_tree(): var h := get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(ds.p + Vector3(0, .5, 0), ds.p - Vector3(0, .6, 0), 1)); ds.sol = lerpf(ds.sol, h.position.y, .5) if not h.is_empty() else ds.sol
 	for i in 6:
 		var d := l[i]; var but: Vector3; var vit := .62; d.peur -= dt
 		if i == 0:
@@ -63,5 +67,5 @@ func _process(dt: float) -> void:
 		d.vy -= 9.8 * dt; d.h = maxf(d.h + d.vy * dt, 0.); if d.h == 0.: d.vy = 0.
 		d.p += d.v * dt; var s: float = d.v.length(); if s > .05: d.cap = lerp_angle(d.cap, atan2(d.v.x, d.v.z), 1. - exp(-dt * 9.))
 		d.pas += dt * s * (15. if i == 0 else 27.); if not visible: continue
-		var n: Node3D = d.n; var sol := .0 if Quartier._ecart_route(d.p.x, d.p.z) < 5.4 else -.055; n.position = Vector3(d.p.x, d.h + sol, d.p.z); n.rotation.y = d.cap; var b := minf(s * 2.2, 1.); var corps_: Node3D = d.c; corps_.rotation = Vector3(-.05 * b, .10 * sin(d.pas) * b, .17 * sin(d.pas) * b + .03 * sin(_t * 1.3 + i)); corps_.position.y = absf(cos(d.pas)) * .014 * b * float(d.e)
+		var n: Node3D = d.n; var sol: float = d.sol; n.position = Vector3(d.p.x, d.h + sol, d.p.z); n.rotation.y = d.cap; var oo: Node3D = d.o; oo.position = Vector3(d.p.x, sol + .012, d.p.z); oo.scale = Vector3.ONE * (.44 if i == 0 else .22) * (1. + d.h * .7); var b := minf(s * 2.2, 1.); var corps_: Node3D = d.c; corps_.rotation = Vector3(-.05 * b, .10 * sin(d.pas) * b, .17 * sin(d.pas) * b + .03 * sin(_t * 1.3 + i)); corps_.position.y = absf(cos(d.pas)) * .014 * b * float(d.e)
 		for k in 2: var q: Node3D = d.pi[k]; var f: float = d.pas + PI * k; q.rotation.x = sin(f) * .6 * b if d.h == 0. else .9; q.position.y = .085 + maxf(cos(f), 0.) * .03 * b

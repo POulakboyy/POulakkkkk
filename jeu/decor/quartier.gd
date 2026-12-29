@@ -23,9 +23,9 @@ func _solide() -> void:
 func _porte() -> void:   # vernie, a hublot : elle vit de son cote, sans reseau, puisque chacun voit les memes gens s'approcher
 	var mt: ShaderMaterial = Objets.matiere("vehicule", {}).duplicate(); mt.set_shader_parameter("peinture", Color("1f5d57")); battant.position = PORTE + Vector3(-.50, 0, .02); add_child(battant); var m := Vehicule.maille("porte"); battant.add_child(Objets.piece(m.m.battant, mt)); var v := Objets.piece(m.m.hublot, Objets.matiere("vitre")); battant.add_child(v)
 	var s := StaticBody3D.new(); _bloc = CollisionShape3D.new(); var x := BoxShape3D.new(); x.size = Vector3(1.02, 2.14, .08); _bloc.shape = x; s.position = PORTE + Vector3(0, 1.07, .02); s.add_child(_bloc); add_child(s)
-	plaque = Label3D.new(); plaque.font = load("res://polices/sansita-noir-italique.ttf") if ResourceLoader.exists("res://polices/sansita-noir-italique.ttf") else null; plaque.font_size = 72; plaque.pixel_size = .0011; plaque.modulate = Color("3a2413"); plaque.outline_size = 0; plaque.position = Vector3(PORTE.x + .92, 1.62, 5.415); add_child(plaque); nommer("")
-	var pl := Objets.piece(BoxMesh.new(), Objets.matiere("vivant", {"teinte": Color("d8a846"), "rug": .3, "metal": 1.})); (pl.mesh as BoxMesh).size = Vector3(.52, .15, .014); pl.position = plaque.position - Vector3(0, 0, .009); add_child(pl)
-func nommer(n: String) -> void: plaque.text = "Chez %s" % n if n != "" else "Chez toi"; plaque.pixel_size = minf(.0011, .46 / maxf(float(plaque.text.length()) * 36., 1.))
+	plaque = Label3D.new(); plaque.font = load("res://polices/sansita-noir-italique.ttf") if ResourceLoader.exists("res://polices/sansita-noir-italique.ttf") else null; plaque.font_size = 72; plaque.pixel_size = .0011; plaque.modulate = Color("3a2413"); plaque.outline_size = 0; plaque.position = Vector3(PORTE.x + 1.0, 1.62, 5.415); add_child(plaque); nommer("")
+	var pl := Objets.piece(BoxMesh.new(), Objets.matiere("vivant", {"teinte": Color("d8a846"), "rug": .3, "metal": 1.})); (pl.mesh as BoxMesh).size = Vector3(.68, .20, .014); pl.position = plaque.position - Vector3(0, 0, .009); add_child(pl)
+func nommer(n: String) -> void: plaque.text = "Chez %s" % n if n != "" else "Chez toi"; plaque.pixel_size = minf(.0019, .58 / maxf(float(plaque.text.length()) * 36., 1.))
 func _emballages() -> void:   # a plat sur les boites, enroules sur les bouteilles et les bocaux
 	var mt := ShaderMaterial.new(); mt.shader = load("res://decor/etiquette.gdshader"); mt.set_shader_parameter("planche", Textures.lire("etiq")); Decor.reflets(mt); decor.materiaux.append(mt)
 	for rond in [false, true]:
@@ -62,4 +62,16 @@ func _process(dt: float) -> void:
 	var cam := get_viewport().get_camera_3d(); if cam == null: return
 	var c := cam.global_position; var dedans := absf(c.x) < 8.1 and absf(c.z) < 5.05 and ouvert < .02
 	for i in range(0, morceaux.size()): var m := morceaux[i]; m.visible = not dedans or m.get_aabb().position.z < 3.   # porte fermee, la rue ne se voit pas du salon
-	halos.visible = not dedans; jardin.voir(dedans)
+	halos.visible = not dedans; jardin.voir(dedans); _facade(cam, c.z > 5.6 and ouvert < .02 and c.distance_to(PORTE) > 4.)
+const CACHE := 1 << 9; var _cachee := false
+func _facade(cam: Camera3D, oui: bool) -> void:   # vu de la rue, porte fermee, un rayon ne peut pas entrer dans la villa : on ne dessine pas ce qu'elle contient
+	if oui and not _cachee:
+		_marquer(decor, false); _marquer(jeu.maison, false)
+		for r: Node in jeu.tables: _marquer(r, true)
+		for r: Node in jeu.stands: _marquer(r, false)
+	_cachee = oui; cam.cull_mask = cam.cull_mask & ~CACHE if oui else cam.cull_mask | CACHE
+func _marquer(n: Node, table: bool) -> void:
+	if n is CharacterBody3D or n is Vallee: return
+	if n is GeometryInstance3D and (table or not n is MultiMeshInstance3D):
+		var g := n as GeometryInstance3D; var b := g.global_transform * g.get_aabb(); var e := b.end; g.layers = CACHE if b.position.x > -7.95 and e.x < 7.95 and b.position.z > -4.9 and e.z < 5.02 and e.y < 3.7 else 1
+	for q in n.get_children(): _marquer(q, table)

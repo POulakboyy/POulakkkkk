@@ -14,7 +14,7 @@ dest_files=["res://.godot/imported/sansita-noir-italique.ttf-4fc438c8b186a969ca8
 
 Rendering=null
 antialiasing=1
-generate_mipmaps=false
+generate_mipmaps=true
 disable_embedded_bitmaps=true
 multichannel_signed_distance_field=false
 msdf_pixel_range=8
