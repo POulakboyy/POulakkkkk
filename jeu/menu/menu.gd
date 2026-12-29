@@ -107,7 +107,7 @@ func _plaque_choisie(i: int, _s: int, n: String) -> void:
 			return
 	if fin: ouvrir("reglages"); return
 	if n == "commandes" and i == 5 or n == "manette" and i == 3: ouvrir("touches"); return
-	var c: String = PAGES[n][i - int(n == "confort")][0]; d[c] = a.lignes[i].i + int(c in ["souris", "stick"]); if c == "qualite": d.auto = 0; plaques.image.mettre(5, 0)
+	var c: String = PAGES[n][i - int(n == "confort")][0]; d[c] = a.lignes[i].i + int(c in ["souris", "stick"]); if c == "qualite": Reglages.allege = 0; d.auto = 0; plaques.image.mettre(5, 0)
 	Reglages.appliquer(get_viewport(), jeu); Reglages.ecrire(); plaques.inviter.mettre(1, d.micro)
 func _finir_saisie() -> void:
 	if _saisie < 0: return

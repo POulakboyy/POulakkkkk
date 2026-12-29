@@ -28,6 +28,8 @@ for nom, r in R.items():
     dn = np.min([np.hypot(p[:, 0]-a, p[:, 1]-b) for a, b in noeuds], 0); dg = np.minimum(np.hypot(p[:, 0]+88, p[:, 1]-70), np.hypot(p[:, 0]-88, p[:, 1]-10)); de *= lisse(0, 40, np.minimum(np.minimum(dn, dg), np.minimum(s_, s_[-1]-s_))); r["de"] = de
     U = [-w-1.3, -w-.25, -w*.5, 0, w*.5, w+.25, w+1.3]; V_ = np.zeros((m, 7, 3)); 
     for k, u in enumerate(U): h = y-u*de*np.where(abs(u) > w+.3, 1, 1)+(.035*(1-(u/w)**2) if abs(u) <= w+.3 else -.26); q_ = p+n*u; cq = pres(q_); h = h*(1-cq)+(commun(q_)+(0. if abs(u) <= w+.3 else -.26))*cq; V_[:, k] = np.c_[p[:, 0]+n[:, 0]*u, h+PRI[nom], p[:, 1]+n[:, 1]*u]
+    for e_, sg in ((0, -1), (-1, 1)):   # aux portes de la ville le ruban glisse sous le pave : il restait une rigole de deux metres
+        if fixe.get(cle(p[e_])) == PLAINE: V_[e_, :, 0] += t[e_, 0]*sg*3.6; V_[e_, :, 2] += t[e_, 1]*sg*3.6; V_[e_, :, 1] = np.minimum(V_[e_, :, 1], PLAINE-.02)
     du = np.gradient(V_, axis=1); dv = np.gradient(V_, axis=0); N_ = np.cross(du, dv); N_ *= np.sign(N_[..., 1:2]+1e-9); N_ /= np.linalg.norm(N_, axis=2)[..., None]
     lig = lisse(9, 15, dn)*(lisse(3, 9, np.minimum(s_, s_[-1]-s_))); tun = tunnel(np.c_[p]); r["tun"] = tun
     for a in range(0, m-1, 60):

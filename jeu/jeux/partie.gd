@@ -12,6 +12,10 @@ func actions(_j: Dictionary) -> Array: return []
 func vue_joueur(_j: Dictionary, _moi: bool) -> Dictionary: return {}
 func plus(_j: Dictionary) -> Dictionary: return {}
 func quitte(_i: int) -> void: pass
+func rendre() -> void:   # la soiree s'arrete en pleine partie : chacun reprend ce qu'il avait mis
+	var l := vivants(); if phase == "fin" or pot <= 0 or l.is_empty(): return
+	for j: Dictionary in l: payer(j, pot / l.size())
+	pot = 0
 func triches(_j: Dictionary) -> Array: return []   # [nom, texte, chance de base]
 func tricher(_j: Dictionary, _n: String) -> String: return ""   # ce que le tricheur apprend ; vide si ce n'est plus possible
 func punir(_i: int) -> void: pass

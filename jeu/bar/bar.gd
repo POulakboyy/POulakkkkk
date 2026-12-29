@@ -13,6 +13,8 @@ func ou() -> Vector3: return OU
 func titre() -> String: return "Le bar"
 func places_max() -> int: return 1
 func vider() -> void: q = []; q.resize(Boisson.INGR.size()); q.fill(0.); glace = 0; deco = 0; melange = 0.; penche = 0.; verse = false
+func sans_habitues() -> void:   # les habitues repartent avec leur commande
+	_maison = _maison.filter(func(m: Array) -> bool: return m[0] > 0); e.c = e.c.filter(func(c: Dictionary) -> bool: return c.id > 0); envoyer()
 func total() -> float: return q.reduce(func(a: float, b: float) -> float: return a + b, 0.)
 func fiches() -> Array:   # ce qu'on peut preparer : les commandes d'abord, puis toute la carte, puis a son idee
 	var l: Array = (e.c as Array).map(func(c: Dictionary) -> Array: return [c.r, c.id]); for r in Boisson.RECETTES.size(): l.append([r, 0])

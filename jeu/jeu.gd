@@ -79,7 +79,7 @@ func revenir() -> void:   # les habitues tiennent compagnie tant qu'aucun ami n'
 		for c: Vector3 in d.get("chemin", []): b.chemin.append(c)
 		if d.has("fume") and Reglages.d.tabac: b.mains.allumer(d.fume == "cigare")
 		if d.has("verre"): b.mains.servir()
-		b.p.qualite(Reglages.d.qualite); _brancher(b)
+		b.p.qualite(Reglages.niveau()); _brancher(b)
 func renvoyer_les_habitues() -> void:
 	for t in tables: if t.essai: t.arreter()
 	for b in potes: gens.erase(b); b.queue_free()
@@ -99,7 +99,7 @@ func sol(o: Vector3) -> String:   # sur quoi on marche
 # ------------------------------------------------------------------ a plusieurs
 func qui(id: int) -> Marcheur: return joueur if id == Reseau.moi() else trafic.qui(id) if id <= -Trafic.N0 else potes[-id - 1] if id < 0 and -id - 1 < potes.size() else invites.get(id)
 func accueillir(id: int, d: Dictionary) -> void:
-	var g := Invite.new(id, d); add_child(g); g.mains = Mains.new(g, fumee); g.add_child(g.mains); invites[id] = g; gens.append(g); _brancher(g); g.p.qualite(Reglages.d.qualite); g.aller(Transform3D(Basis(Vector3.UP, 0.), Vector3(-7.6, .02, -6.2)))
+	var g := Invite.new(id, d); add_child(g); g.mains = Mains.new(g, fumee); g.add_child(g.mains); invites[id] = g; gens.append(g); _brancher(g); g.p.qualite(Reglages.niveau()); g.aller(Transform3D(Basis(Vector3.UP, 0.), Vector3(-7.6, .02, -6.2)))
 func partir(id: int, silencieux := false) -> void:
 	var g: Invite = invites.get(id); if g == null: return
 	invites.erase(id); gens.erase(g); if not silencieux: for i in 14: fumee.souffler(g.global_position + Vector3(0, randf() * 1.2, 0), Vector3(randf() - .5, randf() * .4, randf() - .5), .06, 1.4, .4)
@@ -108,7 +108,7 @@ func partir(id: int, silencieux := false) -> void:
 func table_partie(id: int) -> void:
 	for s in stands: s.sortie(id)
 	for r in radios: r.lacher(id)
-	armes.lacher(id); garage.parti(id)
+	armes.lacher(id); garage.parti(id); defis.parti(id)
 	for i in _balle_a.size(): if _balle_a[i] == id: prend_balle.rpc(i)
 func etat_complet() -> Dictionary:
 	var m := {"balles": ballons.map(func(b: RigidBody3D) -> Vector3: return Voyage.carte(b.global_position))}
@@ -133,7 +133,8 @@ func remettre() -> void:   # la soiree en ligne est finie : on repart de zero
 	for r in radios: r.e.port = 0; r.etat(r.e)
 	armes._poser_tout(); garage.vider()
 	for s in stands: if s.actif: s.quitter()
-	for s in stands: s.e.l = []; s.e.txt = ""; s.neuf(); s.recu(s.e)
+	for s in stands: s.e.l = []; s.e.txt = ""; if s is Bar: s.e.c = []; s.e.s = []; s._maison = []
+	for s in stands: s.neuf(); s.recu(s.e)
 	for i in _balle_a.size(): _balle_a[i] = 1
 func appeler_habitues(t: Table, pris: Array, n: int) -> Array:   # [numero, siege] : ils viennent s'asseoir
 	var l := []; var libres := range(t.places.size()).filter(func(i: int) -> bool: return not i in pris)
@@ -284,7 +285,7 @@ func au_coup(de: int, a: int, g: String) -> void: triche.bruit = triche._t; defi
 func pousser() -> void:
 	var j := joueur; var av := j.p.global_basis.orthonormalized().z; j.p.gesticuler(6)
 	for g in gens:
-		if g != j and g.siege == null and g.p.chute == null and (g.global_position - j.global_position).length() < 1.35 and (g.global_position - j.global_position).normalized().dot(av) > .4:
+		if g != j and g.siege == null and g.monture == null and g.p.chute == null and (g.global_position - j.global_position).length() < 1.35 and (g.global_position - j.global_position).normalized().dot(av) > .4:
 			var v: Vector3 = av * 3.4 * clampf(j.t.masse / g.t.masse, .5, 1.7) + Vector3(0, 1.6, 0); Son.bruit("bousculade", g.global_position, .9)
 			if g is Invite: g.p.bousculer(v); Reseau.ici.bouscule.rpc_id(g.id, v, false, true)
 			else: g.p.tomber(v, av.cross(Vector3.UP) * -3.)

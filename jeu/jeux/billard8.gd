@@ -40,7 +40,10 @@ func pret_bot(i: int, dt: float) -> bool:   # il se penche, ajuste, tire
 	if _canne == null: _canne = Objets.queue(); jeu.add_child(_canne)
 	var g := jeu.qui(e.l[i]); _tb += dt; g.global_position = jeu.poser_billard(g, _canne, _vise, maxf(sin(_tb * 3.) * .3, 0.) if _tb < 1.6 else (_tb - 1.6) * 1.6 * _force, true, dt); return _tb > 2.
 func coup_bot(i: int) -> void: _tb = -1.; _pense = 0.; traiter(e.l[i], "tirer", [_vise, _force]); _ranger_canne(jeu.qui(e.l[i]))
-func _ranger_canne(g: Marcheur) -> void: if _canne != null: _canne.queue_free(); _canne = null; g.p.accroupi = 0.; g.p.buts = {"G": null, "D": null}
+func _ranger_canne(g: Marcheur) -> void:
+	if _canne == null: return
+	_canne.queue_free(); _canne = null; if g != null: g.p.accroupi = 0.; g.p.buts = {"G": null, "D": null}
+func sans_habitues() -> void: _ranger_canne(null); _tb = -1.; _coin_t = -1; super()
 func sortie(id: int) -> void:
 	for x: int in e.l: if x < 0: _ranger_canne(jeu.qui(x))
 	_tb = -1.; _coin_t = -1; super(id)

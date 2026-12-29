@@ -52,6 +52,8 @@ ROUTES = {
 TUNNEL = ("col", 90, -150)   # entre ces deux z, la route est sous la montagne
 NOEUDS = {}; R = {}
 for n, (w, pe, q) in ROUTES.items(): R[n] = {"w": w, "p": spl(q), "pente": pe}
+for n, x, z in (("littoral", -1500, -98), ("littoral", -1130, -902), ("littoral", -640, -790), ("plaine", 60, 1300), ("plaine", 960, 1452), ("bois", 520, 66), ("col", 640, -700)):   # devant chaque maison la route est droite, sinon elle mord sur le terrain
+    p = R[n]["p"]; i = int(np.argmin(np.hypot(p[:, 0]-x, p[:, 1]-z))); l = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(p, axis=0), axis=1))]); c = lisse(78, 21, np.abs(p[:, 0]-x-3))*(np.abs(l-l[i]) < 95); p[:, 1] = p[:, 1]*(1-c)+p[i, 1]*c
 fixe = {(-88, 70): 0., (88, 10): 0., (-211, -533): PLAINE, (-462, -780): PLAINE, (162, -780): PLAINE}
 cle = lambda p: (int(round(p[0])), int(round(p[1])))
 # la descente part de la corniche : sa hauteur suit

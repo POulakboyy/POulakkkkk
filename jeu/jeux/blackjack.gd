@@ -58,6 +58,8 @@ func _payer_tous(t: int) -> void:
 		if r > 0: payer(j, r)
 		dire(j, "Égalité" if r == m else "+%d" % (r - m) if r > m else "−%d" % m); if r > m: ev("jetons_gagnes", j.id, "gagne", r - m)
 		bilan.append([j.id, r > m]); j.mise = 0
+func rendre() -> void:
+	for j in joueurs: payer(j, j.mise); j.mise = 0
 func quitte(i: int) -> void:
 	joueurs[i].part = true
 	if phase == "tours" and i == tour: joueurs[i].dehors = true; _suite()

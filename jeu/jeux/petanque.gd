@@ -20,7 +20,11 @@ func places_max() -> int: return 8
 func par_tete() -> int: return 3 if e.l.size() < 3 else 2
 func libre() -> bool: return e.l.size() < 2 or e.b.is_empty() and e.p.all(func(x: int) -> bool: return x == 0) or e.fini
 func neuf() -> void: sim = {}; e.p = e.l.map(func(_x: int) -> int: return 0); e.fini = false; e.t = 0; _mene(0)
-func _mene(debut: int) -> void: e.b = []; e.n = e.l.map(func(_x: int) -> int: return par_tete()); e.c = [C.x + randf_range(-.9, .9), LIGNE + randf_range(6.2, 8.9)]; e.t = debut; e.tient = -1; e.d = 0.
+var _no := 0   # quelle mene : la pause d'apres compte ne relance que la sienne
+func retire(i: int) -> void:   # il s'en va : les autres gardent leurs points
+	if e.l.size() < 2 or i >= e.p.size(): neuf(); return
+	e.p.remove_at(i); sim = {}; _mene(0)
+func _mene(debut: int) -> void: _no += 1; e.b = []; e.n = e.l.map(func(_x: int) -> int: return par_tete()); e.c = [C.x + randf_range(-.9, .9), LIGNE + randf_range(6.2, 8.9)]; e.t = debut; e.tient = -1; e.d = 0.
 func _classer() -> Array:
 	# [distance, joueur] du plus pres au plus loin
 	var l := []; for q: Array in e.b: l.append([Vector2(q[0] - e.c[0], q[1] - e.c[1]).length(), q[2]])
@@ -43,8 +47,8 @@ func _suite() -> void:
 		if e.l.size() > 1 or q[0] < .60: pts += 1
 	e.p[g] += pts; e.txt = "%s marque %d point%s." % [Table.nom_de(e.l[g]), pts, "s" if pts > 1 else ""] if e.l.size() > 1 else "Ta plus proche : %d cm. %d boule%s à moins de 60." % [roundi(l[0][0] * 100.), pts, "s" if pts > 1 else ""]
 	if e.p[g] >= BUT: gagnant(e.l[g], "Pétanque"); return
-	var garde := [e.b, e.c]; envoyer(); await get_tree().create_timer(3.4).timeout
-	if is_inside_tree() and e.b == garde[0] and not e.fini and e.l.size() > g: _mene(g); e.txt = "Nouvelle mène."; envoyer()
+	var garde := _no; envoyer(); await get_tree().create_timer(3.4).timeout
+	if is_inside_tree() and _no == garde and not e.fini and e.l.size() > g: _mene(g); e.txt = "Nouvelle mène."; envoyer()
 func traiter(id: int, a: String, v: Variant) -> void:
 	if a == "encore" and e.fini: neuf(); e.txt = ""; envoyer(); return
 	if a != "lancer" or e.fini or e.l[e.t] != id or not sim.is_empty() or e.n[e.t] <= 0: return

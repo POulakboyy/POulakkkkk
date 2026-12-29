@@ -13,6 +13,10 @@ func _main() -> void:
 	phase = "encheres"; paquet = Cartes.paquet(g); donneur = suivant(donneur); ev("melange")
 	for k in 2: for j in vivants(): j.main.append(paquet.pop_back())
 	var deux := vivants().size() == 2; var p := donneur if deux else suivant(donneur); var q := suivant(p); _miser(joueurs[p], PB); _miser(joueurs[q], GB); haut = GB; dire(joueurs[p], "Petite blinde"); dire(joueurs[q], "Grosse blinde"); ev("carte_glisse"); _passer(q)
+func rendre() -> void:
+	if phase == "fin" or phase == "": return
+	for j in joueurs: payer(j, int(_total.get(j.id, 0)))
+	_total = {}
 func _miser(j: Dictionary, n: int) -> int: n = mini(n, j.jetons); payer(j, -n); j.mise += n; _total[j.id] = int(_total.get(j.id, 0)) + n; return n
 func _passer(i: int) -> void:   # au suivant qui doit encore parler, sinon carte suivante
 	if vivants().size() == 1: _gagne_seul(); return

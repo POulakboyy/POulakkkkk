@@ -12,17 +12,18 @@ func _process(dt: float) -> void:
 	_t += dt; _n += 1
 	if _t > .5:
 		ips = _n / _t; _t = 0.; _n = 0; compte.visible = bool(Reglages.d.get("ips", 0))
-		if compte.visible: var w := Vector2(DisplayServer.window_get_size()); compte.text = "%d images/s   3D %d x %d sur %d x %d   qualite %d   %s" % [roundi(ips), int(w.x * s), int(w.y * s), int(w.x), int(w.y), Reglages.d.qualite, RenderingServer.get_video_adapter_name()]
+		if compte.visible: var w := Vector2(DisplayServer.window_get_size()); compte.text = "%d images/s   3D %d x %d sur %d x %d   qualite %d   %s" % [roundi(ips), int(w.x * s), int(w.y * s), int(w.x), int(w.y), Reglages.niveau(), RenderingServer.get_video_adapter_name()]
 	if actif and Reglages.d.auto: _tenir(dt)
 func _tenir(dt: float) -> void:   # sous 50 images par seconde : d'abord le lissage couteux, puis un peu de finesse, puis les effets ; la nettete part en dernier
 	if dt > .25: return
 	_pause -= dt; if _pause > 0.: return
-	_lent = lerpf(_lent, 1. if dt > 1. / 49. else 0., .03); _bon = _bon + dt if _lent < .05 else 0.
+	var lim: int = Reglages.LIMITES[Reglages.d.limite]   # limite a 30 par le joueur : 30, c'est normal
+	_lent = lerpf(_lent, 1. if dt > 1. / minf(49., 60. if lim == 0 else lim * .8) else 0., .03); _bon = _bon + dt if _lent < .05 else 0.
 	if _lent > .55:
 		_lent = .1; _pause = 1.2; var p := plancher()
 		if vue.msaa_3d > Viewport.MSAA_2X: vue.msaa_3d = Viewport.MSAA_2X
 		elif vue.scaling_3d_scale > p + .01: vue.scaling_3d_scale = maxf(vue.scaling_3d_scale - .08, p); _plafond = vue.scaling_3d_scale + .04
-		elif Reglages.d.qualite > 0: var g := vue.scaling_3d_scale; Reglages.d.qualite -= 1; Reglages.appliquer(vue, jeu); vue.scaling_3d_scale = g; baisse.emit(Reglages.d.qualite)
+		elif Reglages.niveau() > 0: var g := vue.scaling_3d_scale; Reglages.allege += 1; Reglages.appliquer(vue, jeu); vue.scaling_3d_scale = g; baisse.emit(Reglages.niveau())
 		elif vue.msaa_3d != Viewport.MSAA_DISABLED: vue.msaa_3d = Viewport.MSAA_DISABLED
 		elif ips < 34. and vue.scaling_3d_scale > .56: vue.scaling_3d_scale = maxf(vue.scaling_3d_scale - .05, .55)   # en dernier recours seulement
 	elif _bon > 8. and vue.scaling_3d_scale < minf(_plafond, 1.): vue.scaling_3d_scale = minf(vue.scaling_3d_scale + .04, 1.); _bon = 0.

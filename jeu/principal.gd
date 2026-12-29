@@ -11,13 +11,13 @@ func _ready() -> void:
 	menu = Menu.new(jeu); add_child(menu); hud = Hud.new(jeu); add_child(hud); menu.hud = hud; menu.entrer.connect(_entrer); _relier(); menu.quitter.connect(func() -> void: get_tree().quit()); Reglages.appliquer(get_viewport(), jeu)
 	var v := Camera3D.new(); v.fov = 80.; add_child(v); v.make_current(); jeu.joueur.p.visible = true   # chaque matiere est vue une fois derriere l'image : plus aucun accroc ensuite
 	for k: Array in [[Vector3(-3, 1.8, 4.6), Vector3(1.6, 1, -3)], [Vector3(6.4, 1.8, 4), Vector3(-5.4, 1, -1.8)], [Vector3(-7, 2, -5.8), Vector3(3, 0, -14)], [Vector3(6, 1.6, -13), Vector3(0, 1, -4)]]: v.look_at_from_position(k[0], k[1]); await get_tree().process_frame; await get_tree().process_frame; c.part += .07
-	nettete = Nettete.new(get_viewport(), jeu); nettete.actif = not o.has("sans-auto"); nettete.baisse.connect(func(q: int) -> void: menu.plaques.image.mettre(0, q)); add_child(nettete); menu.ouvrir("porte", true); v.queue_free(); jeu.son.lancer(); c.part = 1.; c.fin = true; pret = true; charge.emit()
+	nettete = Nettete.new(get_viewport(), jeu); nettete.actif = not o.has("sans-auto"); add_child(nettete); menu.ouvrir("porte", true); v.queue_free(); jeu.son.lancer(); c.part = 1.; c.fin = true; pret = true; charge.emit()
 	if o.has("heberge"): _inviter()
 	elif o.has("rejoint"): reseau.rejoindre(o.rejoint)
 	elif o.has("direct"): _entrer()
 func _relier() -> void:
 	menu.inviter.connect(_inviter); menu.rejoindre.connect(func(c: String) -> void: _habiller(); hud.dire("J'appelle…"); reseau.rejoindre(c)); menu.lacher.connect(func() -> void: await _au_revoir(); reseau.quitter(); menu.en_partie = false; menu.ouvrir("porte"))
-	reseau.dit.connect(hud.dire); reseau.code_pret.connect(menu.etat_porte); reseau.entre.connect(_entrer); reseau.arrivee.connect(_ami); reseau.coupe.connect(_coupe)
+	reseau.dit.connect(hud.dire); reseau.code_pret.connect(menu.etat_porte); reseau.entre.connect(_entrer); reseau.arrivee.connect(_ami); reseau.arrivee.connect(func(id: int) -> void: for r in jeu.radios: r.nouveau(id)); reseau.coupe.connect(_coupe)
 func _ami(_i: int) -> void:
 	if _compte: return
 	_compte = true; Carnet.d.soirees += 1; Carnet.ecrire(); for x: String in Coffre.verifier(): hud.dire("Débloqué au vestiaire : %s." % x)
@@ -51,5 +51,6 @@ func _process(dt: float) -> void:
 		else: menu.cam.global_transform = Transform3D(_de.basis.orthonormalized().slerp(c.global_basis.orthonormalized(), k), _de.origin.lerp(c.global_position, k)); menu.cam.fov = lerpf(_fov, c.fov, k)
 func _au_revoir() -> void:   # l'hote ferme : le palmares part chez tout le monde avant que la ligne ne tombe
 	if not reseau.heberge or Reseau.seul(): return
-	var l := jeu.defis.palmares()
+	for t in jeu.tables: t.rendre()
+	jeu.defis.rembourser(); var l := jeu.defis.palmares()
 	if not l.is_empty(): jeu.souvenirs.resultat.rpc(l); await get_tree().create_timer(.6).timeout

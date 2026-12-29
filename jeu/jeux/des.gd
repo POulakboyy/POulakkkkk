@@ -38,7 +38,7 @@ func _fini() -> bool:
 	if vivants().size() == 1: var j: Dictionary = vivants()[0]; payer(j, pot); annonce = "{%d} gagne la partie et %d jetons" % [j.id, pot]; ev("jetons_gagnes", j.id, "gagne", pot); for x in joueurs: bilan.append([x.id, x.id == j.id])
 	pot = 0; change = true; return true
 func quitte(i: int) -> void:
-	if phase == "fin": return
+	joueurs[i].part = true; if phase == "fin": return
 	joueurs[i].dehors = true; joueurs[i].des = []; if _fini(): return
 	if phase == "montre":
 		if i == _perd: _lancer(suivant(i))

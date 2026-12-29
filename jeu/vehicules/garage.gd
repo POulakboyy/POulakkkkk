@@ -173,6 +173,7 @@ func offres(q: Vector3) -> Array:
 			var c := v.siege(k).origin; var d := Vector2(c.x - q.x, c.z - q.z).length(); if d > 1.55 or d >= m or absf(c.y - q.y) > 1.6: continue
 			m = d; r = [d * .8, c + Vector3(0, .5, 0), [["utiliser", ("Conduire" if k == 0 else "Monter") if v.vitesse.length() < 1. else "Sauter à bord", demander.bind("monter", v.n, k)], ["choix2", "Changer la peinture", demander.bind("peindre", v.n, suivante(v.peinture))]] + ([["choix3", "Changer d'engin", demander.bind("modele", v.n, Catalogue.MODELES.keys().find(suivant(v.genre)))]] if v.n < LIBRES else []) if v.vide() else [["utiliser", "Conduire" if k == 0 else "Monter", demander.bind("monter", v.n, k)]]]
 	return r
+var _colle := 0.   # depuis combien de temps on accelere sans avancer
 func conduire(j: Joueur) -> Array:   # au volant ou passager : ce qu'on peut faire
 	var v := j.monture; if v == null: return []
 	var l := [["utiliser", "Descendre" if v.vitesse.length() < 2. else "Sauter en marche", demander.bind("descendre", v.n)]]
@@ -180,7 +181,9 @@ func conduire(j: Joueur) -> Array:   # au volant ou passager : ce qu'on peut fai
 		var s := Input.get_vector("gauche", "droite", "avancer", "reculer") if j.actif and not (Roue.ici != null and Roue.ici.ouverte) else Vector2.ZERO; var g := -s.y; if Manette.active: var t := Input.get_action_strength("agir") - Input.get_action_strength("pousser"); g = t if absf(t) > .05 else g
 		v.gaz = clampf(g, -1., 1.) if not jeu.course.bloque() else 0.; v.braque = move_toward(v.braque, -s.x, get_process_delta_time() * (3.4 if s.x != 0. else 5.)); v.frein_main = j.actif and Input.is_action_pressed("sauter") or jeu.course.bloque(); v.klaxon = j.actif and Input.is_action_pressed("danser"); v.cabre = v.deux and j.actif and Input.is_action_pressed("courir")
 		l.append(["danser", "Klaxonner", func() -> void: pass]); l.append(["choix2", "Éteindre les phares" if v.phares else "Allumer les phares", func() -> void: v.phares = not v.phares; Son.bruit("bouton", v.vue.origin, .6)])
+		_colle = _colle + get_process_delta_time() if absf(v.gaz) > .3 and v.vitesse.length() < .7 else maxf(_colle - get_process_delta_time() * .4, 0.)
 		if v.noyee: l.append(["choix3", "Appeler la dépanneuse", demander.bind("depanneuse", v.n)])
+		elif _colle > 2.: l.append(["choix3", "Remettre sur la route", func() -> void: _colle = 0.; demander("depanneuse", v.n)])
 		elif v.renversee > 1.: l.append(["choix3", "Remettre sur ses roues", demander.bind("remettre", v.n)])
 		elif (jeu.course.e.ph == "" or jeu.course.e.fini) and v.vitesse.length() < 2.5 and jeu.course.sur_la_ligne(v): l.append(["choix3", "Lancer une course, deux tours", jeu.course.demander.bind("lancer")])
 		elif jeu.course.inscrit() and not jeu.course.e.fini: l.append(["choix3", "Abandonner la course", jeu.course.demander.bind("abandon")])

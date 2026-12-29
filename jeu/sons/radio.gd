@@ -65,7 +65,9 @@ func relier() -> void:
 # ------------------------------------------------------------------ la musique d'un telephone : envoyee aux amis par petits paquets
 func diffuser(b: PackedByteArray, titre_: String, genre: String) -> bool:   # vient du telephone relie a cette machine
 	var f := lire(b, genre); if f == null: return false
-	var n := randi() & 0x7FFFFFFF; _morceau = f; _num = n; demande.rpc_id(1, "tel", {"titre": titre_, "n": n, "duree": f.get_length()}); _envoi = {"b": b, "i": 0, "n": n, "g": genre} if not Reseau.seul() else {}; return true
+	var n := randi() & 0x7FFFFFFF; _morceau = f; _num = n; demande.rpc_id(1, "tel", {"titre": titre_, "n": n, "duree": f.get_length()}); _garde = {"b": b, "i": 0, "n": n, "g": genre}; _retard.clear(); _envoi = _garde.duplicate() if not Reseau.seul() else {}; return true
+var _garde := {}; var _retard := []   # le dernier morceau envoye, et ceux qui sont arrives apres : ils le recoivent aussi
+func nouveau(id: int) -> void: if not _garde.is_empty() and e.tel.get("n") == _garde.n: _retard.append(id)
 static func lire(b: PackedByteArray, genre: String) -> AudioStream:
 	if b.size() < 512: return null
 	if genre == "mp3": var m := AudioStreamMP3.load_from_buffer(b); return m if m != null and m.get_length() > .5 else null
@@ -79,10 +81,12 @@ static func lire(b: PackedByteArray, genre: String) -> AudioStream:
 		_morceau = lire(_recu.b, genre); _num = n; _seg = -1
 	if _recu.i == tot: _morceau = lire(_recu.b, genre); _num = n; _recu = {}; _seg = -1
 func _pousser(dt: float) -> void:
+	if _envoi.is_empty() and not _retard.is_empty(): var q: int = _retard.pop_front(); if Reseau.ici.membres.has(q) and not _garde.is_empty() and e.tel.get("n") == _garde.n: _envoi = _garde.duplicate(); _envoi.i = 0; _envoi.a = q
 	if _envoi.is_empty(): return
+	if _envoi.get("a", 0) != 0 and not Reseau.ici.membres.has(_envoi.a): _envoi = {}; return
 	_envoi.t = _envoi.get("t", 0.) + dt * 14.   # environ 220 Ko par seconde : la voix et les positions gardent la priorite
 	var b: PackedByteArray = _envoi.b; var tot := ceili(b.size() / 16384.)
-	while _envoi.t >= 1. and _envoi.i < tot: _envoi.t -= 1.; morceau.rpc(_envoi.n, _envoi.i, tot, _envoi.g, b.slice(_envoi.i * 16384, (_envoi.i + 1) * 16384)); _envoi.i += 1
+	while _envoi.t >= 1. and _envoi.i < tot: _envoi.t -= 1.; morceau.rpc_id(_envoi.get("a", 0), _envoi.n, _envoi.i, tot, _envoi.g, b.slice(_envoi.i * 16384, (_envoi.i + 1) * 16384)); _envoi.i += 1
 	if _envoi.i >= tot: _envoi = {}
 
 func _process(dt: float) -> void:

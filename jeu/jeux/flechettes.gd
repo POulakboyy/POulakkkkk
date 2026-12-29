@@ -31,6 +31,9 @@ func attente(i: int) -> Variant: var x: float = [-.86, .86, -1.35, 1.35][i % 4];
 func coup_bot(i: int) -> void:
 	if not _vol.is_empty(): return
 	var r: int = e.s[i]; var n := 20 if r > 60 or r <= 0 else mini(r, 20); var k: int = ORDRE.find(n); var a := TAU / 20. * k; var l := .103 if r > 60 else .135; traiter(e.l[i], "lancer", Vector2(sin(a), cos(a)) * l + Vector2(randfn(0., .024), randfn(0., .024)))
+func retire(i: int) -> void:   # les autres gardent leur score
+	if e.l.size() < 2 or i >= e.s.size(): neuf(); return
+	e.s.remove_at(i); e.n = 3; e.d = []; e.avant = e.s[e.t]
 func neuf() -> void: e.t = 0; e.n = 3; e.s = e.l.map(func(_x: int) -> int: return DEPART); e.d = []; e.fini = false; e.avant = DEPART
 static func points(x: float, y: float) -> Array:   # [points, texte] ; x vers la droite de celui qui vise
 	var r := Vector2(x, y).length(); if r > .170: return [0, "à côté"]

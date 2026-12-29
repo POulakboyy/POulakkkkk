@@ -3,6 +3,7 @@ class_name Course extends Stand
 const S0 := 34.; const TOURS := 2; const RIVAL := -103; const PALIERS := [[42., "or", 150], [48., "argent", 80], [57., "bronze", 40]]
 var _p := {}; var _s := {}; var _bip := -1; var _fanion: Array[Node3D] = []
 func _init(j: Jeu) -> void: super(j, "Course"); libre_service = true; neuf(); _ligne()
+func sans_habitues() -> void: if e.l.any(func(x: int) -> bool: return x < 0): neuf(); e.l = []; e.txt = ""; envoyer()
 func neuf() -> void: e.ph = ""; e.quand = 0; e.arr = {}; e.fini = false; e.t = 0
 func titre() -> String: return "Le tour du quartier"
 func ou() -> Vector3: return jeu.joueur.global_position if inscrit() or e.ph == "attente" else Trafic.point(S0)
@@ -38,6 +39,9 @@ func _rival() -> void:
 	var o := Trafic.point(S0 - 4., 1.75); var moi := jeu.joueur.monture; if moi != null and moi.vue.origin.z > Trafic.point(S0).z: o = Trafic.point(S0 - 4., 1.75)
 	else: o = Trafic.point(S0 - 4., -1.75)
 	jeu.garage.teleporte.rpc(v.n, Transform3D(Basis(Vector3.UP, PI / 2), o + Vector3(0, .06, 0))); e.l.append(RIVAL)
+func _degager() -> void:   # la ligne est a ceux qui courent : les voisins qui passaient la repartent d'ailleurs
+	for i: int in jeu.trafic._ia:
+		var v: Vehicule = jeu.garage.engins[Trafic.GENS[i].engin]; if not -i - Trafic.N0 in e.l and v.pilote() == -i - Trafic.N0 and v.global_position.distance_to(Trafic.point(S0)) < 45.: jeu.trafic.remettre(i)
 func pilote_de(id: int) -> Dictionary: return {} if not id in e.l or e.fini or e.ph == "" or e.arr.has(id) else {"v": 15.} if e.ph == "course" else {"v": 0.}
 func bloque() -> bool: return e.ph == "compte" and inscrit()
 func sortie(id: int) -> void: if id in e.l: traiter(id, "abandon", null)
@@ -68,7 +72,7 @@ func _process(dt: float) -> void:
 	if e.ph == "attente" and reste < 0.:
 		var l: Array = e.l.filter(func(x: int) -> bool: return _engin(x) != null and sur_la_ligne(_engin(x))); for v in jeu.garage.engins: if v.pilote() > 0 and not v.pilote() in l and sur_la_ligne(v): l.append(v.pilote())
 		if l.filter(func(x: int) -> bool: return x > 0).is_empty(): neuf(); e.l = []; e.txt = ""
-		else: e.l = l; e.ph = "compte"; e.quand = t + 3000; e.txt = ""
+		else: e.l = l; e.ph = "compte"; _degager(); e.quand = t + 3000; e.txt = ""
 		envoyer()
 	elif e.ph == "compte" and reste < 0.: e.ph = "course"; e.quand = t; envoyer()
 	elif e.ph == "course":

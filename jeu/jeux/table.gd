@@ -60,15 +60,18 @@ func _tenir(dt: float) -> void:
 	for j: Dictionary in partie.joueurs.duplicate():
 		if j.id < 0 and partie != null and not partie.actions(j).is_empty():
 			_bots[j.id] -= dt; if _bots[j.id] < 0.: _bots[j.id] = randf_range(1.1, 2.6); var b := partie.bot(j); if b.size() == 2: partie.agir(j.id, b[0], b[1])
+	_regler()
+	for b: Array in partie.bilan: if b[0] > 0 and not essai: _a(b[0], bilan, [partie.nom_jeu(), b[1]])
+	partie.bilan = []; _tic -= dt
+	if partie.change or _tic < 0.: _envoyer(l)
+	if partie != null and partie.finie: arreter()
+func rendre() -> void: if partie != null and _pret: partie.rendre(); _regler()
+func _regler() -> void:
 	for id: int in partie.gains:
 		if essai or id < 0 or partie.gains[id] == 0: continue
 		if Reseau.ici.membres.has(id): Reseau.ici.membres[id].jetons = maxi(int(Reseau.ici.membres[id].jetons) + int(partie.gains[id]), 0)
 		_a(id, compte, [partie.gains[id]])
 	partie.gains = {}
-	for b: Array in partie.bilan: if b[0] > 0 and not essai: _a(b[0], bilan, [partie.nom_jeu(), b[1]])
-	partie.bilan = []; _tic -= dt
-	if partie.change or _tic < 0.: _envoyer(l)
-	if partie != null and partie.finie: arreter()
 func _a(id: int, f: Callable, a: Array) -> void:
 	if id == Reseau.moi(): f.callv(a)
 	elif Reseau.ici.membres.has(id): f.rpc_id.callv([id] + a)
@@ -189,6 +192,7 @@ func _process(dt: float) -> void:
 		if a: var d := ici - (j.siege as Transform3D).origin; j.lacet = atan2(-d.x, -d.z); j.tangage = -.44 if not demi else -.53; pris = 0; if Carnet.d.jetons < 50 and not Reseau.seul(): Carnet.gagner(200 - Carnet.d.jetons); Reseau.ici.bourse(); Reseau.ici.dit.emit("La maison te remet à 200 jetons.")
 		_placer()
 	if not assis: return
+	j.vise = true; j.p.visible = false   # un choc ou une main tricheuse les remettait
 	_camera(dt); if j.actif: _touches(dt)
 func _camera(dt: float) -> void:
 	var j := jeu.joueur; var s: Transform3D = j.siege; var d := ici - s.origin; var c := atan2(-d.x, -d.z); j.lacet = c + clampf(wrapf(j.lacet - c, -PI, PI), -1.15, 1.15); j.tangage = clampf(j.tangage, -1.0, .35); var b := Basis(Vector3.UP, j.lacet) * Basis(Vector3.RIGHT, j.tangage); d.y = 0; var ou := Vector3(s.origin.x, ici.y + .63, s.origin.z) + d.normalized() * .07

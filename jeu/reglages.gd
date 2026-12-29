@@ -8,12 +8,14 @@ static func lire() -> void:
 	for k: String in d: var v: Variant = c.get_value("jeu", k, d[k]); if typeof(v) == typeof(d[k]): d[k] = v
 	if int(c.get_value("jeu", "rendu", 0)) < 5: d.qualite = 2; d.rendu = 5   # les anciennes versions baissaient ce reglage toutes seules et le gardaient
 	d.qualite = clampi(d.qualite, 0, 3); d.champ = clampi(d.champ, 0, CHAMPS.size() - 1); d.limite = clampi(d.limite, 0, LIMITES.size() - 1); d.textes = clampi(d.textes, 0, 3); d.souris = clampi(d.souris, 1, 10); if not Marcheur.TRAITS.has(d.animal): d.animal = "lapin"
+static var allege := 0   # ce que le jeu retire de lui-meme pour rester fluide : jamais enregistre, le choix du joueur reste le sien
+static func niveau() -> int: return maxi(int(d.qualite) - allege, 0)
 static func ecrire() -> void:
 	var c := ConfigFile.new()
 	for k: String in d: c.set_value("jeu", k, d[k])
 	c.save(FICHIER)
 static func appliquer(v: Viewport, j: Jeu) -> void:
-	var q: int = d.qualite; v.msaa_3d = [Viewport.MSAA_DISABLED, Viewport.MSAA_2X, Viewport.MSAA_2X, Viewport.MSAA_4X][q]; v.anisotropic_filtering_level = [Viewport.ANISOTROPY_2X, Viewport.ANISOTROPY_4X, Viewport.ANISOTROPY_8X, Viewport.ANISOTROPY_16X][q]; v.scaling_3d_scale = 1.; v.mesh_lod_threshold = [5., 3., 1.6, 1.][q]; Engine.max_fps = LIMITES[d.limite]
+	var q := niveau(); v.msaa_3d = [Viewport.MSAA_DISABLED, Viewport.MSAA_2X, Viewport.MSAA_2X, Viewport.MSAA_4X][q]; v.anisotropic_filtering_level = [Viewport.ANISOTROPY_2X, Viewport.ANISOTROPY_4X, Viewport.ANISOTROPY_8X, Viewport.ANISOTROPY_16X][q]; v.scaling_3d_scale = 1.; v.mesh_lod_threshold = [5., 3., 1.6, 1.][q]; Engine.max_fps = LIMITES[d.limite]
 	if j != null:
 		j.ombre_max = [9, 15, 24, 24][q]; for g in j.gens: g.p.qualite(q)
 		if j.quartier != null: j.quartier.jardin.densite([.35, .6, 1., 1.][q])

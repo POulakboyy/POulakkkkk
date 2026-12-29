@@ -118,6 +118,12 @@ func _process(dt: float) -> void:
 	_mener(.1 - _t); _t = .1
 
 # ------------------------------------------------------------------ les paris de ceux qui regardent
+func parti(id: int) -> void:   # on ne perd pas sa mise parce que le joueur choisi s'en va
+	for n: String in paris:
+		paris[n].erase(id); for q: int in paris[n].keys(): if paris[n][q] == id: paris[n].erase(q); verser(q, MISE, "%s est parti : ta mise revient." % Table.nom_de(id))
+func rembourser() -> void:
+	for n: String in paris: for q: int in paris[n]: verser(q, MISE, "La soirée s'arrête : ta mise revient.")
+	paris.clear()
 func _parier(id: int, v: Variant) -> void:
 	if not v is Array or v.size() != 2 or not v[0] is String or not v[1] is int: return
 	var l := jeu.stands.slice(0, 3).filter(func(s: Stand) -> bool: return str(s.name) == v[0]); if l.is_empty(): return

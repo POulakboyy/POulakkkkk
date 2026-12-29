@@ -15,6 +15,7 @@ func _ready() -> void:
 	for k in 60: if J.invites.is_empty(): await att(.2)
 	await att(.6); dire("a deux : %d membres, %d habitues" % [R.membres.size(), J.potes.size()], R.membres.size() == 2 and J.potes.is_empty() and J.invites.size() == 1); if J.invites.is_empty(): finir(); return
 	autre = J.invites.keys()[0]; var g: Invite = J.invites[autre]; dire("je vois %s, %s" % [g.nom, g.p.espece], g.nom == ("Simone" if hote else "Marcel") and g.p.espece == ("chat" if hote else "ours"))
+	if not hote and o.has("seul") and not "_vehicule" in ("_" + str(o.seul)): J.voyage.aller(0); J.garage.trajet = 0; J.joueur.aller(Transform3D(Basis(), Vector3(-1.1, .02, 1.6))); await att(.4)
 	for x: String in ["_vehicule", "_dehors", "_course", "_personnel", "_maison", "_defis", "_positions", "_gestes", "_bousculer", "_coups", "_bar", "_table", "_triche", "_poker", "_flechettes", "_gobelets", "_billard", "_petard", "_ballon", "_radio", "_telephone", "_voix", "_fermeture", "_depart"]:
 		var l := ("_" + str(o.get("seul", ""))).split(","); if x == "_fermeture" and not x in l or x == "_depart" and "_fermeture" in l: continue
 		if o.has("seul") and not x in l and x != "_depart": continue
@@ -36,18 +37,20 @@ func jusque(f: Callable, s := 6.) -> bool:
 		await att(.05); t += .05
 	return false
 
-func _vehicule(g: Invite) -> void:   # l'invite arrive au volant, l'hote le voit rouler, monte a cote, puis chacun descend
+func _vehicule(g: Invite) -> void:   # l'invite se reveille chez lui, sort, prend sa voiture ; l'hote le voit de loin, puis monte a cote
 	var moi_: Marcheur = J.joueur; var lui: Marcheur = g
 	if hote:
-		dire("il arrive au volant", await jusque(func() -> bool: return lui.monture != null and lui.place == 0, 4.)); if lui.monture == null: return
-		var v := lui.monture; await rdv(); var de := v.vue.origin; var saut := 0.; var avant := de; var t := 0.
+		var m := int(R.membres[autre].site); dire("il a sa maison : %s" % J.voyage.nom(m), m > 0); await rdv(); var loin := Voyage.carte(lui.global_position); var chez: Vector3 = J.voyage.maisons[m][1]; dire("il est chez lui, a %.0f m de moi" % loin.length(), loin.distance_to(chez) < 12. and loin.length() > 300.)
+		var v := J.garage.engins[Garage.RESERVE + m - 1]; dire("sa voiture est devant chez lui", v.actif and Voyage.carte(v.vue.origin).distance_to(chez) < 25.); await rdv(); dire("il monte", await jusque(func() -> bool: return lui.monture == v and lui.place == 0, 5.)); if lui.monture == null: return
+		await rdv(); var de := v.vue.origin; var saut := 0.; var avant := de; var t := 0.
 		while t < 3.: await get_tree().process_frame; var dt := get_process_delta_time(); t += dt; saut = maxf(saut, v.vue.origin.distance_to(avant) - v.vitesse.length() * dt * 1.6 - .03); avant = v.vue.origin
 		dire("je la vois rouler %.1f m, plus gros a-coup %.3f m" % [de.distance_to(v.vue.origin), saut], de.distance_to(v.vue.origin) > 8. and saut < .25); dire("et lui dedans", lui.p.global_position.distance_to(v.pieds(0, lui).origin) < .02 and lui.p.assise != null)
-		await rdv(); await att(1.2); dire("garee devant la villa %s" % v.vue.origin.snapped(Vector3.ONE * .1), v.vue.origin.distance_to(Vector3(14, 0, 5)) < 6.); J.garage.demander("monter", v.n, 1); dire("je monte a cote", await jusque(func() -> bool: return moi_.monture == v and moi_.place == 1, 2.)); await rdv(); var o := moi_.global_position; await att(1.8); dire("on m'emmene : %.1f m" % o.distance_to(moi_.global_position), o.distance_to(moi_.global_position) > 2.)
+		await rdv(); await att(1.6); dire("garee devant la villa %s" % v.vue.origin.snapped(Vector3.ONE * .1), v.vue.origin.distance_to(Vector3(14, 0, 5)) < 6.); J.garage.demander("monter", v.n, 1); dire("je monte a cote", await jusque(func() -> bool: return moi_.monture == v and moi_.place == 1, 2.)); await rdv(); var o := moi_.global_position; await att(1.8); dire("on m'emmene : %.1f m" % o.distance_to(moi_.global_position), o.distance_to(moi_.global_position) > 2.)
 		await rdv(); J.garage.demander("descendre", v.n); dire("je descends", await jusque(func() -> bool: return moi_.monture == null, 2.)); dire("il descend", await jusque(func() -> bool: return lui.monture == null, 3.)); await att(.5); dire("sa place vue juste", lui.collision_layer == 2 and lui.p.assise == null)
 	else:
-		dire("j'arrive au volant", await jusque(func() -> bool: return moi_.monture != null, 4.)); if moi_.monture == null: return
-		var v := moi_.monture; dire("sur la rue du fond %s" % v.global_position.snapped(Vector3.ONE * .1), absf(v.global_position.z - 58.5) < 1.5); await rdv(); Input.action_press("avancer"); await att(3.); Input.action_release("avancer"); await rdv(); J.garage.sauter_trajet(); await att(.6); dire("raccourci pris %s" % v.global_position.snapped(Vector3.ONE * .1), v.global_position.x > 12.); await rdv()
+		var m := int(R.membres[R.multiplayer.get_unique_id()].site); dire("je me reveille chez moi : %s %s" % [J.voyage.nom(m), moi_.global_position.snapped(Vector3.ONE * .1)], Voyage.k == m and m > 0 and Vector2(moi_.global_position.x, moi_.global_position.z).length() < 6.); await rdv()
+		var v := J.garage.engins[J.garage.trajet - 1]; dire("ma voiture est dehors %s" % v.global_position.snapped(Vector3.ONE * .1), v.actif and v.global_position.length() < 22.); await rdv(); moi_.aller(Transform3D(Basis(), Vector3(-1.1, .02, 6.4))); J.garage.demander("monter", v.n, 0); dire("je monte", await jusque(func() -> bool: return moi_.monture == v and moi_.place == 0, 4.)); if moi_.monture == null: return
+		dire("la route est tracee : %s" % J.decor.monde.distance_dite(Voyage.carte(v.global_position)), J.decor.monde.chemin(Voyage.carte(v.global_position), Monde.PORTAIL).size() > 40); await rdv(); Input.action_press("reculer"); await att(3.); Input.action_release("reculer"); await rdv(); J.garage.sauter_trajet(); await att(.8); dire("raccourci pris %s, repere %d" % [v.global_position.snapped(Vector3.ONE * .1), Voyage.k], v.global_position.x > 12. and Voyage.k == 0 and v.global_position.length() < 25.); await rdv()
 		dire("il est a cote de moi", await jusque(func() -> bool: return lui.monture == v and lui.place == 1, 2.)); Input.action_press("reculer"); await att(1.6); Input.action_release("reculer"); await rdv(); await att(.6); J.garage.demander("descendre", v.n); dire("descendu", await jusque(func() -> bool: return moi_.monture == null, 2.)); await att(.5)
 func _dehors(g: Invite) -> void:   # les voisins, les canards, les frites, les fusees et la petanque : les deux voient la meme chose
 	aller(4. if hote else 2.5, 22.2); await att(1.5); var ecart := 0.; var bouge := 0.; var de: Array = J.trafic.gens.map(func(q: Passant) -> Vector3: return q.global_position)

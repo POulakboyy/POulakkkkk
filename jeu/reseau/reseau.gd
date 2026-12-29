@@ -71,15 +71,18 @@ func heberger() -> bool:
 		if e == OK: break
 	if e != OK: dit.emit("Impossible d'ouvrir la porte : une autre partie tourne déjà ?"); return false
 	p.host.compress(ENetConnection.COMPRESS_RANGE_CODER); multiplayer.multiplayer_peer = p; heberge = true; en_ligne = true; ouvert = false; membres = {1: verifier(profil())}; code_local = vers_code(adresse_locale(), _port); code = code_local; _ecoute = PacketPeerUDP.new(); _ecoute.bind(PORT_LOCAL); _ferme = false
-	if not OS.get_cmdline_user_args().has("--sans-box"): _upnp = Thread.new(); _upnp.start(_ouvrir.bind(_port))
+	if not OS.get_cmdline_user_args().has("--sans-box"): var th := Thread.new(); _fils.append(th); th.start(_ouvrir.bind(_port, th))
 	code_pret.emit(); entre.emit(); return true
-func _ouvrir(porte: int) -> void:   # demande a la box de laisser entrer les amis ; peut prendre quelques secondes
+var _fils: Array[Thread] = []
+func _ouvrir(porte: int, th: Thread) -> void:   # demande a la box de laisser entrer les amis ; peut prendre quelques secondes
 	var u := UPNP.new(); var ip := ""
 	if u.discover(2500, 2, "InternetGatewayDevice") == UPNP.UPNP_RESULT_SUCCESS and u.get_gateway() != null and u.get_gateway().is_valid_gateway() and u.add_port_mapping(porte, porte, "Chez toi", "UDP", 0) == UPNP.UPNP_RESULT_SUCCESS: ip = u.query_external_address()
-	_ouverte.call_deferred(u, ip)
-func _ouverte(u: UPNP, ip: String) -> void:
-	_upnp.wait_to_finish(); _upnp = null
-	if not heberge or _ferme: if ip != "": u.delete_port_mapping(_port, "UDP"); return
+	_ouverte.call_deferred(u, ip, porte, th)
+func _ouverte(u: UPNP, ip: String, porte: int, th: Thread) -> void:   # une soiree fermee puis rouverte pendant la recherche ne se melange pas
+	th.wait_to_finish(); _fils.erase(th)
+	if not heberge or _ferme or porte != _port:
+		if ip != "": u.delete_port_mapping(porte, "UDP")
+		return
 	var x := ip.split("."); var prive := x.size() != 4 or ip.begins_with("10.") or ip.begins_with("192.168.") or ip.begins_with("0.") or (x[0] == "100" and int(x[1]) >= 64 and int(x[1]) < 128) or (x[0] == "172" and int(x[1]) >= 16 and int(x[1]) < 32)
 	if ip != "" and not prive: _boite = u; ouvert = true; code = vers_code(ip, _port); dit.emit("Porte ouverte : ton code marche depuis n'importe où.")
 	else: dit.emit("Ta box n'a pas ouvert la porte. Le code marche sur ton Wi-Fi ; pour l'extérieur, ouvre le port UDP %d sur la box." % _port)
@@ -107,7 +110,7 @@ func quitter() -> void:
 	multiplayer.multiplayer_peer = OfflineMultiplayerPeer.new(); en_ligne = false; heberge = false; ouvert = false; membres = {}; code = ""; _avance = 0; _rtt = 9999; _ecoute.close(); _ferme = true
 	if etait and jeu.is_inside_tree(): jeu.remettre(); jeu.revenir_si_seul()
 	if _boite != null: _boite.delete_port_mapping(_port, "UDP"); _boite = null
-func _exit_tree() -> void: quitter(); if _upnp != null: _upnp.wait_to_finish()
+func _exit_tree() -> void: quitter(); for th in _fils: th.wait_to_finish()
 
 @rpc("any_peer", "reliable") func bonjour(v: int, p: Dictionary) -> void:
 	if not heberge: return
@@ -156,7 +159,7 @@ func _process(dt: float) -> void:
 
 # ------------------------------------------------------------------ gestes entre joueurs
 @rpc("any_peer", "reliable") func bouscule(v: Vector3, fort: bool, tombe: bool) -> void:
-	var j := jeu.joueur; if j == null or not v.is_finite() or j.siege != null or jeu.au_billard: return
+	var j := jeu.joueur; if j == null or not v.is_finite() or j.siege != null or j.monture != null or jeu.au_billard: return
 	v = v.limit_length(7.)
 	if tombe:
 		if j.p.chute == null: j.p.tomber(v, v.cross(Vector3.UP) * -.8); Son.bruit("bousculade", j.global_position, .9); jeu.repris(multiplayer.get_remote_sender_id())
