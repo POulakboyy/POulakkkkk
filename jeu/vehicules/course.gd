@@ -35,7 +35,8 @@ func _engin(id: int) -> Vehicule:
 	for v in jeu.garage.engins: if v.pilote() == id: return v
 	return null
 func _rival() -> void:
-	var v: Vehicule = jeu.garage.engins[Trafic.GENS[2].engin]; if v.pilote() != RIVAL: jeu.trafic.remettre(2)
+	var v: Vehicule = jeu.garage.engins[Trafic.GENS[2].engin]; if v.pilote() > 0: return   # quelqu'un lui a pris sa voiture : on court sans lui
+	if v.pilote() != RIVAL: jeu.trafic.remettre(2)
 	var o := Trafic.point(S0 - 4., 1.75); var moi := jeu.joueur.monture; if moi != null and moi.vue.origin.z > Trafic.point(S0).z: o = Trafic.point(S0 - 4., 1.75)
 	else: o = Trafic.point(S0 - 4., -1.75)
 	jeu.garage.teleporte.rpc(v.n, Transform3D(Basis(Vector3.UP, PI / 2), o + Vector3(0, .06, 0))); e.l.append(RIVAL)

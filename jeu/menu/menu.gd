@@ -173,8 +173,8 @@ func _pas(h: int, v: int) -> void:   # un cran de croix ou de stick
 var _rep := 0.0; var _choix := 0
 func _stick(dt: float) -> void:   # le stick se repete comme une touche qu'on garde
 	var v := Input.get_vector("gauche", "droite", "avancer", "reculer") if Manette.active else Vector2.ZERO; _rep -= dt
-	if v.length() < .5: _rep = 0.; return
 	if modele != null and absf(Input.get_axis("vue_gauche", "vue_droite")) > .2: _tourne += Input.get_axis("vue_gauche", "vue_droite") * dt * 3.
+	if v.length() < .5: _rep = 0.; return
 	if _rep > 0.: return
 	_rep = .20; if _saisie >= 0: _taper_manette(JOY_BUTTON_DPAD_RIGHT if v.x > .6 else JOY_BUTTON_DPAD_LEFT if v.x < -.6 else JOY_BUTTON_DPAD_UP if v.y < 0. else JOY_BUTTON_DPAD_DOWN); _rep = .16
 	elif absf(v.x) > absf(v.y): _pas(int(signf(v.x)), 0)

@@ -76,8 +76,8 @@ func _collisions() -> void:
 
 func _ciel() -> void:
 	var m := ShaderMaterial.new(); m.shader = load("res://decor/ciel.gdshader"); m.set_shader_parameter("lut", Textures.lire("lut")); m.set_shader_parameter("fil", Textures.lire("fil")); ciel = Ciel.new(); ciel.mat = m; add_child(ciel)
-	var s := Sky.new(); s.sky_material = m; s.radiance_size = Sky.RADIANCE_SIZE_32; s.process_mode = Sky.PROCESS_MODE_QUALITY
-	env.background_mode = Environment.BG_SKY; env.sky = s; env.ambient_light_source = Environment.AMBIENT_SOURCE_DISABLED; env.reflected_light_source = Environment.REFLECTION_SOURCE_DISABLED
+	var q := QuadMesh.new(); q.size = Vector2(2, 2); var fond := Objets.piece(q, m); fond.custom_aabb = AABB(Vector3.ONE * -1e5, Vector3.ONE * 2e5); fond.name = "fond"; m.render_priority = 100; ciel.add_child(fond)   # le ciel est un carre au fond, pas le ciel du moteur : lui laissait des pixels noirs au bord des feuilles
+	env.background_mode = Environment.BG_COLOR; ciel.env = env; env.ambient_light_source = Environment.AMBIENT_SOURCE_DISABLED; env.reflected_light_source = Environment.REFLECTION_SOURCE_DISABLED
 	env.glow_enabled = true; env.glow_intensity = .8; env.glow_bloom = 0.; env.glow_hdr_threshold = 1.0; env.glow_blend_mode = Environment.GLOW_BLEND_MODE_SCREEN
 	var w := WorldEnvironment.new(); w.environment = env; add_child(w)
 

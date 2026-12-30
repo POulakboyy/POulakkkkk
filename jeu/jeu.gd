@@ -37,7 +37,7 @@ func _siege(x: float, y: float, h: float, cap: float) -> void: sieges.append(Tra
 static var ici: Jeu = null
 func _init() -> void: name = "Jeu"; ici = self
 func monter_doucement(dire: Callable) -> void:   # la meme chose en laissant respirer l'ecran de chargement
-	decor = Decor.new(); add_child(decor); dire.call(.6); await get_tree().process_frame; monter(); dire.call(1.); await get_tree().process_frame
+	decor = Decor.new(); add_child(decor); dire.call(.6); await get_tree().process_frame; monter(); decor.monde._graphe(); dire.call(1.); await get_tree().process_frame
 func monter() -> void:   # le lourd, une seule fois
 	if decor == null: decor = Decor.new(); add_child(decor)
 	_tableaux(); eau = Eau.new(decor); add_child(eau); fumee = Fumee.new(); add_child(fumee); billard = Billard.new(decor.infos.billard); add_child(billard)
@@ -92,6 +92,7 @@ func revenir() -> void:   # les habitues tiennent compagnie tant qu'aucun ami n'
 		if d.has("fume") and Reglages.d.tabac: b.mains.allumer(d.fume == "cigare")
 		if d.has("verre"): b.mains.servir()
 		b.p.qualite(Reglages.niveau()); _brancher(b)
+		if Voyage.k > 0: b.global_position -= Voyage.r; b.p.decaler(-Voyage.r); b.reset_physics_interpolation(); b.process_mode = PROCESS_MODE_DISABLED; b.visible = false   # ils attendent a la villa pendant que je suis ailleurs
 func renvoyer_les_habitues() -> void:
 	for t in tables: if t.essai: t.arreter()
 	for b in potes: gens.erase(b); b.queue_free()
@@ -142,11 +143,15 @@ func recevoir_etat(m: Dictionary) -> void:
 	for i in mini(ballons.size(), (m.get("balles", []) as Array).size()): ballons[i].global_position = Voyage.ici(m.balles[i]); ballons[i].linear_velocity = Vector3.ZERO
 func repris(id: int) -> void: Reseau.ici.dit.emit("%s t'a bousculé." % Reseau.nom(id))
 func remettre() -> void:   # la soiree en ligne est finie : on repart de zero
-	guide.oublier(); defis.oublier(); livraison.oublier(); rallye.oublier(); acrobaties.oublier(); if joueur != null and (Voyage.k > 0 or joueur.global_position.length() > 120.): joueur.aller(Transform3D(Basis(), Vector3(-1.1, .02, 2.4)))
+	guide.oublier(); defis.oublier(); livraison.oublier(); rallye.oublier(); acrobaties.oublier(); var loin := joueur != null and (Voyage.k > 0 or joueur.global_position.length() > 120.)
 	voyage.aller(0)
+	if loin: joueur.aller(Transform3D(Basis(), Vector3(-1.1, .02, 2.4)))
 	for t in tables: t.partie = null; t.montre({})
 	for x: Dictionary in armes.e.l: x.port = 0
-	for r in radios: r.e.port = 0; r.etat(r.e)
+	for r in radios:
+		r.e.port = 0
+		if r.e.st in ["air", "tel"]: r.e.st = r.e.av if Radio.STATIONS.has(r.e.av) else "" if r.mobile else "Terrasse"; r.e.air = {}; r.e.tel = {}; r.e.t0 = Reseau.horloge(); r._seg = -1; r.lecteur.stop()
+		r.etat(r.e)
 	armes._poser_tout(); garage.vider()
 	for s in stands: if s.actif: s.quitter()
 	for s in stands: s.e.l = []; s.e.txt = ""; if s is Bar: s.e.c = []; s.e.s = []; s._maison = []
@@ -257,7 +262,7 @@ func _choisir(dt: float) -> void:
 		for s in stands: if s.pret(): s.veut = 0; s.prendre(); return
 		if Voyage.k > 0:   # cette maison est celle d'un ami : les jeux sont chez l'hote
 			for s in stands: var o := s.offres(q); if not o.is_empty() and s != maison and not (s is Course or s is Petanque or s is Boutique): l.append([o[0], o[1], [["utiliser", "Ce soir, on joue chez %s" % Reseau.nom(1), func() -> void: pass]]])
-			var x := garage.offres(q); if not x.is_empty(): l.append(x)
+			for x: Array in [garage.offres(q), armes.offres(q)] + radios.map(func(r: Radio) -> Array: return r.offres(q)): if not x.is_empty(): l.append(x)
 		else: _offres_ici(q, l, av)
 	var ob := Bar.ici.service(q) if Voyage.k == 0 else []; if not ob.is_empty(): l.append(ob)
 	if j.siege != null: var ot: Array = tele.offres(q); if not ot.is_empty(): l.append(ot)

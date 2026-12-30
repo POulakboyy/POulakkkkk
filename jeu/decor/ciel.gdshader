@@ -1,11 +1,16 @@
-shader_type sky;
-#include "couleur.gdshaderinc"
+shader_type spatial;
+render_mode unshaded, cull_disabled, shadows_disabled, ambient_light_disabled, fog_disabled;
+#include "res://decor/couleur.gdshaderinc"
 // Le ciel : degrade de l'heure, soleil couchant, lune, etoiles, voie lactee, nuages eclaires par en dessous, etoiles filantes, montagnes au loin. Couleurs tenues par Ciel.
 uniform sampler3D fil : filter_linear, repeat_enable; uniform float couvert = .45; uniform vec4 filante = vec4(0.);   // xyz : depart, w : avancee 0 a 1
 float al(vec3 p) { p = fract(p * .1031); p += dot(p, p.zyx + 31.32); return fract((p.x + p.y) * p.z); }
 float nu(vec2 p, float t) { return texture(fil, vec3(p, t)).r * .50 + texture(fil, vec3(p * 2.13 + .3, t * 1.7 + .2)).r * .27 + texture(fil, vec3(p * 4.7 + .7, t * 2.6)).r * .15 + texture(fil, vec3(p * 9.9, t * 4.)).r * .08; }
-void sky() {
-	vec3 d = EYEDIR; float y = max(d.y, 0.), nuit = air_s.w, t = TIME; vec3 s = normalize(air_s.xyz), hz = horizon(d);
+varying vec3 oeil;
+void vertex() {   // un seul carre, tout au fond, dessine apres les solides et avant les halos et les herbes (surtout pas depth_draw_never : il passerait devant eux) : seuls les pixels ou l'on voit le ciel sont calcules
+	POSITION = vec4(VERTEX.xy, -1., 1.); oeil = mat3(INV_VIEW_MATRIX) * (PROJECTION_MATRIX[3][3] > .5 ? vec3(0., 0., -1.) : vec3(VERTEX.x / PROJECTION_MATRIX[0][0], VERTEX.y / PROJECTION_MATRIX[1][1], -1.));
+}
+void fragment() {
+	vec3 d = normalize(oeil); float y = max(d.y, 0.), nuit = air_s.w, t = TIME; vec3 s = normalize(air_s.xyz), hz = horizon(d);
 	vec3 c = mix(hz, air_z.rgb, 1. - exp(-y * 4.6)); float sd = max(dot(d, s), 0.); c += air_g.rgb * (pow(sd, 6.) * .16 + pow(sd, 60.) * .7 + smoothstep(.99955, .99975, sd) * 9.) * smoothstep(-.02, .03, d.y);
 	float ou = smoothstep(.02, .35, d.y);
 	if (nuit > .02 && d.y > 0.) {   // etoiles : une par case, scintillement lent, plus une bande de lait
@@ -20,5 +25,5 @@ void sky() {
 		vec3 om = mix(air_z.rgb * 1.5 + hz * .16, air_h.rgb * .20, .35), cl = air_g.rgb * (.55 + 2.2 * pow(sd, 5.)) + hz * .55 + vec3(.05, .06, .09) * nuit * (.3 + max(ld, 0.)); vec3 co = mix(om, cl, li * li); float vo = smoothstep(.005, .11, d.y); c = mix(c, co, de * .94 * vo); c = mix(c, cl * .8 + hz * .2, fi * vo * (1. - de));
 	}
 	float az = atan(d.z, d.x), mo = .018 + .050 * texture(fil, vec3(az * .55, .31, .5)).r + .022 * texture(fil, vec3(az * 1.9, .13, .2)).r + .006 * texture(fil, vec3(az * 7., .53, .8)).r; mo *= smoothstep(-.80, -.35, normalize(d.xz + 1e-5).x); c = mix(c, hz * .72 + air_z.rgb * .2, smoothstep(mo + .003, mo - .003, d.y) * .75);   // montagnes au loin, sauf cote mer
-	c = mix(c, hz * .92, smoothstep(.045, -.01, d.y)); c = mix(c, air_h.rgb * .55, air_a.w * .55); COLOR = sortie(c);
+	c = mix(c, hz * .92, smoothstep(.045, -.01, d.y)); c = mix(c, air_h.rgb * .55, air_a.w * .55); ALBEDO = sortie(c);
 }

@@ -73,7 +73,7 @@ func panneau() -> Dictionary:
 func _process(_dt: float) -> void:   # le vendeur n'existe que quand on est dans le coin
 	var c := get_viewport().get_camera_3d(); if c == null: return
 	var pres := c.global_position.distance_to(OU) < 26.
-	if pres and vendeur == null:
+	if vendeur == null:   # cree pendant le chargement, puis seulement montre ou cache
 		vendeur = Marcheur.new("canard", ["h_hoodie", "b_jean", "pieds", "x_visiere"], {}); add_child(vendeur); vendeur.collision_layer = 0; vendeur.remove_from_group("gens"); vendeur.aller(Transform3D(Basis(Vector3.UP, -PI / 2), Vector3(-21.55, .02, OU.z + .28)))
-	elif not pres and vendeur != null: vendeur.queue_free(); vendeur = null
-	if vendeur != null: var j := jeu.joueur; vendeur.p.regard = j.p.levres() if j != null and j.global_position.distance_to(OU) < 7. else vendeur.global_position + Vector3(-3., 1. + .3 * sin(Time.get_ticks_msec() * .0004), 2. * sin(Time.get_ticks_msec() * .0003))
+	if vendeur.visible != pres: vendeur.visible = pres; vendeur.process_mode = Node.PROCESS_MODE_INHERIT if pres else Node.PROCESS_MODE_DISABLED
+	if pres: var j := jeu.joueur; vendeur.p.regard = j.p.levres() if j != null and j.global_position.distance_to(OU) < 7. else vendeur.global_position + Vector3(-3., 1. + .3 * sin(Time.get_ticks_msec() * .0004), 2. * sin(Time.get_ticks_msec() * .0003))

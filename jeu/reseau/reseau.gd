@@ -137,7 +137,11 @@ func _loger(veut: int) -> int:   # la maison demandee si elle est libre, sinon l
 func _accueille(id: int) -> void: jeu.renvoyer_les_habitues(); jeu.accueillir(id, membres[id]); arrivee.emit(id); dit.emit("%s est en route." % membres[id].nom)
 func _parti(id: int) -> void:
 	if not membres.has(id): return
-	var n: String = membres[id].nom; var s := int(membres[id].get("site", 0)); membres.erase(id); jeu.partir(id); jeu.garage.ranger.call_deferred(s); depart.emit(id, n); dit.emit("%s s'en va." % n)
+	var n: String = membres[id].nom; var s := int(membres[id].get("site", 0)); membres.erase(id)
+	if heberge:   # ce qu'il portait tombe la ou il etait
+		for r in jeu.radios: r.lacher(id)
+		jeu.armes.lacher(id)
+	jeu.partir(id); jeu.garage.ranger.call_deferred(s); depart.emit(id, n); dit.emit("%s s'en va." % n)
 	if heberge: jeu.table_partie(id)
 @rpc("any_peer", "reliable") func change(p: Dictionary) -> void:   # nouvelle tenue en cours de soiree
 	var id := multiplayer.get_remote_sender_id(); if membres.has(id): var s: int = membres[id].site; membres[id] = verifier(p); membres[id].site = s; jeu.partir(id, true); jeu.accueillir(id, membres[id])

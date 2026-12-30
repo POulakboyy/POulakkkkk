@@ -16,8 +16,8 @@ static func lire(t: String) -> String:   # {12} devient un prenom
 func assises() -> Dictionary:   # siege -> joueur reel
 	var l := {}; for i in places.size():
 		var s: Transform3D = jeu.sieges[places[i]]
-		if jeu.joueur != null and jeu.joueur.siege != null and jeu.joueur.siege == s: l[i] = Reseau.moi()
-		for id: int in jeu.invites: var v: Invite = jeu.invites[id]; if v.siege != null and v.siege == s: l[i] = id
+		if Voyage.k == 0 and jeu.joueur != null and jeu.joueur.siege != null and jeu.joueur.siege == s: l[i] = Reseau.moi()
+		for id: int in jeu.invites: var v: Invite = jeu.invites[id]; if v.siege_hote() == int(places[i]): l[i] = id   # meme si l'hote est parti faire un tour
 	return l
 
 # ------------------------------------------------------------------ chez l'hote
@@ -55,7 +55,7 @@ func _tenir(dt: float) -> void:
 	for id: int in _absent: _absent[id] += dt
 	for j: Dictionary in partie.joueurs + partie.attente: if j.id > 0 and not j.get("part", false) and _absent.get(j.id, 9.) > .9: partie.sortir(j.id)
 	for i: int in l: if not partie.dans(l[i]): partie.entrer(l[i], i, 1000 if essai else int(Reseau.ici.membres[l[i]].jetons) if Reseau.ici.membres.has(l[i]) else Carnet.d.jetons)
-	if not (partie.joueurs + partie.attente).any(func(j: Dictionary) -> bool: return j.id > 0 and not j.get("part", false)): arreter(); return
+	if not (partie.joueurs + partie.attente).any(func(j: Dictionary) -> bool: return j.id > 0 and not j.get("part", false)): _regler(); arreter(); return
 	partie.temps(dt)
 	for j: Dictionary in partie.joueurs.duplicate():
 		if j.id < 0 and partie != null and not partie.actions(j).is_empty():
@@ -63,6 +63,9 @@ func _tenir(dt: float) -> void:
 	_regler()
 	for b: Array in partie.bilan: if b[0] > 0 and not essai: _a(b[0], bilan, [partie.nom_jeu(), b[1]])
 	partie.bilan = []; _tic -= dt
+	if not essai and partie.phase in ["mises", "fin"]:   # entre deux manches, ce qu'il a dans la poche fait foi : la maison l'a peut-etre renfloue
+		for j: Dictionary in partie.joueurs:
+			if j.id > 0 and j.mise == 0 and Reseau.ici.membres.has(j.id) and int(Reseau.ici.membres[j.id].jetons) != j.jetons: j.jetons = int(Reseau.ici.membres[j.id].jetons); partie.change = true
 	if partie.change or _tic < 0.: _envoyer(l)
 	if partie != null and partie.finie: arreter()
 func rendre() -> void: if partie != null and _pret: partie.rendre(); _regler()
@@ -86,7 +89,7 @@ func _envoyer(l: Dictionary) -> void:
 @rpc("authority", "call_local", "reliable") func montre(v: Dictionary) -> void:
 	var nouveau: bool = v.get("j", "") != vue.get("j", ""); vue = v; _reste = v.get("reste", 0.)
 	if nouveau: _vider()
-	for e: Array in v.get("ev", []): _evenement(e)
+	if Voyage.k == 0: for e: Array in v.get("ev", []): _evenement(e)
 	var a: Array = v.get("act", []); var mon := not a.is_empty()
 	if mon and not _tour:
 		if assis: Son.bruit("clochette", ici, .22)
@@ -94,7 +97,11 @@ func _envoyer(l: Dictionary) -> void:
 		if v.has("choix"): montant = v.choix[0]
 		pris = 0
 	_tour = mon; if v.has("choix"): montant = clampi(montant, v.choix[0], v.choix[1])
-	_placer()
+	_placer(); _renflouer()
+func _renflouer() -> void:   # a sec entre deux manches : on ne reste pas assis pour rien
+	if not assis or Carnet.d.jetons >= 50 or Reseau.seul() or not vue.get("ph", "") in ["", "mises", "fin"]: return
+	for p: Dictionary in vue.get("p", []): if p.id == Reseau.moi() and p.mise > 0: return
+	Carnet.gagner(200 - Carnet.d.jetons); Reseau.ici.bourse(); Reseau.ici.dit.emit("La maison te remet à 200 jetons.")
 func _vider() -> void:
 	for d: Dictionary in [_cartes, _des, _gob]: for k: Variant in d: d[k].n.queue_free()
 	_cartes.clear(); _des.clear(); _gob.clear(); _jet.clear(); mm.visible_instance_count = 0; _donneur.visible = false; _seau.visible = false
@@ -123,7 +130,7 @@ func _obj(d: Dictionary, k: Variant, f: Callable, depart: Vector3, retard: float
 	d[k].vu = true; return d[k]
 func _placer() -> void:
 	for d: Dictionary in [_cartes, _des, _gob]: for k: Variant in d: d[k].vu = false
-	if vue.is_empty(): _vider(); return
+	if vue.is_empty() or Voyage.k > 0: _vider(); return
 	var pioche := ici + (Vector3(-.34, .01, 0) if not demi else Vector3(.55, .01, -.12)); var n := 0; var cible: Array = []; _donneur.visible = false
 	for p: Dictionary in vue.p:
 		var i: int = p.s; var av := devant(i); var moi: bool = p.id == Reseau.moi() and assis; var co := av.cross(Vector3.UP); var m: Array = p.get("main", []); var cap := atan2(av.x, av.z)
@@ -186,10 +193,10 @@ func _verser(dt: float) -> void:
 func _process(dt: float) -> void:
 	if Reseau.maitre(): _tenir(dt)
 	_animer(dt); _verser(dt); _reste = maxf(_reste - dt, 0.); var j := jeu.joueur; if j == null: return
-	var a: bool = j.siege != null and places.any(func(i: int) -> bool: return jeu.sieges[i] == j.siege)
+	var a: bool = j.siege != null and Voyage.k == 0 and places.any(func(i: int) -> bool: return jeu.sieges[i] == j.siege)
 	if a != assis:
 		assis = a; jeu.a_table = self if a else null if jeu.a_table == self else jeu.a_table; j.vise = a; j.p.visible = not a
-		if a: var d := ici - (j.siege as Transform3D).origin; j.lacet = atan2(-d.x, -d.z); j.tangage = -.44 if not demi else -.53; pris = 0; if Carnet.d.jetons < 50 and not Reseau.seul(): Carnet.gagner(200 - Carnet.d.jetons); Reseau.ici.bourse(); Reseau.ici.dit.emit("La maison te remet à 200 jetons.")
+		if a: var d := ici - (j.siege as Transform3D).origin; j.lacet = atan2(-d.x, -d.z); j.tangage = -.44 if not demi else -.53; pris = 0; _renflouer()
 		_placer()
 	if not assis: return
 	j.vise = true; j.p.visible = false   # un choc ou une main tricheuse les remettait

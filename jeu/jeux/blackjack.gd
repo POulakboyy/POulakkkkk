@@ -63,7 +63,7 @@ func rendre() -> void:
 func quitte(i: int) -> void:
 	joueurs[i].part = true
 	if phase == "tours" and i == tour: joueurs[i].dehors = true; _suite()
-	elif phase == "mises": retirer(i)
+	elif phase == "mises": payer(joueurs[i], joueurs[i].mise); joueurs[i].mise = 0; retirer(i)   # rien n'est distribue : il reprend sa mise
 	else: joueurs[i].dehors = true
 func triches(j: Dictionary) -> Array: return [["cachee", "Voir la carte cachée", .64], ["miser", "Grossir ta mise en douce", .46]] if phase == "tours" and j.mise > 0 and not j.dehors else []
 func tricher(j: Dictionary, n: String) -> String:

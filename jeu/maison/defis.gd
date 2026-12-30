@@ -66,15 +66,15 @@ func _noter(id: int, n: String, x: int) -> void:
 	Carnet.ecrire()
 func _fait(k: String, id: int, x: int) -> bool:
 	var g := jeu.qui(id); if g == null: return false
-	var o := g.global_position; var v := g.monture
+	var o := Voyage.carte(g.global_position); var v := g.monture   # la villa est a l'origine de la carte, ou que soit l'hote
 	match k:
-		"piscine": return g.dans_eau
+		"piscine": return (g as Invite).baigne() if g is Invite else g.dans_eau
 		"volant": return v != null and g.place == 0
 		"klaxon": return v != null and v.klaxon and g.place == 0 and Vector2(o.x - STATION.x, o.z - STATION.z).length() < 13.
 		"shop": return Vector2(o.x - SHOP.x, o.z - SHOP.z).length() < 1.6
 		"danse": return g.p.geste >= 24 and absf(o.x) < 7. and o.z < -7.4 and o.z > -15.6 and not g.dans_eau
 		"verre": var m: Mains = jeu.mains if g == jeu.joueur else g.mains; return m.verre != null and m.niveau < .07
-		"doigt": var c := jeu.qui(x); return id != x and c != null and g.p.geste == 8 and c.global_position.distance_to(o) < 3.2 and (c.global_position - o).normalized().dot(g.p.global_basis.orthonormalized().z) > .5
+		"doigt": var c := jeu.qui(x); return id != x and c != null and g.p.geste == 8 and c.global_position.distance_to(g.global_position) < 3.2 and (c.global_position - g.global_position).normalized().dot(g.p.global_basis.orthonormalized().z) > .5
 		"creneau": return v != null and v.noyee and g.place == 0
 	return false
 func _gagne(id: int) -> void:
@@ -112,6 +112,8 @@ func _process(dt: float) -> void:
 	for s: Stand in jeu.stands.slice(0, 3):   # depuis quand dure la partie qu'on regarde
 		var n := str(s.name); if s.e.l.size() >= 2 and not s.e.get("fini", false): _vus[n] = float(_vus.get(n, 0.)) + dt
 		else: _vus.erase(n); mon_pari.erase(n)
+		if Reseau.maitre() and paris.has(n):
+			for q: int in paris[n].keys(): if not paris[n][q] in s.e.l: verser(q, MISE, "%s est parti : ta mise revient." % Table.nom_de(paris[n][q])); paris[n].erase(q)
 		if Reseau.maitre() and paris.has(n) and s.e.l.size() < 2: for id: int in paris[n]: verser(id, MISE, "Partie arrêtée : ta mise revient.")
 		if Reseau.maitre() and s.e.l.size() < 2: paris.erase(n)
 	_t -= dt; if _t > 0. or not Reseau.maitre() or not Reseau.ici.en_ligne: return

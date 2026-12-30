@@ -60,8 +60,14 @@ func titre() -> String:
 		else: Airplay.ici.oublier()
 	jeu.porte = 1 if jeu.radios.any(func(r: Radio) -> bool: return r.e.port == Reseau.moi()) else 0; _poser()
 func lacher(id: int) -> void:
-	if e.air.get("de") == id: e.air = {}; if e.st == "air": e.st = e.av if STATIONS.has(e.av) else ""; e.t0 = Reseau.horloge(); etat.rpc(e.duplicate(true))
-	if e.port == id: var g := jeu.qui(id); e.port = 0; if g != null: e.ou = Voyage.carte(Vector3(g.global_position.x, _sol(g.global_position), g.global_position.z)); etat.rpc(e.duplicate(true))
+	var n := e.duplicate(true); if n.air.get("de") != id and n.port != id: return
+	if n.air.get("de") == id:
+		n.air = {}
+		if n.st == "air": n.st = n.av if STATIONS.has(n.av) else ""; n.t0 = Reseau.horloge()
+	if n.port == id:
+		var g := jeu.qui(id); n.port = 0
+		if g != null: n.ou = Voyage.carte(Vector3(g.global_position.x, _sol(g.global_position), g.global_position.z))
+	etat.rpc(n)
 func _sol(q: Vector3) -> float:
 	var r := PhysicsRayQueryParameters3D.create(q + Vector3(0, 1.25, 0), q + Vector3(0, -1.2, 0), 1); var h := get_world_3d().direct_space_state.intersect_ray(r); return h.position.y if not h.is_empty() else q.y
 func offres(q: Vector3) -> Array:

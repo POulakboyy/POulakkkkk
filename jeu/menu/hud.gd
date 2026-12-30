@@ -233,6 +233,10 @@ func texte_aide() -> String:
 	if Reseau.ici != null and Reseau.ici.en_ligne: l += "%s  micro     code  %s" % [t.call("parler"), "caché" if Reglages.d.direct else Reseau.joli(Reseau.ici.code)]
 	else: l += "%s  revoir ce mot" % t.call("aide")
 	return l
+var _mot_cle := []; var _mot_t := 0.
+func _verifier_mot(e: float, dt: float) -> void:   # le papier n'est redessine que si son texte ou sa taille change
+	_mot_t -= dt; if _mot_t > 0. and not _mot_cle.is_empty() and _mot_cle[1] == e: return
+	_mot_t = .3; var k := [texte_aide(), e]; if k != _mot_cle: _mot_cle = k; mot.queue_redraw()
 func _papier() -> void:
 	var e := _ech(); var s := Vector2(520, 430) * e; var f := Platine.police("main-stylo"); mot.draw_rect(Rect2(Vector2(5, 9) * e, s), Color(0, 0, 0, .30)); mot.draw_texture_rect(load("res://menu/ecrans/papier.png"), Rect2(Vector2.ZERO, s), false, Color(.93, .88, .78)); var t := texte_aide(); var n := int(40 * e)
 	while n > 8 and (f.get_multiline_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, n).x > 460. * e or f.get_multiline_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, n).y > 360. * e): n -= 1
@@ -265,4 +269,5 @@ func _process(dt: float) -> void:
 	if actif and Input.is_action_just_pressed("aide") and Radio.telephone != null: Radio.telephone.fermer()
 	var hu := smoothstep(.62, 1., jeu.joueur.p._humide) if actif and jeu.joueur != null and Reglages.d.secousse else 0.; _eau.visible = hu > .01   # l'eau seche en une dizaine de secondes
 	if _eau.visible: _eau.material.set_shader_parameter("eau", hu); _eau.material.set_shader_parameter("t", Time.get_ticks_msec() / 1000.)
-	bulle.queue_redraw(); _duree -= dt if actif else 0.; var montre := actif and jeu.a_table == null and jeu.mode == null and (_duree > 0. or Input.is_action_pressed("aide")); _m = move_toward(_m, 1. if montre else 0., dt * 2.6); var e := _ech(); var u := 1. - pow(1. - _m, 3.); mot.position = Vector2(lerpf(-620. * e, 52. * e, u), bulle.size.y - 510. * e); mot.rotation = lerpf(-.22, -.035, u); mot.visible = _m > 0.; if mot.visible: mot.queue_redraw()
+	bulle.queue_redraw(); _duree -= dt if actif else 0.; var montre := actif and jeu.a_table == null and jeu.mode == null and (_duree > 0. or Input.is_action_pressed("aide")); _m = move_toward(_m, 1. if montre else 0., dt * 2.6); var e := _ech(); var u := 1. - pow(1. - _m, 3.); mot.position = Vector2(lerpf(-620. * e, 52. * e, u), bulle.size.y - 510. * e); mot.rotation = lerpf(-.22, -.035, u); mot.visible = _m > 0.; 
+	if mot.visible: _verifier_mot(e, dt)

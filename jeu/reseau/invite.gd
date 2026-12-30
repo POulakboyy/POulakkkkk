@@ -16,6 +16,8 @@ func recevoir(b: PackedByteArray) -> void:
 	var t := float(b.decode_u32(0)); var ici_ := float(Time.get_ticks_msec()); _base = ici_ - t if _base == INF or absf(ici_ - t - _base) > 1500. else minf(_base + .15, ici_ - t); if not _e.is_empty() and t <= _e[-1].t: return
 	_e.append({"t": t, "o": o, "v": v, "cap": b.decode_half(16), "l": b.decode_half(24), "k": b.decode_half(26), "f": b.decode_u16(28), "s": b.decode_s8(30), "n": b.decode_u8(31) / 200., "g": b.decode_u8(32), "p": b.decode_u8(33), "b": b.slice(34, 41), "m": b.decode_u8(41)}); if _e.size() > 30: _e.pop_front()
 
+func siege_hote() -> int: return _e[-1].s if not _e.is_empty() and _e[-1].m == 0 else -1   # ou il est assis chez l'hote, meme si je n'y suis pas
+func baigne() -> bool: return not _e.is_empty() and int(_e[-1].f) & 2 != 0
 func pousse(v: Vector3, fort := false) -> void: p.bousculer(v); Reseau.ici.bouscule.rpc_id(id, v, fort, false)   # c'est sa machine qui decide s'il tombe
 func _physics_process(dt: float) -> void: if p.chute != null: _au_tapis(dt)
 
@@ -30,6 +32,7 @@ func _process(dt: float) -> void:
 	# par terre : la physique est rejouee ici, puis on rejoint sa vraie place en douceur
 	if bit.call(4):
 		_chu = .4; if p.chute == null: p.tomber(v * .5 + Vector3(0, 1.2, 0), v.cross(Vector3.UP) * -.6)
+		if p.chute != null: p.chute.calme = 0.; p.chute.duree = minf(p.chute.duree, 1.)   # c'est lui qui dit quand il se releve
 	elif p.chute != null: _chu -= dt; if _chu < 0.: p.chute.calme = 1.; p.chute.duree = maxf(p.chute.duree, 1.3)
 	if p.chute != null:
 		var h: RigidBody3D = p.chute.corps.hanches; var e := o - h.global_position; if bit.call(4) and e.length() > .15: h.linear_velocity += e.limit_length(1.) * dt * 9.

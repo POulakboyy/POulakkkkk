@@ -2,8 +2,8 @@ class_name Carte extends Control
 ## La carte routiere : on la deplie, on voit qui est ou, on choisit ou aller. Le papier est peint par fabrique/carte.py ; par-dessus, l'encre du joueur.
 const X0 := -2240.; const Z0 := -2140.; const COTE := 4200.; const BLEU := Color(.10, .16, .42); const ROUGE := Color(.72, .10, .07)
 var hud: Hud; var jeu: Jeu; var ouverte := false; var _a := 0.; var vise := -1; var _t := 0.; var _tex: Texture2D
-static var ici: Carte = null
-func _init(h: Hud) -> void: hud = h; jeu = h.jeu; ici = self; set_anchors_preset(PRESET_FULL_RECT); mouse_filter = MOUSE_FILTER_IGNORE; texture_filter = TEXTURE_FILTER_LINEAR_WITH_MIPMAPS; visible = false; draw.connect(_dessine)
+static var ici: Carte = null; const IMAGE := "res://menu/ecrans/carte.jpg"
+func _init(h: Hud) -> void: hud = h; jeu = h.jeu; ici = self; set_anchors_preset(PRESET_FULL_RECT); mouse_filter = MOUSE_FILTER_IGNORE; texture_filter = TEXTURE_FILTER_LINEAR_WITH_MIPMAPS; visible = false; draw.connect(_dessine); ResourceLoader.load_threaded_request(IMAGE)   # lue pendant que le reste charge
 func lieux() -> Array:   # [nom, point de la route, habite, maison]
 	var r := []; var v := jeu.voyage; var h := Reseau.nom(1) if not Reseau.seul() else ""; r.append(["Chez toi" if Reseau.maitre() else "Chez %s" % h, Monde.PORTAIL, true, 0])
 	for m in range(1, v.maisons.size()):
@@ -12,7 +12,7 @@ func lieux() -> Array:   # [nom, point de la route, habite, maison]
 func basculer() -> void:
 	if ouverte: fermer(); return
 	if jeu.joueur == null or not hud.actif or jeu.mode != null or jeu.a_table != null or not jeu.joueur.actif: return
-	if _tex == null: _tex = load("res://menu/ecrans/carte.jpg")
+	if _tex == null: _tex = ResourceLoader.load_threaded_get(IMAGE) if ResourceLoader.load_threaded_get_status(IMAGE) in [ResourceLoader.THREAD_LOAD_LOADED, ResourceLoader.THREAD_LOAD_IN_PROGRESS] else load(IMAGE)
 	ouverte = true; visible = true; vise = -1; jeu.joueur.actif = false; Son.bruit("carte_glisse", jeu.joueur.global_position, .8); if not Manette.active: Input.mouse_mode = Input.MOUSE_MODE_VISIBLE; Input.warp_mouse(size * Vector2(.5, .55))
 func fermer() -> void:
 	if not ouverte: return
@@ -23,19 +23,21 @@ func _choisir(k: int) -> void:
 	if jeu.guide.actif() and jeu.guide.but.distance_to(l[k][1]) < 5.: jeu.guide.oublier(); return
 	if Voyage.carte(jeu.joueur.global_position).distance_to(l[k][1]) < 40.: hud.dire("Tu y es déjà."); return
 	jeu.guide.vers(l[k][1], l[k][0]); hud.dire("%s, %s de route. Suis les pancartes." % [l[k][0], Guide.dit(jeu.guide.long[-1])]); fermer()
+var _rep := 0
 func _input(e: InputEvent) -> void:
 	if not ouverte: return
 	var l := lieux()
+	if e is InputEventJoypadMotion and (absf(e.axis_value) < .55 or Time.get_ticks_msec() - _rep < 220): get_viewport().set_input_as_handled(); return   # le stick avance d'un lieu a la fois
 	if e is InputEventMouseMotion:
 		var p := _p(); var m := 62. * hud._ech(); var k := -1; for i in l.size(): var d := _ou(p, l[i][1]).distance_to(e.position); if d < m: m = d; k = i
 		if k != vise: vise = k; if k >= 0: Son.bruit("effleure", jeu.joueur.global_position, .5)
 	elif e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_LEFT: _choisir(vise)
-	elif e.is_action_pressed("choix2"): _defier(vise)
-	elif e.is_action_pressed("carte") or e.is_action_pressed("pause") or e.is_action_pressed("tomber") or e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_RIGHT or e is InputEventJoypadButton and e.pressed and e.button_index == JOY_BUTTON_B: fermer()
+	elif e.is_action_pressed("choix2") and not Reseau.seul() and jeu.rallye.e.is_empty() and (vise >= 0 or not e is InputEventJoypadButton): _defier(vise)
+	elif e.is_action_pressed("carte") or e.is_action_pressed("pause") or e.is_action_pressed("tomber") and not e is InputEventJoypadButton or e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_RIGHT or e is InputEventJoypadButton and e.pressed and e.button_index == JOY_BUTTON_B: fermer()
 	elif e.is_action_pressed("utiliser") or e.is_action_pressed("sauter") or e.is_action_pressed("ui_accept"): _choisir(vise)
 	else:
 		var s := Vector2.ZERO; for q: Array in [["gauche", Vector2.LEFT], ["droite", Vector2.RIGHT], ["avancer", Vector2.UP], ["reculer", Vector2.DOWN], ["ui_left", Vector2.LEFT], ["ui_right", Vector2.RIGHT], ["ui_up", Vector2.UP], ["ui_down", Vector2.DOWN]]: if e.is_action_pressed(q[0]): s = q[1]; break
-		if s != Vector2.ZERO: _pousser(s, l)
+		if s != Vector2.ZERO: _pousser(s, l); _rep = Time.get_ticks_msec()
 	get_viewport().set_input_as_handled()
 func _pousser(s: Vector2, l: Array) -> void:   # au clavier ou a la manette : le lieu le plus proche de ce cote
 	var p := _p(); var de := _ou(p, l[vise][1]) if vise >= 0 else _ou(p, Voyage.carte(jeu.joueur.global_position)); var m := 1e9; var k := vise

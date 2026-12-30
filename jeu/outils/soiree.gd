@@ -16,7 +16,7 @@ func _ready() -> void:
 	await att(.6); dire("a deux : %d membres, %d habitues" % [R.membres.size(), J.potes.size()], R.membres.size() == 2 and J.potes.is_empty() and J.invites.size() == 1); if J.invites.is_empty(): finir(); return
 	autre = J.invites.keys()[0]; var g: Invite = J.invites[autre]; dire("je vois %s, %s" % [g.nom, g.p.espece], g.nom == ("Simone" if hote else "Marcel") and g.p.espece == ("chat" if hote else "ours"))
 	if not hote and o.has("seul") and not "_vehicule" in ("_" + str(o.seul)): J.voyage.aller(0); J.garage.trajet = 0; J.joueur.aller(Transform3D(Basis(), Vector3(-1.1, .02, 1.6))); await att(.4)
-	for x: String in ["_vehicule", "_dehors", "_course", "_personnel", "_maison", "_defis", "_positions", "_gestes", "_bousculer", "_coups", "_bar", "_table", "_triche", "_poker", "_flechettes", "_gobelets", "_billard", "_petard", "_ballon", "_radio", "_telephone", "_film", "_airplay", "_voix", "_roues", "_fermeture", "_depart"]:
+	for x: String in ["_vehicule", "_dehors", "_course", "_personnel", "_maison", "_defis", "_positions", "_gestes", "_bousculer", "_coups", "_bar", "_table", "_ailleurs", "_triche", "_poker", "_flechettes", "_gobelets", "_billard", "_petard", "_ballon", "_radio", "_telephone", "_film", "_airplay", "_voix", "_roues", "_fermeture", "_depart"]:
 		var l := ("_" + str(o.get("seul", ""))).split(","); if x == "_fermeture" and not x in l or x == "_depart" and "_fermeture" in l: continue
 		if x in ["_film", "_airplay"] and not x in l: continue   # demandent un vrai navigateur, ou un faux iPhone
 		if o.has("seul") and not x in l and x != "_depart": continue
@@ -185,6 +185,15 @@ func _jouer(t: Table, s: float) -> void:   # joue au hasard parmi ce que la tabl
 			if a[0] == "annoncer": n = t.pari[0] * 10 + t.pari[1]
 			t.demande.rpc_id(1, a[0], n)
 		await att(.12); u += .12
+func _ailleurs(g: Invite) -> void:   # l'invite joue seul au blackjack pendant que l'hote est dans une autre maison ; changer sa mise ne fait pas lever ; partir avant la donne rend la mise
+	var t := J.tables[1]; aller(3.4, -1.6); await att(.4); await rdv()
+	if hote:
+		J.voyage.aller(6); aller(0., 2.); await rdv(); dire("vu de l'autre maison, sa partie commence", await jusque(func() -> bool: return J.voyage.k == 6 and t.partie != null and t.assises().size() == 1, 6.)); await rdv(); dire("et elle continue", t.partie != null); await rdv(); J.voyage.aller(0); J.joueur.asseoir(J.sieges[15]); await att(1.2); dire("revenu, on est deux a table", J.a_table == t and g.siege != null and t.assises().size() == 2); await rdv(); await rdv()
+	else:
+		await rdv(); J.joueur.asseoir(J.sieges[14]); await att(1.2); dire("a la table", J.a_table == t); if t.vue.is_empty(): t.demande.rpc_id(1, "lancer", 0)
+		dire("la partie commence sans l'hote", await jusque(func() -> bool: return t.vue.get("ph", "") == "mises", 3.)); var m0: int = t.montant; Input.action_press("avancer"); await att(.7); Input.action_release("avancer"); dire("mise %d puis %d, toujours assis" % [m0, t.montant], t.montant != m0 and J.joueur.siege != null and J.a_table == t); await rdv(); await rdv(); await rdv()
+		dire("nouvelle donne a deux", await jusque(func() -> bool: return t.vue.get("ph", "") == "mises" and t.vue.p.size() == 2, 25.)); var av: int = Carnet.d.jetons; t.demande.rpc_id(1, "miser", 100); dire("mise payee", await jusque(func() -> bool: return Carnet.d.jetons == av - 100, 1.5)); J.joueur.lever_du_siege(); aller(3.4, -1.6); dire("parti avant la donne, mise rendue", await jusque(func() -> bool: return Carnet.d.jetons == av, 3.)); await rdv()
+	aller(3.4, -1.6 if hote else -2.6); await att(1.5); dire("table liberee", t.vue.is_empty())
 func _table(g: Invite) -> void:
 	var av: int = Carnet.d.jetons; J.joueur.asseoir(J.sieges[0 if hote else 3]); await att(1.2); var t := J.tables[0]; dire("assis ensemble", t.assises().size() == 2 and g.siege != null and J.a_table == t)
 	if hote: t.demande.rpc_id(1, "lancer", 0)

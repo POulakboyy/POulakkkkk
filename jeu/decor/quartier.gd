@@ -73,7 +73,7 @@ func _facade(cam: Camera3D, oui: bool) -> void:   # vu de la rue, porte fermee, 
 		for r: Node in jeu.stands: _marquer(r, false)
 	_cachee = oui; cam.cull_mask = cam.cull_mask & ~CACHE if oui else cam.cull_mask | CACHE
 func _marquer(n: Node, table: bool) -> void:
-	if n is CharacterBody3D or n is Monde: return
+	if n is CharacterBody3D or n is Monde or n is Ciel: return
 	if n is GeometryInstance3D and (table or not n is MultiMeshInstance3D):
 		var g := n as GeometryInstance3D; var b := g.global_transform * g.get_aabb(); var e := b.end; g.layers = CACHE if b.position.x > -7.95 and e.x < 7.95 and b.position.z > -4.9 and e.z < 5.02 and e.y < 3.7 else 1
 	for q in n.get_children(): _marquer(q, table)

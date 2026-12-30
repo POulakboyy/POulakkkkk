@@ -28,6 +28,7 @@ func servir(x: Variant = false) -> void:   # une boisson, ou vrai pour un mojito
 	if verre != null: verre.get_parent().queue_free()
 	bois = x if x is Dictionary else Boisson.recette(0) if x else Boisson.biere(); verre = Objets.cocktail(bois); niveau = 1.; _tenir(verre, "D", _prise("D", false), p.main_repos("D")[1]); _niveau(); Son.bruit("glacon" if bois.g > 0 else "verse", q.global_position + Vector3.UP, .7 if q.is_inside_tree() and not auto else 0.)
 func poser() -> void:
+	t_boire = -1.
 	if verre != null: verre.get_parent().queue_free(); verre = null; p.buts.D = null; p.tenu.D = false; Son.bruit("verre_pose", q.global_position + Vector3.UP * .8, 0. if auto else .5)
 func allumer(gros := false) -> void:
 	if fume != null: fume.get_parent().queue_free(); fume = null; p.buts.G = null; p.tenu.G = false; return

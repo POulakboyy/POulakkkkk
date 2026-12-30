@@ -42,6 +42,7 @@ func demander(a: String) -> void: demande.rpc_id(1, a)
 	var avant := e; e = n; _der = n if not n.is_empty() else _der; sac.visible = e.is_empty()
 	if avant.is_empty() and not n.is_empty() and moi(): var o: Array = jeu.voyage.maisons[int(e.site)]; jeu.guide.vers(o[1] + Garage.ALLEE, o[0]); jeu.joueur.p.gesticuler(6); Son.bruit("caisse", jeu.joueur.global_position + Vector3.UP, .6); Reseau.ici.dit.emit("Gustave : « %s, c'est pour %s. Et tu ne manges rien. »" % [QUOI[int(e.quoi)], str(o[0]).to_lower() if str(o[0]).begins_with("L") else o[0]])
 	if not avant.is_empty() and not n.is_empty() and float(n.reste) < float(avant.reste) - .5: _secoue = 1.
+	if not avant.is_empty() and n.is_empty() and int(avant.id) == Reseau.moi() and jeu.guide.actif() and (jeu.guide.but as Vector3).distance_to(jeu.voyage.maisons[int(avant.site)][1] + Garage.ALLEE) < 5.: jeu.guide.oublier()
 	if mot != "": Reseau.ici.dit.emit(mot)
 func secousse(v: Vehicule, f: float) -> void:   # chez l'hote : un choc, des frites par terre
 	if e.is_empty() or not Reseau.maitre() or not int(e.id) in v.occupants or f < .12: return

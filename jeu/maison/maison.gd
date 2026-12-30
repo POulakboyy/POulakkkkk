@@ -204,7 +204,7 @@ func _poser() -> void:
 		if Catalogue.stock(_cle) < 1: acheter()
 		if Catalogue.stock(_cle) < 1: return
 		Catalogue.ajouter(_cle, -1)
-	Son.bruit("caisse", _bon.t.origin, .5); demander("poser", [_bouge, _cle, _bon.t]); if _bouge != 0: _bouge = 0; quitter()
+	Son.bruit("caisse", _bon.t.origin, .5); demander("poser", [_bouge, _cle, _bon.t]); if _bouge != 0: quitter()
 func panneau() -> Dictionary:
 	if not actif: return {}
 	var l := []; var t := []; var mo := "molette" if not Manette.active else Jeu.touche("ranger")

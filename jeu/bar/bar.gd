@@ -35,8 +35,9 @@ func service(p: Vector3) -> Array:
 static func _article(d: Dictionary) -> String: var n := Boisson.nom(d); return n[0].to_lower() + n.substr(1) if n.begins_with("Un") else "le " + n[0].to_lower() + n.substr(1) if d.r != 6 and d.r != 3 else "le " + n
 func ouvrir_carte() -> void: client = true; ligne = 0; super.prendre(); jeu.joueur.vise = false
 # ------------------------------------------------------------------ prendre et rendre le comptoir
+var _nc := 0   # commandes en cours : si l'une arrive ou s'en va pendant qu'on verse, on reste sur la meme fiche
 func prendre() -> void:
-	client = false; vider(); ligne = 0; super(); var j := jeu.joueur; j.aller(Transform3D(Basis(Vector3.UP, PI / 2), OU)); j.p.visible = false; if jeu.mains.verre != null: jeu.mains.poser()
+	client = false; vider(); ligne = 0; _nc = e.c.size(); super(); var j := jeu.joueur; j.aller(Transform3D(Basis(Vector3.UP, PI / 2), OU)); j.p.visible = false; if jeu.mains.verre != null: jeu.mains.poser()
 	for g in jeu.potes: if g.role == "bar": g.poste = Transform3D(Basis(Vector3.UP, PI / 2 - .5), Vector3(-6.5, 0, -.35))
 func quitter() -> void:
 	var c := client; super(); jeu.joueur.p.visible = true; client = false
@@ -44,6 +45,8 @@ func quitter() -> void:
 func patienter() -> void: pass
 func jouer(dt: float) -> void:
 	var haut := int(Input.is_action_just_pressed("reculer")) - int(Input.is_action_just_pressed("avancer")); if client: _choisir_carte(haut); return
+	if e.c.size() != _nc and ligne >= _nc and total() >= .1: ligne = maxi(ligne + e.c.size() - _nc, 0)
+	_nc = e.c.size()
 	var j := jeu.joueur; j.p.vitesse = Vector3.ZERO; j.p.au_sol = true; j.cam.global_position = j.cam.global_position.lerp(Vector3(-6.36, 1.66, Z), 1. - exp(-dt * 7.)); j.cam.global_basis = j.cam.global_basis.slerp(Basis.looking_at(Vector3(1., -.40, 0)), 1. - exp(-dt * 7.)).orthonormalized()
 	if haut != 0 and total() < .1: ligne = posmod(ligne + haut, fiches().size()); glace = 0; deco = 0; Son.bruit("carte", verre_ou(), .4)
 	if not verse:

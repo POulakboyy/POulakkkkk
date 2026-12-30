@@ -34,7 +34,7 @@ func sortir(id: int) -> void:
 func retirer(i: int) -> void:
 	joueurs.remove_at(i)
 	if tour > i: tour -= 1
-	if not joueurs.is_empty(): tour = posmod(tour, joueurs.size())
+	if tour >= 0 and not joueurs.is_empty(): tour = posmod(tour, joueurs.size())
 func rang(id: int) -> int:
 	for i in joueurs.size(): if joueurs[i].id == id: return i
 	return -1

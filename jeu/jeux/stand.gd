@@ -63,7 +63,10 @@ func sortie(id: int) -> void:
 	if Reseau.seul(): for x: int in e.l: if x < 0 and jeu.qui(x) != null: (jeu.qui(x) as Pote).poste = null
 	if Reseau.seul(): e.l = e.l.filter(func(x: int) -> bool: return x >= 0); i = e.l.find(id)
 	e.l.remove_at(i); if e.t > i: e.t -= 1
-	e.t = e.t % maxi(e.l.size(), 1); e.fini = false; e.txt = ""; retire(i); envoyer()
+	var f: bool = e.fini; e.t = e.t % maxi(e.l.size(), 1); e.fini = false; e.txt = ""
+	if f: neuf()   # la partie etait finie : on n'en reprend pas les scores
+	else: retire(i)
+	envoyer()
 func retire(_i: int) -> void: neuf()
 func sans_habitues() -> void:   # un ami arrive : les habitues rentrent chez eux, la partie contre eux s'arrete
 	if not e.l.any(func(x: int) -> bool: return x < 0): return

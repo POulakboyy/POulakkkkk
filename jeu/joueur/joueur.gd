@@ -15,7 +15,8 @@ func _pris_b() -> bool: return Manette.active and Jeu.ici != null and is_instanc
 func _physics_process(dt: float) -> void:
 	var v := Input.get_vector("gauche", "droite", "avancer", "reculer") if actif and not (Manette.active and Roue.ici != null and Roue.ici.ouverte) else Vector2.ZERO; envie = Basis(Vector3.UP, lacet) * Vector3(v.x, 0, v.y); courir = actif and (_bascule_c if Reglages.d.courir_b else Input.is_action_pressed("courir")); if v.length() < .1: _bascule_c = false
 	; maintient = actif and Input.is_action_pressed("sauter"); accroupir = actif and (_bascule_a if Reglages.d.accroupi_b else Input.is_action_pressed("accroupir") and not _pris_b())
-	_pousse = _pousse + dt if siege != null and v.length() > .5 else 0.
+	var joue: bool = Jeu.ici != null and is_instance_valid(Jeu.ici) and Jeu.ici.a_table != null and not Jeu.ici.a_table.libre()   # en pleine partie, ces touches changent la mise
+	_pousse = _pousse + dt if siege != null and v.length() > .5 and not joue else 0.
 	if _pousse > .22: lever_du_siege()
 	super(dt)
 var _lib := 0.; var _der := Vector2.ZERO
@@ -30,6 +31,7 @@ func _poursuite(dt: float, b: Basis) -> void:   # la camera suit l'engin et revi
 func _process(dt: float) -> void:
 	var s := Input.get_vector("vue_gauche", "vue_droite", "vue_haut", "vue_bas") if actif and not (Roue.ici != null and Roue.ici.ouverte) else Vector2.ZERO; s = Manette.courbe(s) * Reglages.d.stick / 5.; lacet -= s.x * dt * 3.4; tangage = clampf(tangage - s.y * dt * 2.3 * (-1. if Reglages.d.inverse else 1.), -1.15, .75)
 	var b := Basis(Vector3.UP, lacet) * Basis(Vector3.RIGHT, tangage); p.regard = p.global_position + Vector3(0, p.R[p.N.tete].y * p.ech + .12, 0) - b.z * 5.; super(dt)
+	if monture != null or vise: for g: Marcheur in get_tree().get_nodes_in_group("gens"): if g != self and not g is Passant and not g.has_meta("cache"): g.p.visible = true   # ceux que la camera avait effaces
 	if monture != null and p.chute == null: _poursuite(dt, b); return
 	if vise: return
 	var h: float = float(p.modele.infos.mesures.ty) * p.ech; var but := p.chute.centre() + Vector3(0, .35, 0) if p.chute != null else p.global_position + Vector3(0, h * (.98 if siege == null else .86) + p.P[0].y * .25 - p.R[0].y * .25, 0)

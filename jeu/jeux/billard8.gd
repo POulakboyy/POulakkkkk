@@ -12,7 +12,10 @@ func tricher(i: int, _n: String) -> String:
 	for k: int in l:
 		var t := Vector2(signf(b.p[k].x) * b.a, signf(b.p[k].y) * b.b); var q := t - t.sign() * .085; if range(0, 16).all(func(o: int) -> bool: return o == k or not b.dedans[o] or b.p[o].distance_to(q) > .075): b.p[k] = q; e.b = [b.p.duplicate(), b.dedans.duplicate()]; envoyer(); return "La %d est au bord du trou." % k
 	return ""
-func punir(i: int) -> void: e.t = 1 - i; e.txt = "%s trichait, main à l'autre." % Table.nom_de(e.l[i])
+func punir(i: int) -> void:
+	if b.bouge or _joue: _puni = i   # les billes roulent encore : la main passe apres le coup
+	else: e.t = 1 - i
+	e.txt = "%s trichait, main à l'autre." % Table.nom_de(e.l[i])
 func libre() -> bool: return e.l.size() < 2
 var _vise := 0.; var _canne: Node3D; var _tb := -1.; var _coin := Transform3D(); var _coin_t := -1; var _ici := Transform3D()
 func tireur(_i: int) -> Transform3D:   # derriere la blanche, dans l'axe du coup choisi
@@ -47,7 +50,10 @@ func sans_habitues() -> void: _ranger_canne(null); _tb = -1.; _coin_t = -1; supe
 func sortie(id: int) -> void:
 	for x: int in e.l: if x < 0: _ranger_canne(jeu.qui(x))
 	_tb = -1.; _coin_t = -1; super(id)
-func neuf() -> void: e.t = 0; e.g = [0, 0]; e.fini = false; e.r = int(e.get("r", 0)) + 1; e.b = []; _joue = false   # g : 1 pleines, 2 rayees
+var _puni := -1
+func _ranger() -> void:
+	if b != null and b.is_inside_tree(): b.placer(); b.bouge = false
+func neuf() -> void: e.t = 0; e.g = [0, 0]; e.fini = false; e.r = int(e.get("r", 0)) + 1; e.b = []; _joue = false; _puni = -1; _ranger()   # g : 1 pleines, 2 rayees
 static func juger(g: Array, t: int, tombees: Array, premiere: int, restent: Array) -> Dictionary:   # restent : billes encore sur la table apres le coup
 	var gr := g.duplicate(); var mien: int = gr[t]; var avant := restent + tombees; var faute := ""; var noire := mien > 0 and not avant.any(func(n: int) -> bool: return camp(n) == mien)
 	if 0 in tombees: faute = "la blanche est tombée"
@@ -74,11 +80,12 @@ func _process(_dt: float) -> void:
 	else:
 		var r := juger(e.g, e.t, b.tombees, b.premiere, restent); e.g = r.g; e.t = r.t; var qui_ := Table.nom_de(_tireur)
 		if r.gagne >= 0: e.txt = ""; gagnant(e.l[r.gagne], "Billard"); return
+		if _puni >= 0: e.t = 1 - _puni; _puni = -1; r.rejoue = false
 		e.txt = "Faute : %s." % r.txt if r.txt != "" else "%s rejoue." % qui_ if r.rejoue else "À %s." % Table.nom_de(e.l[e.t])
 	envoyer()
 func recu(a: Dictionary) -> void:
 	if e.r != a.get("r", 0): b.placer(); b.bouge = false; _joue = false
-	elif e.b.size() == 2 and not b.bouge: for i in 16: b.p[i] = e.b[0][i]; b.dedans[i] = e.b[1][i]
+	if e.b.size() == 2 and not b.bouge: for i in 16: b.p[i] = e.b[0][i]; b.dedans[i] = e.b[1][i]
 	b._montrer()
 func offres(q: Vector3) -> Array:
 	var bd := (Vector2(q.x, q.z) - Vector2(b.position.x, b.position.z)).abs() - Vector2(b.a, b.b); var d := maxf(bd.x, bd.y); if d > .78 or actif: return []

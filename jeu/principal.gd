@@ -5,12 +5,16 @@ signal charge
 func _ready() -> void:
 	for a in OS.get_cmdline_user_args(): var i := a.find("="); o[a.substr(2, i - 2) if i > 0 else a.substr(2)] = a.substr(i + 1) if i > 0 else "1"
 	get_tree().node_added.connect(func(n: Node) -> void: if n is Label3D: n.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC)   # les enseignes ne crenelent plus de loin
-	Reglages.lire(); Carnet.lire(); Jeu.touches(); var c := Chargement.new(o.get("ecran", "")); add_child(c); Reglages.appliquer(get_viewport(), null)
+	Textures.prevoir(); Reglages.lire(); Carnet.lire(); Jeu.touches(); var c := Chargement.new(o.get("ecran", "")); add_child(c); Reglages.appliquer(get_viewport(), null)
 	for i in 3: await get_tree().process_frame
-	jeu = Jeu.new(); reseau = Reseau.new(jeu); add_child(jeu); add_child(reseau); voix = Voix.new(jeu); add_child(voix); jeu.son = Son.new(); jeu.add_child(jeu.son); c.part = .12; await get_tree().process_frame; await jeu.monter_doucement(func(p: float) -> void: c.part = .12 + .5 * p); _peupler(); c.part = .72; await get_tree().process_frame
+	while Textures.pret() < 1.: c.part = .3 * Textures.pret(); await get_tree().process_frame   # l'ecran reste anime pendant que les autres coeurs lisent
+	jeu = Jeu.new(); reseau = Reseau.new(jeu); add_child(jeu); add_child(reseau); voix = Voix.new(jeu); add_child(voix); jeu.son = Son.new(); jeu.add_child(jeu.son); c.part = .32; await get_tree().process_frame; await jeu.monter_doucement(func(p: float) -> void: c.part = .32 + .33 * p); _peupler(); c.part = .7; await get_tree().process_frame
 	menu = Menu.new(jeu); add_child(menu); hud = Hud.new(jeu); add_child(hud); menu.hud = hud; menu.entrer.connect(_entrer); _relier(); menu.quitter.connect(func() -> void: get_tree().quit()); Reglages.appliquer(get_viewport(), jeu)
 	var v := Camera3D.new(); v.fov = 80.; add_child(v); v.make_current(); jeu.joueur.p.visible = true   # chaque matiere est vue une fois derriere l'image : plus aucun accroc ensuite
-	for k: Array in [[Vector3(-3, 1.8, 4.6), Vector3(1.6, 1, -3)], [Vector3(6.4, 1.8, 4), Vector3(-5.4, 1, -1.8)], [Vector3(-7, 2, -5.8), Vector3(3, 0, -14)], [Vector3(6, 1.6, -13), Vector3(0, 1, -4)]]: v.look_at_from_position(k[0], k[1]); await get_tree().process_frame; await get_tree().process_frame; c.part += .07
+	v.look_at_from_position(Vector3(-3, 1.8, 4.6), Vector3(1.6, 1, -3))
+	var ch := Chauffe.new(self); add_child(ch); var tot := maxi(ch.reste(), 1); jeu.visible = false   # rien d'autre a dessiner pendant ce temps
+	while ch.reste() > 0: ch.suite(v, 6); await get_tree().process_frame; c.part = .7 + .26 * (1. - ch.reste() / float(tot))
+	ch.queue_free(); jeu.visible = true; await get_tree().process_frame; await get_tree().process_frame; for n in jeu.get_children(): if n != jeu.decor and not n is Marcheur: Chauffe.portee(n)
 	nettete = Nettete.new(get_viewport(), jeu); nettete.actif = not o.has("sans-auto"); add_child(nettete); menu.ouvrir("porte", true); v.queue_free(); jeu.son.lancer(); c.part = 1.; c.fin = true; pret = true; charge.emit()
 	if o.has("heberge"): _inviter()
 	elif o.has("rejoint"): reseau.rejoindre(o.rejoint)
@@ -26,10 +30,15 @@ func _coupe(r: String) -> void:
 	menu.en_partie = false; menu.etat_porte()
 func _inviter() -> void:
 	_habiller(); if reseau.heberger(): DisplayServer.clipboard_set(Reseau.joli(reseau.code)); hud.dire("Ton code est copié, envoie-le à tes amis." if Reglages.d.direct else "Ton code : %s. Il est copié, envoie-le à tes amis." % Reseau.joli(reseau.code))
-func _habiller() -> void: if _signature() != _tenue: _peupler(); Reglages.appliquer(get_viewport(), jeu); reseau.me_presenter()
+var _nom := ""
+func _habiller() -> void:
+	var n := str(Reglages.d.prenom); var neuf := _signature() != _tenue
+	if neuf: _peupler(); Reglages.appliquer(get_viewport(), jeu)
+	if neuf or n != _nom: _nom = n; reseau.me_presenter()
 func _signature() -> String: return str([Reglages.d.animal, Reglages.d.tenue.get(Reglages.d.animal)])
 func _peupler() -> void:
 	var e: String = o.get("qui", Reglages.d.animal); var t: Variant = Reglages.d.tenue.get(e); _tenue = _signature(); jeu.peupler(e, t[0] if t != null else null, t[1] if t != null else {}); jeu.joueur.sensible = .0024 * Reglages.d.souris / 5.; jeu.joueur.actif = false
+	if menu != null and menu.ouvert: menu.cam.make_current()   # le nouveau personnage arrive avec sa camera : le menu garde la sienne
 func _entrer() -> void:
 	if en_jeu: return
 	_habiller(); if Reglages.d.airplay and Airplay.ici != null: Airplay.ici.montrer(jeu.radios[0])   # deja servi une fois : l'enceinte est tout de suite dans la liste de l'iPhone

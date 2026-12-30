@@ -35,10 +35,16 @@ func _rue() -> void:
 	phase = "encheres"; _passer(donneur)
 func _gagne_seul() -> void:
 	for j in joueurs: pot += j.mise; j.mise = 0
-	var j: Dictionary = vivants()[0]; payer(j, pot); annonce = "%s prend %d" % ["{%d}" % j.id, pot]; bilan.append([j.id, true]); ev("jetons_gagnes", j.id, "gagne", pot); pot = 0; phase = "fin"; tour = -1; reste = 4.
+	var j: Dictionary = vivants()[0]; payer(j, pot); annonce = "%s prend %d" % ["{%d}" % j.id, pot]; bilan.append([j.id, true]); _perdants([j.id]); ev("jetons_gagnes", j.id, "gagne", pot); pot = 0; phase = "fin"; tour = -1; reste = 4.
+func _rendre_trop() -> void:   # ce que personne n'a pu suivre revient a celui qui l'a mis : ce n'est pas un gain
+	var l := _total.values(); l.sort(); if l.size() < 2 or l[-1] == l[-2]: return
+	var j := joueurs[rang(_total.find_key(l[-1]))]; if j.dehors: return
+	var n: int = l[-1] - l[-2]; payer(j, n); _total[j.id] -= n; pot -= n
+func _perdants(gagne: Array) -> void: for id: int in _total: if not id in gagne and int(_total[id]) > 0 and rang(id) >= 0: bilan.append([id, false])
 func _abattage() -> void:
 	_montre = true; phase = "fin"; tour = -1; var f := {}; var v := vivants()
 	for j: Dictionary in v: f[j.id] = Cartes.force(j.main + centre); dire(j, f[j.id][1])
+	_rendre_trop()
 	var recu := {}; var niveaux := _total.values(); niveaux.sort(); var bas := 0
 	for n: int in niveaux:
 		if n <= bas: continue
@@ -49,7 +55,7 @@ func _abattage() -> void:
 		bas = n
 	var t := []
 	for id: int in recu: payer(joueurs[rang(id)], recu[id]); t.append("{%d} %d" % [id, recu[id]]); bilan.append([id, true]); ev("jetons_gagnes", id, "gagne", recu[id])
-	annonce = "Gagne : " + ", ".join(t); pot = 0; reste = 8.
+	_perdants(recu.keys()); annonce = "Gagne : " + ", ".join(t); pot = 0; reste = 8.
 func au_bout() -> void:
 	if phase == "fin": _main()
 	elif phase == "tapis": _rue()

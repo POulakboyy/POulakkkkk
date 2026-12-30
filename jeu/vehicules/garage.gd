@@ -53,6 +53,7 @@ func suivant(g: String) -> String:   # le prochain engin de mon garage
 func _refaire(i: int, g: String) -> void:   # une place garde son numero et sa couleur ; seul l'engin change
 	var v := engins[i]; if v.genre == g or not Vehicule.TYPES.has(g) or not v.vide(): return
 	var t := v.global_transform; var b := Basis(Vector3.UP, atan2(t.basis.z.x, t.basis.z.z)); var w := Vehicule.new(jeu, g, i, v.peinture); engins[i] = w; v.name = "ancien"; v.queue_free(); remove_child(v); add_child(w); w.placer(Transform3D(b, t.origin + Vector3(0, .08, 0))); if not v.actif: w.servir(false)
+	Chauffe.portee(w)
 func demander(a: String, i: int, x := 0) -> void: demande.rpc_id(1, a, i, x)
 @rpc("any_peer", "call_local", "reliable") func demande(a: String, i: int, x: int) -> void:
 	if not Reseau.maitre() or i < 0 or i >= engins.size(): return
@@ -115,7 +116,7 @@ func vider() -> void:   # soiree en ligne finie : chacun retrouve son quartier
 	for v in engins: v.occupants = v.occupants.map(func(q: int) -> int: return 0); v._e.clear()
 	if jeu.joueur != null: jeu.joueur.demonter()
 	for v in engins.slice(RESERVE): v.servir(false)
-	trajet = 0; _mes_couleurs()
+	trajet = 0; _mes_couleurs(); for i in RESERVE: engins[i].placer(Voyage.ici_t(_place(i)))
 	if jeu.trafic != null: jeu.trafic.installer()
 
 # ------------------------------------------------------------------ arriver chez l'autre
@@ -124,7 +125,8 @@ func faire_venir(id: int, veut: String) -> bool:   # chez l'hote : l'ami se reve
 	var i := RESERVE + m - 1; reserver.rpc(i, veut, int(Reseau.ici.membres[id].get("peinture", 0))); demarrer.rpc_id(id, i, m); return true
 @rpc("authority", "call_local", "reliable") func reserver(i: int, g: String, peint: int) -> void:
 	if i < RESERVE or i >= engins.size(): return
-	var v := engins[i]; v.occupants = v.occupants.map(func(_q: int) -> int: return 0); _refaire(i, g); v = engins[i]; v.servir(true); v.placer(Voyage.ici_t(_place(i))); v.peinture = clampi(peint, 0, Vehicule.PEINTURES.size() - 1); Vehicule.peindre(v.mat, v.peinture)
+	var v := engins[i]; for x: Marcheur in jeu.gens: if x.monture == v: x.demonter()
+	v.occupants = v.occupants.map(func(_q: int) -> int: return 0); _refaire(i, g); v = engins[i]; v.servir(true); v.placer(Voyage.ici_t(_place(i))); v.peinture = clampi(peint, 0, Vehicule.PEINTURES.size() - 1); Vehicule.peindre(v.mat, v.peinture)
 func ranger(m: int) -> void:   # il est reparti : sa voiture aussi, sauf si quelqu'un est dedans
 	if m > 0 and engins[RESERVE + m - 1].vide(): engins[RESERVE + m - 1].servir(false)
 var _parti := false
@@ -158,7 +160,7 @@ func _process(_dt: float) -> void:
 		if i < l.size(): var v: Vehicule = l[i]; var o := v.vue * Vehicule.V(v.infos.get("phares", [0, .68, .8] if v.deux else [0, .68, 1.75])); var z := (v.vue.basis.z - v.vue.basis.y * .13).normalized(); a = Vector4(o.x, o.y, o.z, 11. if v.deux else 16.); d = Vector4(z.x, z.y, z.z, 0)
 		RenderingServer.global_shader_parameter_set("ph%d" % i, a); RenderingServer.global_shader_parameter_set("pd%d" % i, d)
 	var j := jeu.joueur; if j == null: return
-	if trajet > 0 and engins[trajet - 1].pilote() != Reseau.moi() and _parti: trajet = 0
+	if trajet > 0 and _parti and not engins[trajet - 1].pilote() in [0, Reseau.moi()]: trajet = 0   # descendre en route n'annule rien
 	elif trajet > 0 and j.monture != null and _arrive(j.monture): trajet = 0; arrive.rpc()
 	if trajet > 0 and not _parti and engins[trajet - 1].pilote() == Reseau.moi(): _parti = true; jeu.guide.vers(Monde.PORTAIL, "Chez %s" % Reseau.nom(1)); Reseau.ici.dit.emit("%s habite à %s de route. Suis les pancartes." % [Reseau.nom(1), jeu.voyage.monde.distance_dite(Voyage.carte(j.global_position))])
 	if j.monture != null and j.p.chute != null: demander("descendre", j.monture.n)
