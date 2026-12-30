@@ -1,0 +1,4 @@
+SRC = {"chevron": ("floor_oak-herringbone", 1.6, 'v'), "chene": ("floor_oak", 1.5, 'u'), "noyer": ("wall_walnut", 1.1, 'v'), "chenegris": ("wall_oak", 1.2, 'v'), "poutre": ("timber_grey-oak", 1.6, 'u'), "parquet": ("floor_walnut", 1.6, 'u'),
+       "brique": ("wall_brick-red", 1.5, 'u'), "briqueblanche": ("wall_brick-white", 2.4, 'u'), "platre": ("wall_plaster-white", 2.5, 'u'), "argile": ("wall_plaster-clay", 2.5, 'u'), "beton": ("floor_concrete", 2., 'u'), "tole": ("wall_concrete", 2., 'u'),
+       "pierre": ("wall_stone", 2.0, 'u'), "dalle": ("floor_tile", 1.4, 'u'), "terrazzo": ("floor_terrazzo", 1., 'u'), "ardoise": ("floor_stone", 2., 'u'),
+       "cuir": ("fabric_leather", .5, 'u'), "velours": ("fabric_velvet", .6, 'u'), "lin": ("fabric_linen", .45, 'u'), "tweed": ("fabric_boucle", .4, 'u'), "laine": ("floor_carpet-wool", .7, 'u')}

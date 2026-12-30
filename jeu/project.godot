@@ -1,0 +1,120 @@
+config_version=5
+[application]
+config/name="Chez Toi"
+run/main_scene="res://principal.tscn"
+config/features=PackedStringArray("4.7", "GL Compatibility")
+boot_splash/bg_color=Color(0.02, 0.016, 0.014, 1)
+boot_splash/show_image=false
+[debug]
+file_logging/enable_file_logging=false
+[display]
+window/size/viewport_width=1920
+window/size/viewport_height=1080
+window/stretch/mode="disabled"
+[physics]
+3d/physics_engine="Jolt Physics"
+common/physics_ticks_per_second=60
+common/physics_interpolation=true
+[audio]
+
+driver/enable_input=true
+
+[rendering]
+renderer/rendering_method="gl_compatibility"
+renderer/rendering_method.mobile="gl_compatibility"
+driver/depth_prepass/enable=true
+lights_and_shadows/positional_shadow/atlas_size=0
+environment/defaults/default_clear_color=Color(0.02, 0.016, 0.014, 1)
+anti_aliasing/quality/msaa_3d=1
+textures/default_filters/anisotropic_filtering_level=2
+
+[shader_globals]
+
+repere={
+"type": "vec4",
+"value": Vector4(0, 0, 0, 0)
+}
+air_z={
+"type": "vec4",
+"value": Vector4(0.03, 0.045, 0.13, 0)
+}
+air_h={
+"type": "vec4",
+"value": Vector4(0.42, 0.2, 0.2, 0)
+}
+air_g={
+"type": "vec4",
+"value": Vector4(1.2, 0.42, 0.16, 0)
+}
+air_s={
+"type": "vec4",
+"value": Vector4(-0.995, 0.02, 0.1, 0.2)
+}
+air_a={
+"type": "vec4",
+"value": Vector4(1, 1, 1, 0)
+}
+air_l={
+"type": "vec4",
+"value": Vector4(0.5, 0.6, -0.6, 0)
+}
+air_c={
+"type": "vec4",
+"value": Vector4(0, 0, 0, 1)
+}
+carte_relief={
+"type": "sampler2D",
+"value": ""
+}
+carte_bords={
+"type": "sampler2D",
+"value": ""
+}
+carte_ombre={
+"type": "sampler2D",
+"value": ""
+}
+carte_lampes={
+"type": "sampler2D",
+"value": ""
+}
+fete={
+"type": "vec4",
+"value": Vector4(0, 2.8, 0, 0)
+}
+fete_b={
+"type": "vec4",
+"value": Vector4(0, 0, 0, 0.3)
+}
+ph0={
+"type": "vec4",
+"value": Vector4(0, 0, 0, 0)
+}
+pd0={
+"type": "vec4",
+"value": Vector4(0, 0, 0, 0)
+}
+ph1={
+"type": "vec4",
+"value": Vector4(0, 0, 0, 0)
+}
+pd1={
+"type": "vec4",
+"value": Vector4(0, 0, 0, 0)
+}
+ph2={
+"type": "vec4",
+"value": Vector4(0, 0, 0, 0)
+}
+pd2={
+"type": "vec4",
+"value": Vector4(0, 0, 0, 0)
+}
+ph3={
+"type": "vec4",
+"value": Vector4(0, 0, 0, 0)
+}
+pd3={
+"type": "vec4",
+"value": Vector4(0, 0, 0, 0)
+}

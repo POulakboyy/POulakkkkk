@@ -1,0 +1,4 @@
+.godot/
+*.import
+!data/atlas.webp.import
+__pycache__/
