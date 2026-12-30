@@ -23,5 +23,8 @@ func _ready() -> void:
 	J.voyage.aller(3); J.joueur.aller(Transform3D(Basis(), Vector3(-1.1, .02, 2.))); await att(.3); ok(Voyage.k == 3 and J.potes.all(func(x: Marcheur) -> bool: return not x.visible), "chez un autre, les habitues restent a la villa"); J.guide.vers(J.voyage.maisons[4][1], "x"); await att(.2); J.revenir(); await att(.4)
 	ok(J.potes.all(func(x: Marcheur) -> bool: return not x.visible) if Voyage.k > 0 else J.potes.all(func(x: Marcheur) -> bool: return x.visible), "les habitues ne sont visibles qu'a la villa (repere %d)" % Voyage.k)
 	J.remettre(); await att(.4); ok(Voyage.k == 0 and J.joueur.global_position.length() < 20. and J.joueur.global_position.y > -1., "quitter une soiree de loin ramene a la villa %s" % J.joueur.global_position.snapped(Vector3.ONE * .1)); ok(J.potes.all(func(x: Marcheur) -> bool: return x.visible), "et les habitues y sont")
+	# --- les oeufs restent en main apres un changement de tenue
+	J.oeufs.sortir(); await att(.2); var vus := func() -> bool: return is_instance_valid(J.oeufs._main) and J.joueur.p.sk.is_ancestor_of(J.oeufs._main)
+	ok(vus.call(), "les oeufs sont en main"); J.peupler("cochon"); await att(.3); ok(vus.call() and J.mains.oeuf, "nouvelle tenue, ils y sont encore"); J.oeufs.sorti = false; J.oeufs._montrer(); await att(.2)
 	# --- changer sa mise a table
 	J.joueur.asseoir(J.sieges[14]); await att(1.2); Input.action_press("avancer"); await att(1.); Input.action_release("avancer"); await att(.2); ok(J.joueur.siege == null, "hors partie, avancer fait lever"); print("rate : ", rate); get_tree().quit()

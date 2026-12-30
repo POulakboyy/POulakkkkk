@@ -80,6 +80,7 @@ func peupler(espece: String, tenue: Variant = null, teintes := {}) -> void:
 	if joueur != null: ou = Transform3D(Basis(Vector3.UP, joueur.cap), joueur.global_position); place = joueur.siege; vue = Vector2(joueur.lacet, joueur.tangage); gens.erase(joueur); joueur.queue_free()
 	joueur = Joueur.new(espece, tenue, teintes); add_child(joueur); joueur.aller(ou); joueur.lacet = vue.x; joueur.tangage = vue.y; gens.append(joueur); mains = Mains.new(joueur, fumee); joueur._mains = mains; joueur.add_child(mains); _brancher(joueur); joueur.touche.connect(_touche)
 	if place != null: joueur.asseoir(place)
+	if oeufs != null: oeufs._montrer()
 	for b in potes: b.regarde = joueur
 	if Reseau.seul(): renvoyer_les_habitues(); revenir()
 func revenir() -> void:   # les habitues tiennent compagnie tant qu'aucun ami n'est la

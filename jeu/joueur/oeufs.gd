@@ -16,7 +16,8 @@ func sortir() -> void:   # la touche pour poser ce qu'on tient, les mains vides 
 	Son.bruit("effleure", jeu.joueur.global_position + Vector3.UP, .6); _montrer()
 func _montrer() -> void:
 	jeu.mains.oeuf = en_main()
-	if _main != null: _main.queue_free(); _main = null
+	if is_instance_valid(_main): _main.queue_free()   # il part aussi avec le personnage, quand on change de tenue
+	_main = null
 	if not en_main() or jeu.joueur == null: return
 	var p := jeu.joueur.p; _main = BoneAttachment3D.new(); p.sk.add_child(_main); (_main as BoneAttachment3D).bone_name = "mainD"; var o := modele(genre); o.scale = Vector3.ONE / p.ech; o.position = jeu.mains._prise("D", false); _main.add_child(o)
 static func modele(g: String) -> Node3D:
@@ -28,13 +29,13 @@ func lancer() -> void:
 	_att = .42; ajouter(genre, -1); jeu.mains.lance = 0.; var c := jeu.armes._vise_point(j); var o := j.p.monde(j.p.P[j.p.N.poitrine]) + Vector3(0, .22, 0); var d := c - o; var l := d.length(); d = d / maxf(l, .1); o += d * (j.epais + .25); var t := minf(l / VIF, 1.6); var v := d * VIF + Vector3(0, .5 * GRAV * t, 0)
 	if j.monture != null: v += j.monture.vitesse
 	jet.rpc(Voyage.carte(o), v, genre, j.monture.n if j.monture != null else -1)
-	if _main != null: _main.visible = false
+	if is_instance_valid(_main): _main.visible = false
 @rpc("any_peer", "call_local", "reliable") func jet(o: Vector3, v: Vector3, g: String, eng: int) -> void:
 	var id := multiplayer.get_remote_sender_id(); id = Reseau.moi() if id == 0 else id; if not o.is_finite() or not v.is_finite() or v.length() > 90. or not GENRES.has(g) or _vol.size() > 40: return
 	var n := modele(g); add_child(n); n.global_position = Voyage.ici(o); if id != Reseau.moi() and jeu.qui(id) != null: jeu.qui(id).p.gesticuler(6)
 	_vol.append({"n": n, "o": o, "v": v, "g": g, "id": id, "eng": eng, "t": 0.}); Son.bruit("lance", Voyage.ici(o), .7)
 func _physics_process(dt: float) -> void:
-	_att -= dt; if _main != null and _att < .06 and not _main.visible: _montrer()
+	_att -= dt; if is_instance_valid(_main) and _att < .06 and not _main.visible: _montrer()
 	if sorti and (not peut() or not en_main()): sorti = false; _montrer()
 	var es := get_world_3d().direct_space_state
 	for x: Dictionary in _vol:
